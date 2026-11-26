@@ -53,6 +53,7 @@ Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum
 
 ## Usulan berikutnya (BELUM diputuskan — diskusikan dulu)
 
-- Pembelian green bean langsung → longgarkan `processing_batch_id` (nullable) + kolom `source`, lewat migration baru.
-- GB grade rendah hasil rimbang → kemungkinan lot terpisah dengan sumber berbeda (di luar V1).
+- Pembelian green bean langsung (Phase 1, K3) → longgarkan `processing_batch_id` (nullable) + kolom `source`, lewat migration baru.
+- Reject rimbang (K4) → untuk sementara tidak masuk inventory. Bila nanti menjadi lot green bean grade rendah dari batch yang sama, `uk_green_bean_lots_processing_batch_id` harus diganti (mis. unik per `processing_batch_id` + grade).
+- Sortasi ukuran green bean (K6) → desain tabel sorting harus bisa menampung dimensi selain GOOD/DEFECT.
 - Berikutnya: `green_bean_sorting_results`, `roasting_batches`, `roasted_coffee_lots`.

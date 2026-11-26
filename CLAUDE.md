@@ -2,14 +2,33 @@
 
 File ini dibaca otomatis oleh Claude Code di setiap sesi. Isinya: konteks proyek, cara kerja yang diharapkan, dan konvensi kode yang **sudah disepakati**. Detail lain ada di folder `docs/`.
 
+@AGENTS.md
 @docs/PROGRESS.md
 
 ---
+
+## 0. Hierarki instruksi
+
+Urutan baca sebelum mengerjakan task:
+1. `AGENTS.md` — engineering guideline lengkap (arsitektur, integritas domain, migration, test, API, security, workflow, DoD, roadmap). Dimuat otomatis lewat `@AGENTS.md` di atas.
+2. `docs/DOMAIN.md` — business rules dan istilah. Jangan mengarang aturan bisnis yang tidak ada di sini.
+3. `docs/DECISIONS.md` — ADR. Baca ADR terkait sebelum mengubah arsitektur atau perilaku domain.
+4. File ini — konteks spesifik proyek, konvensi kode yang sudah disepakati, dan cara kerja dengan pemilik repo.
+
+Aturan konflik:
+- Jika dua sumber bertentangan (antar dokumen, atau dokumen vs kode), **sebutkan konfliknya dan minta klarifikasi** sebelum mengambil keputusan yang berisiko (data, stok, uang, lifecycle, migration, kontrak API).
+- Jika satu aturan lebih ketat dari yang lain, ikuti yang lebih ketat. Contoh: file ini meminta izin untuk *setiap* migration, bukan hanya yang berisiko.
+- Kode aktual tetap sumber kebenaran untuk perilaku saat ini; dokumen menunjukkan perilaku yang diinginkan.
 
 ## 1. Tentang proyek
 
 **RoastFlow** — Coffee Processing & Roastery Management System (backend).
 Domain nyata dari bisnis pemilik: membeli cherry kopi → diolah (natural/honey/washed/anaerobic) → green bean → resting → sorting → roasting.
+
+Java Spring Boot **modular monolith** yang dipakai sebagai portfolio Backend Developer sekaligus aplikasi operasional bisnis kopi pemilik (lihat `AGENTS.md` §1).
+Target workflow: Procurement, Processing, Green Bean, Inventory, Sorting, Roasting.
+
+**Prioritas tertinggi:** data integrity, inventory accuracy, traceability, dan operational safety — di atas kecepatan atau jumlah endpoint.
 
 Tujuan proyek:
 1. Sistem inventory + traceability untuk bisnis kopi pemilik (Cherry Lot → Processing Batch → Green Bean Lot → Sorting → Roasting Batch → Roasted Coffee).
@@ -20,12 +39,14 @@ Dokumen pendukung:
 - `docs/DOMAIN.md` — proses bisnis, istilah, business rules
 - `docs/DATABASE.md` — riwayat migration & skema tabel
 - `docs/DECISIONS.md` — keputusan arsitektur (ADR)
-- `docs/ROADMAP.md` — tahapan pengembangan & target karier
+- `AGENTS.md` — engineering guideline & urutan roadmap resmi (§11)
+- `docs/ROADMAP.md` — target karier pribadi (di-gitignore; **bukan** acuan urutan pengembangan)
 
 ## 2. Cara kerja dengan saya (penting)
 
 Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pengalaman Java, sedang menyiapkan diri untuk interview backend luar negeri. Jadi:
 
+- **Workflow per task mengikuti `AGENTS.md` §9**: inspect → identifikasi modul/file terdampak → cek domain rules & ADR → rencana sebelum edit → implementasi bertahap + test → jalankan test → review diff → laporkan file, hasil test, dan risiko tersisa.
 - **Satu task kecil per langkah.** Pecah pekerjaan menjadi vertical slice: Migration → Entity → Repository → DTO → Service (+impl) → Controller → Unit test → Integration test.
 - **Jelaskan "kenapa"** secara singkat untuk setiap keputusan desain yang tidak trivial (transaksi, locking, constraint, pola test). Saya ingin bisa menjelaskannya saat interview.
 - **Kode aktual adalah sumber kebenaran.** Dokumen di `docs/` bisa tertinggal. Sebelum mengubah sesuatu, baca file yang bersangkutan; jangan berasumsi dari dokumen.
@@ -50,7 +71,7 @@ Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pen
 | Test | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers (PostgreSQL) |
 | Lainnya | Spring Boot Actuator (health, info), Docker |
 
-Belum dipakai (kandidat nanti, lihat ROADMAP): Spring Security + JWT, OpenAPI/Swagger, Redis, Kafka, CI/CD, cloud.
+Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): Spring Security + JWT, OpenAPI/Swagger, Redis, Kafka, CI/CD, cloud.
 
 ## 4. Perintah
 
@@ -60,6 +81,7 @@ Belum dipakai (kandidat nanti, lihat ROADMAP): Spring Security + JWT, OpenAPI/Sw
 ./mvnw -Dtest=ProcessingBatchServiceIntegrationTest test   # satu test class
 ./mvnw -Dtest=ClassA,ClassB test             # beberapa class
 ./mvnw clean test                            # bersihkan lalu test
+./mvnw verify                                # verifikasi penuh sebelum task dinyatakan selesai (AGENTS.md §6)
 ```
 
 Database development: `jdbc:postgresql://localhost:5432/roastflow` (user `postgres`, password dari env `DB_PASSWORD`, default `postgres`).
@@ -84,7 +106,7 @@ com.flx.porto.roastflow
 ├── processing/           # ProcessingBatch
 │   ├── common/           # enum: ProcessingMethod, ProcessingStatus
 │   ├── controller/  model/  model/dto/  repository/  service/  service/impl/
-├── greenbean/            # GreenBeanLot (nanti: sorting)
+├── greenbean/            # GreenBeanLot
 │   ├── common/           # enum: GreenBeanLotStatus
 │   ├── controller/  model/  model/dto/  repository/  service/  service/impl/
 ├── inventory/            # InventoryTransaction
@@ -100,6 +122,7 @@ Aturan:
 - Enum modul di `<modul>/common/` (bukan package `enum` — itu keyword Java).
 - Service selalu **interface + `service/impl/XxxServiceImpl`**.
 - Test mengikuti package yang sama di `src/test/java`.
+- Letak Sorting (di `greenbean/` atau modul sendiri) **belum diputuskan** — putuskan berdasarkan domain model, bukan simetri nama (`AGENTS.md` §3).
 
 ## 6. Konvensi kode
 
@@ -129,13 +152,15 @@ Aturan:
 ### Repository
 - `JpaRepository<Xxx, UUID>`.
 - Cek duplikat: `existsByNameIgnoreCase`, `existsByLotCodeIgnoreCase`, `existsByBatchCodeIgnoreCase`.
-- Lock untuk pengurangan stok: `CherryLotRepository.findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)`.
+- Lock untuk pengurangan stok: `findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)` (ada di `CherryLotRepository`, `ProcessingBatchRepository`).
+- Repository hanya dipakai oleh service **di modulnya sendiri** (lihat bagian 12, K1).
 
 ### Service
 - `@Service` + `@Transactional` di level class; query pakai `@Transactional(readOnly = true)` (dari `org.springframework.transaction.annotation`).
 - Constructor injection, field `private final`.
 - Operasi yang menyentuh beberapa entity (contoh: buat ProcessingBatch + kurangi CherryLot + catat InventoryTransaction) **wajib dalam satu transaksi**.
 - **Setiap perubahan stok dicatat di `InventoryTransaction`** (lot_id, lot_type, transaction_type, quantity_kg, reference_type, reference_id). Jangan hanya mengubah angka stok.
+- Interaksi lintas modul lewat **service contract** modul pemilik data, bukan repository atau entity modul lain (bagian 12, K1).
 
 ### Komentar kode
 - Semua kode yang ditulis/diubah harus lolos aturan `/antislop:antislop-code` sebelum dilaporkan selesai.
@@ -193,9 +218,10 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 ```
 
 Testcontainers:
-- Image: `postgres:18`. Profile: `@ActiveProfiles("test")`.
-- Pola yang **sudah terbukti jalan** (ProcessingBatchRepositoryIntegrationTest): `@Testcontainers` + `@Container static PostgreSQLContainer<?>` + `@DynamicPropertySource` (url, username, password). Alternatif: `@ServiceConnection`.
-- `src/test/resources/application-test.yml` **tidak boleh** berisi datasource `localhost:5432/roastflow` — test harus memakai DB container, bukan DB development.
+- Image **selalu** `postgres:18`, tidak pernah `latest` (`AGENTS.md` §5).
+- Pola standar: `@Testcontainers` + `@Container @ServiceConnection static PostgreSQLContainer<?>`. `@Container` saja **tidak** menghubungkan container ke Spring — tanpa `@ServiceConnection`/`@DynamicPropertySource`, Spring memakai datasource dari `application.yaml` (DB development). Ini pernah menghapus data development lewat `deleteAll()` (2026-11-26).
+- Integration test **tidak boleh** bisa terhubung ke `localhost:5432/roastflow`. Konfigurasi test harus gagal aman bila container tidak tersedia (target Phase 0).
+- Verifikasi DB yang dipakai: cek log Flyway `Database: jdbc:postgresql://localhost:<port container>/test`.
 - Sebelum menulis integration test baru, salin pola dari test integration yang sudah hijau.
 
 Tips Mockito:
@@ -216,5 +242,40 @@ Tips Mockito:
 - [ ] Service (interface + impl) transaksional, mencatat InventoryTransaction bila stok berubah
 - [ ] Controller REST + error yang sesuai
 - [ ] Unit test domain & service, controller test, integration test (repository / transaksi)
-- [ ] `./mvnw test` hijau
+- [ ] `./mvnw verify` hijau (jumlah test dilaporkan apa adanya)
 - [ ] `docs/PROGRESS.md` diperbarui
+- [ ] Syarat tambahan di `AGENTS.md` §10 terpenuhi (tidak ada test yang bisa menyentuh DB development, tidak ada perubahan tak terkait, ADR/dokumen diperbarui bila aturan berubah)
+
+## 11. Roadmap & prinsip pengembangan
+
+Urutan resmi ada di `AGENTS.md` §11. Penomoran yang dipakai di percakapan dan `docs/PROGRESS.md`:
+
+| Phase | Isi |
+| --- | --- |
+| 0 | Foundation & Test Safety |
+| 1 | Procurement & Inventory Integrity (termasuk pembelian green bean langsung) |
+| 2 | Processing Management |
+| 3 | Green Bean & Sorting |
+| 4 | Roasting Management |
+| 5 | End-to-End Business Workflow |
+| 6 | Security & Production Readiness |
+| 7 | Quality, Documentation & Portfolio |
+
+**Posisi saat ini: Phase 0**, berdasarkan audit 2026-11-26.
+Jangan mengerjakan beberapa phase sekaligus. Kerjakan satu task yang disetujui sampai selesai dan terverifikasi.
+
+Prinsip:
+- Pertahankan implementasi yang sudah bekerja.
+- Perbaiki temuan audit sebelum membangun fitur yang bergantung padanya.
+- Hindari refactor yang tidak perlu; refactor hanya bila ada task atau temuan yang memintanya.
+- Utamakan perubahan kecil yang mudah di-review.
+- Jangan mengklaim production-ready tanpa bukti.
+
+## 12. Keputusan dari review AGENTS.md (2026-11-26)
+
+- **K1 — Akses lintas modul:** kode yang sekarang mengakses repository modul lain (`ProcessingBatchServiceImpl` → `CherryLotRepository`, `GreenBeanLotRepository`) **di-refactor ke service contract sebagai bagian Phase 0**. Kode baru langsung mengikuti aturan ini.
+- **K2 — Lifecycle processing:** `PLANNED → PROCESSING → DRYING → COMPLETED` untuk semua metode adalah **sementara**. Lifecycle per metode (Natural, Honey, Washed, Anaerobic Natural) didesain di Phase 2 dengan input bisnis dari pemilik.
+- **K3 — Pembelian green bean langsung:** dikerjakan di **Phase 1**. Membutuhkan migration baru untuk melonggarkan `green_bean_lots.processing_batch_id` (ADR-010 diperbarui saat itu).
+- **K4 — Reject hasil rimbang:** untuk sementara **tidak** masuk inventory green bean; `outputGreenBeanKg` = green bean utama saja. Ke depan kemungkinan menjadi lot green bean **grade rendah**. Ini pengecualian sadar terhadap `AGENTS.md` §4 (mass balance): jangan membuat stok reject tanpa task yang disetujui. Catatan: `UNIQUE(green_bean_lots.processing_batch_id)` (V8, ADR-010) mengasumsikan 1 batch = 1 lot; bila lot grade rendah masuk, constraint itu diganti lewat migration baru (mis. unik per `processing_batch_id` + grade). Desain baru jangan menambah asumsi serupa. Pertanyaan terbuka untuk Phase 2: apakah berat reject dicatat sebagai angka laporan di processing batch (tanpa stok)?
+- **K5 — Sumber roadmap:** `AGENTS.md` §11 satu-satunya urutan resmi. `docs/PROGRESS.md` disusun mengikuti Phase 0–7.
+- **K6 — Sortasi ukuran green bean:** kemungkinan ada di masa depan (screen size; di luar scope V1 menurut `docs/DOMAIN.md` §11). Desain Sorting di Phase 3 harus bisa menampung dimensi hasil sortir selain GOOD/DEFECT tanpa migration yang membongkar tabel.
