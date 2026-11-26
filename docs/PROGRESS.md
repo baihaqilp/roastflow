@@ -17,7 +17,7 @@ Dasar ProcessingBatch **selesai** (checklist A). Full suite hijau: 115 test, 0 f
 | Procurement | ✅ Selesai (scope awal) | Supplier, Farm, CoffeeVariety, Purchase, CherryLot |
 | Inventory (dasar) | ✅ Dasar | Entity `InventoryTransaction`, enum, repository |
 | Processing | ✅ Dasar selesai | ProcessingBatch + lifecycle + pengurangan stok cherry |
-| Green Bean Lot | 🔄 Dikerjakan | V8, entity + domain test |
+| Green Bean Lot | 🔄 Dikerjakan | V8, entity, repository + test |
 | Resting & Sorting | ⬜ Belum | — |
 | Roasting | ⬜ Belum | — |
 | Kualitas backend (security, OpenAPI, CI, README) | ⬜ Belum | — |
@@ -105,7 +105,7 @@ Keputusan desain (2026-11-26):
 - [x] Diskusi & putuskan desain
 - [x] Migration `V8__create_green_bean_lots.sql`
 - [x] Entity `GreenBeanLot` + enum `GreenBeanLotStatus` + `GreenBeanLotTest` (11/11)
-- [ ] Repository + integration test
+- [x] `GreenBeanLotRepository` + `GreenBeanLotRepositoryIntegrationTest` (5/5, termasuk dua constraint UNIQUE di PostgreSQL)
 - [ ] `complete` batch: terima `hullingDate` + `greenBeanLotCode`, buat lot + inventory `IN GREEN_BEAN` (atomik)
 - [ ] Endpoint `GET /api/v1/green-bean-lots`, `/{id}`
 - [ ] Update `docs/DATABASE.md` (V8) + ADR
