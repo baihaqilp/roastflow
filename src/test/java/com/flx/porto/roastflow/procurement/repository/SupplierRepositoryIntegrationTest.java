@@ -1,29 +1,21 @@
 package com.flx.porto.roastflow.procurement.repository;
 
 import com.flx.porto.roastflow.procurement.model.Supplier;
+import com.flx.porto.roastflow.TestcontainersConfiguration;
 
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.context.annotation.Import;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Testcontainers
+@Import(TestcontainersConfiguration.class)
 class SupplierRepositoryIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres =
-              new PostgreSQLContainer<>("postgres:latest");
 
     @Autowired
     private SupplierRepository supplierRepository;

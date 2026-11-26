@@ -15,17 +15,14 @@ import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
 import com.flx.porto.roastflow.procurement.repository.FarmRepository;
 import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
+import com.flx.porto.roastflow.TestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,17 +31,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Testcontainers
 @DataJpaTest
-@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
 class GreenBeanLotRepositoryIntegrationTest {
 
     private static final LocalDate HULLING_DATE = LocalDate.of(2026, 9, 3);
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:18");
 
     @Autowired
     private EntityManager entityManager;

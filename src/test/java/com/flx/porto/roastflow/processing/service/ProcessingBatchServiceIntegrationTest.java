@@ -23,16 +23,13 @@ import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
 import com.flx.porto.roastflow.procurement.repository.FarmRepository;
 import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
+import com.flx.porto.roastflow.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,17 +39,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
-@ActiveProfiles("test")
-@Testcontainers
+@Import(TestcontainersConfiguration.class)
 class ProcessingBatchServiceIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:18")
-                    .withDatabaseName("test")
-                    .withUsername("test")
-                    .withPassword("test");
 
     @Autowired
     private ProcessingBatchService processingBatchService;

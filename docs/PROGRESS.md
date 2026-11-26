@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (audit selesai, roadmap disusun ulang per phase)
+**Terakhir diperbarui:** 2026-11-26 (Phase 0 / M8 selesai)
 
 ## Posisi sekarang
 
 **Phase 0 — Foundation & Test Safety.** Dasar Procurement, Processing, dan Green Bean Lot sudah ada, tapi audit 2026-11-26 menemukan masalah fondasi yang harus diperbaiki sebelum fitur yang bergantung padanya.
 
-**Task berikutnya:** M8 — satu konfigurasi Testcontainers bersama dengan image `postgres:18`.
+**Task berikutnya:** K1 — refactor akses lintas modul `ProcessingBatchServiceImpl` ke service contract procurement & greenbean.
 
 ## Roadmap per phase
 
@@ -18,7 +18,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 ### Phase 0 — Foundation & Test Safety (🔄 aktif)
 - [x] Instruksi agent: `AGENTS.md` + `CLAUDE.md` (hierarki, roadmap, keputusan K1–K6)
 - [x] **H3** Isolasi datasource test: `src/test/resources/config/application.yaml` mengosongkan datasource; `TestDatasourceIsolationTest` 2/2 (mutation check: tanpa guard kedua test gagal). `./mvnw clean verify` 159/159
-- [ ] **M8** Satu konfigurasi Testcontainers bersama, image `postgres:18` (sekarang `TestcontainersConfiguration` & `SupplierRepositoryIntegrationTest` masih `latest`; `ProcessingBatchRepositoryIntegrationTest` masih `@DynamicPropertySource`; `@ActiveProfiles("test")` tanpa file profil)
+- [x] **M8** Satu konfigurasi Testcontainers bersama: `TestcontainersConfiguration` (`postgres:18`) di-`@Import` 7 integration test; `@Container`/`@DynamicPropertySource`/`@ActiveProfiles("test")` dihapus. Container per run 8 → 2. Mutation check: tanpa `@Import` test gagal, 0 koneksi `localhost:5432`. `./mvnw clean verify` 159/159
 - [ ] **K1** Refactor akses lintas modul: `ProcessingBatchServiceImpl` → service contract procurement & greenbean, bukan repository-nya
 - [ ] **L1** `startDrying` menerima tanggal dari operator, bukan `LocalDate.now()`
 - [ ] **M7** `InventoryTransactionType.OUT_DRYING` → `OUT_ROASTING` (cek data yang ada dulu)
@@ -142,6 +142,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-26 — Phase 0 / M8: container test dipusatkan di `TestcontainersConfiguration` (`postgres:18`, `org.testcontainers.postgresql.PostgreSQLContainer`), semua integration test memakai `@Import`. Hasil: `./mvnw clean verify` 159/159, 0 `postgres:latest`, 0 `localhost:5432`, 2 container (satu per context `@DataJpaTest` dan `@SpringBootTest`).
 <!-- Tambahkan entri terbaru di atas. Format: tanggal — apa yang dikerjakan — hasil test — catatan -->
 - 2026-11-26 — Phase 0 / H3: guard datasource test di `src/test/resources/config/application.yaml` + `TestDatasourceIsolationTest`. Hasil: `./mvnw clean verify` 159/159, 0 koneksi ke `localhost:5432`. Catatan: `config/` dipakai karena `src/test/resources/application.yaml` akan menggantikan seluruh config utama.
 - 2026-11-26 — Audit read-only (temuan C1, H1–H4, M1–M8, L1–L9, I1–I5). `AGENTS.md` ditambahkan; `CLAUDE.md` diperbarui (hierarki instruksi, roadmap Phase 0–7, keputusan K1–K6); `PROGRESS.md` disusun ulang per phase. Tidak ada perubahan kode, jadi test tidak dijalankan ulang.
