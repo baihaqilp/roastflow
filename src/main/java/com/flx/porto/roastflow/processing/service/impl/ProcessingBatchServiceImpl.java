@@ -1,7 +1,10 @@
 package com.flx.porto.roastflow.processing.service.impl;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
+import com.flx.porto.roastflow.greenbean.repository.GreenBeanLotRepository;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
@@ -28,14 +31,18 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     private final ProcessingBatchRepository processingBatchRepository;
     private final CherryLotRepository cherryLotRepository;
     private final InventoryTransactionRepository inventoryTransactionRepository;
+    private final GreenBeanLotRepository greenBeanLotRepository;
 
     public ProcessingBatchServiceImpl(
             ProcessingBatchRepository processingBatchRepository,
-            CherryLotRepository cherryLotRepository, InventoryTransactionRepository inventoryTransactionRepository
+            CherryLotRepository cherryLotRepository,
+            InventoryTransactionRepository inventoryTransactionRepository,
+            GreenBeanLotRepository greenBeanLotRepository
     ) {
         this.processingBatchRepository = processingBatchRepository;
         this.cherryLotRepository = cherryLotRepository;
         this.inventoryTransactionRepository = inventoryTransactionRepository;
+        this.greenBeanLotRepository = greenBeanLotRepository;
     }
 
     @Transactional
@@ -60,7 +67,7 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
         if (request.inputWeightKg()
                 .compareTo(cherryLot.getRemainingWeightKg()) > 0) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Input weight exceeds remaining cherry lot weight");
         }
 
@@ -155,7 +162,16 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
             CompleteProcessingBatchRequest request
     ) {
 
-        ProcessingBatch batch = processingBatchRepository.findById(id)
+        if (greenBeanLotRepository.existsByLotCodeIgnoreCase(
+                request.greenBeanLotCode())) {
+
+            throw new DuplicateResourceException(
+                    "Green bean lot already exists: "
+                            + request.greenBeanLotCode());
+        }
+
+        // Locked so two concurrent completes cannot both pass the DRYING status check.
+        ProcessingBatch batch = processingBatchRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Processing batch not found: " + id
                 ));
@@ -167,6 +183,25 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
 
         ProcessingBatch saved =
                 processingBatchRepository.save(batch);
+
+        GreenBeanLot greenBeanLot = greenBeanLotRepository.save(
+                new GreenBeanLot(
+                        saved,
+                        request.greenBeanLotCode(),
+                        request.hullingDate()
+                )
+        );
+
+        inventoryTransactionRepository.save(
+                new InventoryTransaction(
+                        greenBeanLot.getId(),
+                        InventoryLotType.GREEN_BEAN,
+                        InventoryTransactionType.IN,
+                        greenBeanLot.getInitialWeightKg(),
+                        "PROCESSING_BATCH",
+                        saved.getId()
+                )
+        );
 
         return ProcessingBatchResponse.from(saved);
     }

@@ -5,7 +5,9 @@ import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
+import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -20,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -126,7 +129,9 @@ class ProcessingBatchControllerTest {
                                 .content("""
                                         {
                                           "outputGreenBeanKg": 4.000,
-                                          "dryingEndDate": "2026-10-25"
+                                          "dryingEndDate": "2026-10-25",
+                                          "hullingDate": "2026-10-27",
+                                          "greenBeanLotCode": "GB-2026-0001"
                                         }
                                         """)
                 )
@@ -167,5 +172,108 @@ class ProcessingBatchControllerTest {
                                         """)
                 )
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldRejectCompleteRequestWhenHullingDateIsMissing() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "outputGreenBeanKg": 4.000,
+                                          "dryingEndDate": "2026-10-25",
+                                          "greenBeanLotCode": "GB-2026-0001"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldRejectCompleteRequestWhenGreenBeanLotCodeIsBlank() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "outputGreenBeanKg": 4.000,
+                                          "dryingEndDate": "2026-10-25",
+                                          "hullingDate": "2026-10-27",
+                                          "greenBeanLotCode": " "
+                                        }
+                                        """)
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturn422WhenCompleteViolatesBusinessRule() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        when(processingBatchService.complete(
+                org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.any(CompleteProcessingBatchRequest.class)
+        )).thenThrow(new BusinessRuleViolationException(
+                "Hulling date cannot be before drying end date"));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "outputGreenBeanKg": 4.000,
+                                          "dryingEndDate": "2026-10-25",
+                                          "hullingDate": "2026-10-20",
+                                          "greenBeanLotCode": "GB-2026-0001"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Hulling date cannot be before drying end date"))
+                .andExpect(jsonPath("$.path").value("/api/v1/processing-batches/" + id + "/complete"));
+    }
+
+    @Test
+    void shouldReturn409WhenStartingBatchThatIsNotPlanned() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        when(processingBatchService.startProcessing(id))
+                .thenThrow(new InvalidStateTransitionException(
+                        "Processing batch can only start from PLANNED status"));
+
+        mockMvc.perform(post("/api/v1/processing-batches/{id}/start", id))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Processing batch can only start from PLANNED status"));
+    }
+
+    @Test
+    void shouldReturn400WhenRequestBodyIsMalformed() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        { "outputGreenBeanKg": 4.000, "dryingEndDate": "25-10-2026" }
+                                        """)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Malformed request body"));
+    }
+
+    @Test
+    void shouldReturn400WhenPathIdIsNotUuid() throws Exception {
+        mockMvc.perform(post("/api/v1/processing-batches/{id}/start", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid value for parameter 'id'"));
+    }
+
+    @Test
+    void shouldReturn405WhenHttpMethodIsNotSupported() throws Exception {
+        mockMvc.perform(delete("/api/v1/processing-batches"))
+                .andExpect(status().isMethodNotAllowed());
     }
 }

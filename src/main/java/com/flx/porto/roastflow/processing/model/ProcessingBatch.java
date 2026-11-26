@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.processing.model;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
@@ -152,7 +154,7 @@ public class ProcessingBatch {
     public void startProcessing() {
 
         if (status != ProcessingStatus.PLANNED) {
-            throw new IllegalStateException(
+            throw new InvalidStateTransitionException(
                     "Processing batch can only start from PLANNED status"
             );
         }
@@ -163,7 +165,7 @@ public class ProcessingBatch {
     public void startDrying(LocalDate dryingStartDate) {
 
         if (status != ProcessingStatus.PROCESSING) {
-            throw new IllegalStateException(
+            throw new InvalidStateTransitionException(
                     "Drying can only start when processing batch is PROCESSING"
             );
         }
@@ -178,7 +180,7 @@ public class ProcessingBatch {
     ) {
 
         if (status != ProcessingStatus.DRYING) {
-            throw new IllegalStateException(
+            throw new InvalidStateTransitionException(
                     "Processing batch can only be completed from DRYING status"
             );
         }
@@ -190,19 +192,19 @@ public class ProcessingBatch {
         }
 
         if (dryingEndDate.isBefore(dryingStartDate)) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Drying end date cannot be before drying start date"
             );
         }
 
         if (outputGreenBeanKg.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Output green bean weight must be greater than zero"
             );
         }
 
         if (outputGreenBeanKg.compareTo(inputWeightKg) > 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Output green bean weight cannot exceed input weight"
             );
         }

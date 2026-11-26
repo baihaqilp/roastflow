@@ -2,6 +2,8 @@ package com.flx.porto.roastflow.processing.service;
 
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
+import com.flx.porto.roastflow.greenbean.repository.GreenBeanLotRepository;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
@@ -50,6 +52,9 @@ class ProcessingBatchServiceTest {
 
     @Mock
     private InventoryTransactionRepository inventoryTransactionRepository;
+
+    @Mock
+    private GreenBeanLotRepository greenBeanLotRepository;
 
     @InjectMocks
     private ProcessingBatchServiceImpl processingBatchService;
@@ -413,16 +418,29 @@ class ProcessingBatchServiceTest {
                 LocalDate.of(2026, 10, 5)
         );
 
-        when(processingBatchRepository.findById(batchId))
+        UUID greenBeanLotId = UUID.randomUUID();
+        GreenBeanLot savedLot = org.mockito.Mockito.mock(GreenBeanLot.class);
+        when(savedLot.getId()).thenReturn(greenBeanLotId);
+        when(savedLot.getInitialWeightKg()).thenReturn(new BigDecimal("4.000"));
+
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0007"))
+                .thenReturn(false);
+
+        when(processingBatchRepository.findByIdForUpdate(batchId))
                 .thenReturn(Optional.of(batch));
 
         when(processingBatchRepository.save(batch))
                 .thenReturn(batch);
 
+        when(greenBeanLotRepository.save(any(GreenBeanLot.class)))
+                .thenReturn(savedLot);
+
         CompleteProcessingBatchRequest request =
                 new CompleteProcessingBatchRequest(
                         new BigDecimal("4.000"),
-                        LocalDate.of(2026, 10, 25)
+                        LocalDate.of(2026, 10, 25),
+                        LocalDate.of(2026, 10, 27),
+                        "GB-2026-0007"
                 );
 
         ProcessingBatchResponse response =
@@ -430,8 +448,6 @@ class ProcessingBatchServiceTest {
                         batchId,
                         request
                 );
-
-        assertThat(response).isNotNull();
 
         assertThat(response.cherryLotId())
                 .isEqualTo(cherryLotId);
@@ -445,11 +461,78 @@ class ProcessingBatchServiceTest {
         assertThat(batch.getDryingEndDate())
                 .isEqualTo(LocalDate.of(2026, 10, 25));
 
-        verify(processingBatchRepository)
-                .findById(batchId);
+        ArgumentCaptor<GreenBeanLot> lotCaptor =
+                ArgumentCaptor.forClass(GreenBeanLot.class);
+        verify(greenBeanLotRepository).save(lotCaptor.capture());
 
-        verify(processingBatchRepository)
-                .save(batch);
+        GreenBeanLot createdLot = lotCaptor.getValue();
+        assertThat(createdLot.getLotCode()).isEqualTo("GB-2026-0007");
+        assertThat(createdLot.getProcessingBatch()).isSameAs(batch);
+        assertThat(createdLot.getInitialWeightKg()).isEqualByComparingTo("4.000");
+        assertThat(createdLot.getHullingDate()).isEqualTo(LocalDate.of(2026, 10, 27));
+
+        ArgumentCaptor<InventoryTransaction> transactionCaptor =
+                ArgumentCaptor.forClass(InventoryTransaction.class);
+        verify(inventoryTransactionRepository).save(transactionCaptor.capture());
+
+        InventoryTransaction transaction = transactionCaptor.getValue();
+        assertThat(transaction.getLotId()).isEqualTo(greenBeanLotId);
+        assertThat(transaction.getLotType()).isEqualTo(InventoryLotType.GREEN_BEAN);
+        assertThat(transaction.getTransactionType()).isEqualTo(InventoryTransactionType.IN);
+        assertThat(transaction.getQuantityKg()).isEqualByComparingTo("4.000");
+        assertThat(transaction.getReferenceType()).isEqualTo("PROCESSING_BATCH");
+    }
+
+    @Test
+    void shouldRejectCompleteWhenGreenBeanLotCodeAlreadyExists() {
+
+        UUID batchId = UUID.randomUUID();
+
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0008"))
+                .thenReturn(true);
+
+        CompleteProcessingBatchRequest request =
+                new CompleteProcessingBatchRequest(
+                        new BigDecimal("4.000"),
+                        LocalDate.of(2026, 10, 25),
+                        LocalDate.of(2026, 10, 27),
+                        "GB-2026-0008"
+                );
+
+        assertThatThrownBy(() -> processingBatchService.complete(batchId, request))
+                .isInstanceOf(DuplicateResourceException.class)
+                .hasMessage("Green bean lot already exists: GB-2026-0008");
+
+        verify(processingBatchRepository, never()).findByIdForUpdate(any());
+        verify(greenBeanLotRepository, never()).save(any());
+        verify(inventoryTransactionRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectCompleteWhenProcessingBatchNotFound() {
+
+        UUID batchId = UUID.randomUUID();
+
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0009"))
+                .thenReturn(false);
+
+        when(processingBatchRepository.findByIdForUpdate(batchId))
+                .thenReturn(Optional.empty());
+
+        CompleteProcessingBatchRequest request =
+                new CompleteProcessingBatchRequest(
+                        new BigDecimal("4.000"),
+                        LocalDate.of(2026, 10, 25),
+                        LocalDate.of(2026, 10, 27),
+                        "GB-2026-0009"
+                );
+
+        assertThatThrownBy(() -> processingBatchService.complete(batchId, request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Processing batch not found: " + batchId);
+
+        verify(greenBeanLotRepository, never()).save(any());
+        verify(inventoryTransactionRepository, never()).save(any());
     }
 
     @Test

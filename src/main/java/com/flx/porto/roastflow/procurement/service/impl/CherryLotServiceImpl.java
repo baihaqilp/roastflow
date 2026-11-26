@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
@@ -49,7 +50,7 @@ public class CherryLotServiceImpl implements CherryLotService {
         if (request.initialWeightKg()
                 .compareTo(purchase.getTotalWeightKg()) > 0) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Cherry lot weight cannot exceed purchase weight"
             );
         }

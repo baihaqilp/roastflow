@@ -1,10 +1,14 @@
 package com.flx.porto.roastflow.processing.service;
 
+import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
+import com.flx.porto.roastflow.greenbean.repository.GreenBeanLotRepository;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
 import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
+import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
+import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
@@ -33,6 +37,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -73,8 +78,12 @@ class ProcessingBatchServiceIntegrationTest {
     @Autowired
     private PurchaseRepository purchaseRepository;
 
+    @Autowired
+    private GreenBeanLotRepository greenBeanLotRepository;
+
     @BeforeEach
     void cleanDatabase() {
+        greenBeanLotRepository.deleteAll();
         inventoryTransactionRepository.deleteAll();
         processingBatchRepository.deleteAll();
         cherryLotRepository.deleteAll();
@@ -238,6 +247,106 @@ class ProcessingBatchServiceIntegrationTest {
         // Only one inventory transaction
         assertThat(inventoryTransactionRepository.findAll())
                 .hasSize(1);
+    }
+
+    @Test
+    void shouldCompleteBatchAndCreateGreenBeanLotAndInventoryAtomically() {
+
+        UUID batchId = createDryingBatch("CH-ATOMIC-004", "PB-ATOMIC-004");
+        LocalDate dryingEnd = LocalDate.now();
+
+        processingBatchService.complete(
+                batchId,
+                new CompleteProcessingBatchRequest(
+                        new BigDecimal("2.500"),
+                        dryingEnd,
+                        dryingEnd.plusDays(2),
+                        "GB-ATOMIC-004"
+                )
+        );
+
+        ProcessingBatch completedBatch =
+                processingBatchRepository.findById(batchId).orElseThrow();
+
+        assertThat(completedBatch.getStatus()).isEqualTo(ProcessingStatus.COMPLETED);
+
+        List<GreenBeanLot> lots = greenBeanLotRepository.findAll();
+        assertThat(lots).hasSize(1);
+
+        GreenBeanLot lot = lots.getFirst();
+        assertThat(lot.getLotCode()).isEqualTo("GB-ATOMIC-004");
+        assertThat(lot.getProcessingBatch().getId()).isEqualTo(batchId);
+        assertThat(lot.getInitialWeightKg()).isEqualByComparingTo("2.500");
+        assertThat(lot.getHullingDate()).isEqualTo(dryingEnd.plusDays(2));
+
+        List<InventoryTransaction> greenBeanTransactions =
+                inventoryTransactionRepository.findByReferenceId(batchId)
+                        .stream()
+                        .filter(t -> t.getLotType() == InventoryLotType.GREEN_BEAN)
+                        .toList();
+
+        assertThat(greenBeanTransactions).hasSize(1);
+
+        InventoryTransaction transaction = greenBeanTransactions.getFirst();
+        assertThat(transaction.getLotId()).isEqualTo(lot.getId());
+        assertThat(transaction.getTransactionType()).isEqualTo(InventoryTransactionType.IN);
+        assertThat(transaction.getQuantityKg()).isEqualByComparingTo("2.500");
+        assertThat(transaction.getReferenceType()).isEqualTo("PROCESSING_BATCH");
+    }
+
+    @Test
+    void shouldRollBackBatchCompletionWhenGreenBeanLotIsRejected() {
+
+        UUID batchId = createDryingBatch("CH-ATOMIC-005", "PB-ATOMIC-005");
+        LocalDate dryingEnd = LocalDate.now();
+
+        // batch.complete() succeeds in memory first; the lot then rejects the hulling date.
+        CompleteProcessingBatchRequest request =
+                new CompleteProcessingBatchRequest(
+                        new BigDecimal("2.500"),
+                        dryingEnd,
+                        dryingEnd.minusDays(1),
+                        "GB-ATOMIC-005"
+                );
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> processingBatchService.complete(batchId, request)
+                )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Hulling date cannot be before drying end date");
+
+        ProcessingBatch unchangedBatch =
+                processingBatchRepository.findById(batchId).orElseThrow();
+
+        assertThat(unchangedBatch.getStatus()).isEqualTo(ProcessingStatus.DRYING);
+        assertThat(unchangedBatch.getOutputGreenBeanKg()).isNull();
+        assertThat(unchangedBatch.getDryingEndDate()).isNull();
+
+        assertThat(greenBeanLotRepository.findAll()).isEmpty();
+
+        assertThat(inventoryTransactionRepository.findAll())
+                .extracting(InventoryTransaction::getTransactionType)
+                .containsExactly(InventoryTransactionType.OUT_PROCESSING);
+    }
+
+    private UUID createDryingBatch(String cherryLotCode, String batchCode) {
+
+        CherryLot cherryLot = createCherryLot(cherryLotCode, new BigDecimal("20.000"));
+
+        UUID batchId = processingBatchService.create(
+                new CreateProcessingBatchRequest(
+                        cherryLot.getId(),
+                        batchCode,
+                        com.flx.porto.roastflow.processing.common.ProcessingMethod.NATURAL,
+                        new BigDecimal("10.000"),
+                        LocalDate.now().minusDays(20)
+                )
+        ).id();
+
+        processingBatchService.startProcessing(batchId);
+        processingBatchService.startDrying(batchId);
+
+        return batchId;
     }
 
     private CherryLot createCherryLot(

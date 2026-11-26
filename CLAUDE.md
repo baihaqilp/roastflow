@@ -110,7 +110,8 @@ Aturan:
 - Tidak ada setter publik. Perubahan state lewat **method domain** yang memvalidasi aturan bisnis, contoh:
   - `CherryLot.decreaseRemainingWeight(BigDecimal quantity)`
   - `ProcessingBatch.startProcessing()`, `startDrying(LocalDate)`, `complete(LocalDate dryingEndDate, BigDecimal outputGreenBeanKg)`
-  - Pelanggaran input → `IllegalArgumentException`; transisi status tidak valid → `IllegalStateException`.
+  - Pelanggaran aturan bisnis → `BusinessRuleViolationException` (subclass `IllegalArgumentException`, 422); transisi status tidak valid → `InvalidStateTransitionException` (subclass `IllegalStateException`, 409).
+  - `IllegalArgumentException`/`IllegalStateException` polos hanya untuk invariant yang seharusnya mustahil (bug) → tetap 500 dan di-log.
 - `createdAt` / `updatedAt` (`OffsetDateTime`) diisi via `@PrePersist` / `@PreUpdate`.
 - Enum disimpan sebagai `@Enumerated(EnumType.STRING)`.
 - Relasi `@ManyToOne(fetch = FetchType.LAZY, optional = false)`.
@@ -146,8 +147,19 @@ Aturan:
 - Aksi lifecycle: `POST /api/v1/<resource>/{id}/<action>` (mis. `/start`, `/start-drying`, `/complete`).
 - `POST` create → `201 Created`.
 - Error via `GlobalExceptionHandler` (`@RestControllerAdvice`) → `ApiErrorResponse(timestamp, status, error, message, path)`:
-  - `ResourceNotFoundException` → 404, `DuplicateResourceException` → 409, `MethodArgumentNotValidException` → 400, lainnya → 500.
-  - Periksa apakah `IllegalArgumentException` / `IllegalStateException` sudah dipetakan (seharusnya 400/409/422) — termasuk task "standardisasi error response".
+
+| Exception | Status |
+| --- | --- |
+| `MethodArgumentNotValidException`, `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException` | 400 |
+| `ResourceNotFoundException`, `NoResourceFoundException`, `NoHandlerFoundException` | 404 |
+| `HttpRequestMethodNotSupportedException` | 405 |
+| `DuplicateResourceException`, `InvalidStateTransitionException`, `DataIntegrityViolationException` | 409 |
+| `HttpMediaTypeNotSupportedException` | 415 |
+| `BusinessRuleViolationException` | 422 |
+| Lainnya (termasuk `IllegalArgumentException`/`IllegalStateException` polos) | 500 + `log.error` |
+
+- **Jangan** memetakan exception JDK generik ke 4xx — itu menyembunyikan bug sebagai kesalahan client.
+- Pesan 500 dan 409 dari DB generik (tidak membocorkan SQL/stack trace).
 
 ## 7. Database & Flyway — aturan keras
 

@@ -17,7 +17,7 @@ Dasar ProcessingBatch **selesai** (checklist A). Full suite hijau: 115 test, 0 f
 | Procurement | ✅ Selesai (scope awal) | Supplier, Farm, CoffeeVariety, Purchase, CherryLot |
 | Inventory (dasar) | ✅ Dasar | Entity `InventoryTransaction`, enum, repository |
 | Processing | ✅ Dasar selesai | ProcessingBatch + lifecycle + pengurangan stok cherry |
-| Green Bean Lot | 🔄 Dikerjakan | V8, entity, repository + test |
+| Green Bean Lot | 🔄 Dikerjakan | V8, entity, repository, dibuat otomatis saat `complete` |
 | Resting & Sorting | ⬜ Belum | — |
 | Roasting | ⬜ Belum | — |
 | Kualitas backend (security, OpenAPI, CI, README) | ⬜ Belum | — |
@@ -53,9 +53,10 @@ Dasar ProcessingBatch **selesai** (checklist A). Full suite hijau: 115 test, 0 f
 | GET | `/api/v1/processing-batches/{id}` | Detail |
 | POST | `/api/v1/processing-batches/{id}/start` | Mulai proses |
 | POST | `/api/v1/processing-batches/{id}/start-drying` | Mulai jemur |
-| POST | `/api/v1/processing-batches/{id}/complete` | Selesai (catat output green bean) |
+| POST | `/api/v1/processing-batches/{id}/complete` | Selesai: body `outputGreenBeanKg`, `dryingEndDate`, `hullingDate`, `greenBeanLotCode` → buat GreenBeanLot + `IN GREEN_BEAN` |
 
-- Belum ada: aksi `cancel` (status CANCELLED ada di enum), pembuatan Green Bean Lot saat complete.
+- Belum ada: aksi `cancel` (status CANCELLED ada di enum).
+- `startDrying` masih memakai `LocalDate.now()`, bukan tanggal dari user (perlu task terpisah).
 
 ## Status test
 
@@ -106,7 +107,7 @@ Keputusan desain (2026-11-26):
 - [x] Migration `V8__create_green_bean_lots.sql`
 - [x] Entity `GreenBeanLot` + enum `GreenBeanLotStatus` + `GreenBeanLotTest` (11/11)
 - [x] `GreenBeanLotRepository` + `GreenBeanLotRepositoryIntegrationTest` (5/5, termasuk dua constraint UNIQUE di PostgreSQL)
-- [ ] `complete` batch: terima `hullingDate` + `greenBeanLotCode`, buat lot + inventory `IN GREEN_BEAN` (atomik)
+- [x] `complete` batch: terima `hullingDate` + `greenBeanLotCode`, buat lot + inventory `IN GREEN_BEAN` (atomik). Batch di-lock (`findByIdForUpdate`). Test: service unit 14/14, controller 7/7, integration 5/5 (sukses + rollback saat lot ditolak)
 - [ ] Endpoint `GET /api/v1/green-bean-lots`, `/{id}`
 - [ ] Update `docs/DATABASE.md` (V8) + ADR
 
@@ -120,7 +121,7 @@ Keputusan desain (2026-11-26):
 - [ ] Traceability sampai supplier/farm
 
 ### E. Kualitas backend
-- [ ] Standardisasi error response (map IllegalArgument/IllegalState)
+- [x] Standardisasi error response: `BusinessRuleViolationException` (422), `InvalidStateTransitionException` (409), plus 400/404/405/415 untuk error framework, `DataIntegrityViolationException` → 409, 500 di-log. `GlobalExceptionHandlerTest` 8/8
 - [ ] OpenAPI/Swagger
 - [ ] Pagination & filtering list endpoint
 - [ ] Samakan image test: `SupplierRepositoryIntegrationTest` masih `postgres:latest` → `postgres:18`

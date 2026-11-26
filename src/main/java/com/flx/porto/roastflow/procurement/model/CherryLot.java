@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.model;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -113,12 +114,12 @@ public class CherryLot {
     public void decreaseRemainingWeight(BigDecimal quantity) {
 
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Quantity must be greater than zero");
         }
 
         if (quantity.compareTo(remainingWeightKg) > 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Quantity exceeds remaining cherry lot weight");
         }
 

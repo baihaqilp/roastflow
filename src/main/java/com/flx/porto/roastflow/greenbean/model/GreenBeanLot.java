@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.greenbean.model;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
@@ -78,19 +80,19 @@ public class GreenBeanLot {
     ) {
 
         if (processingBatch.getStatus() != ProcessingStatus.COMPLETED) {
-            throw new IllegalStateException(
+            throw new InvalidStateTransitionException(
                     "Green bean lot can only be created from a COMPLETED processing batch"
             );
         }
 
         if (hullingDate == null) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Hulling date is required"
             );
         }
 
         if (hullingDate.isBefore(processingBatch.getDryingEndDate())) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Hulling date cannot be before drying end date"
             );
         }
@@ -159,12 +161,12 @@ public class GreenBeanLot {
     public void decreaseRemainingWeight(BigDecimal quantity) {
 
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Quantity must be greater than zero");
         }
 
         if (quantity.compareTo(remainingWeightKg) > 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Quantity exceeds remaining green bean lot weight");
         }
 
