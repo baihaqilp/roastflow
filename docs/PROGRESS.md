@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 0 / L1 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 0 / M7 selesai)
 
 ## Posisi sekarang
 
 **Phase 0 — Foundation & Test Safety.** Dasar Procurement, Processing, dan Green Bean Lot sudah ada, tapi audit 2026-11-26 menemukan masalah fondasi yang harus diperbaiki sebelum fitur yang bergantung padanya.
 
-**Task berikutnya:** M7 — `InventoryTransactionType.OUT_DRYING` → `OUT_ROASTING` (cek data yang ada dulu).
+**Task berikutnya:** M4 — `@Size`/`@Digits` di semua request DTO sesuai panjang & presisi kolom.
 
 ## Roadmap per phase
 
@@ -21,7 +21,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] **M8** Satu konfigurasi Testcontainers bersama: `TestcontainersConfiguration` (`postgres:18`) di-`@Import` 7 integration test; `@Container`/`@DynamicPropertySource`/`@ActiveProfiles("test")` dihapus. Container per run 8 → 2. Mutation check: tanpa `@Import` test gagal, 0 koneksi `localhost:5432`. `./mvnw clean verify` 159/159
 - [x] **K1** Akses lintas modul lewat service contract (ADR-012): `CherryLotService.consumeForProcessing`, `GreenBeanLotService.createFromProcessingBatch`, `InventoryService.record` (baru, `MANDATORY`). 0 import repository lintas modul di `src/main`. `./mvnw clean verify` 168/168
 - [x] **L1** `start-drying` wajib body `{ "dryingStartDate" }` (`StartDryingRequest`); entity menolak null dan tanggal sebelum `startDate` (422). 0 `LocalDate.now()` di `src/main`. `./mvnw clean verify` 174/174. Validasi tanggal masa depan menyusul di L8
-- [ ] **M7** `InventoryTransactionType.OUT_DRYING` → `OUT_ROASTING` (cek data yang ada dulu)
+- [x] **M7** `OUT_DRYING` → `OUT_ROASTING`. DB dev dicek read-only: 0 baris `inventory_transactions`, jadi tanpa migration. `InventoryEnumPersistenceTest` mengunci nama enum yang tersimpan. `./mvnw clean verify` 176/176
 - [ ] **M4** `@Size`/`@Digits` di semua request DTO sesuai panjang & presisi kolom
 - [ ] **M1** Actuator `health.show-details` tidak `always`
 - [ ] Kebersihan kecil: **L3** `FarmServiceImpl.findById` readOnly, **L6** `roasting/model/entity.java` kosong, **I4** typo "charactees"
@@ -94,7 +94,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ### Inventory
 - `InventoryLotType`: `CHERRY`, `GREEN_BEAN`, `ROASTED_COFFEE`.
-- `InventoryTransactionType` (kode): `IN`, `OUT_PROCESSING`, `OUT_DRYING`, `ADJUSTMENT` — `OUT_DRYING` seharusnya `OUT_ROASTING` (M7).
+- `InventoryTransactionType` (kode): `IN`, `OUT_PROCESSING`, `OUT_ROASTING`, `ADJUSTMENT` (nama dikunci `InventoryEnumPersistenceTest`).
 - Repository: cari berdasarkan lot dan berdasarkan reference.
 - `InventoryService.record(...)` — satu-satunya jalan modul lain mencatat ledger; `Propagation.MANDATORY` (wajib di transaksi pemanggil).
 
@@ -129,7 +129,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah L1 → **174/174 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah M7 → **176/176 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
@@ -143,6 +143,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-26 — Phase 0 / M7: `OUT_DRYING` → `OUT_ROASTING`. Query read-only ke DB dev (`default_transaction_read_only=on`): `inventory_transactions` 0 baris, Flyway dev di V7 (V8 akan diterapkan saat app jalan). Tidak perlu migration. Hasil: `./mvnw clean verify` 176/176, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / L1: tanggal mulai jemur dari operator. **Perubahan kontrak API:** `POST /processing-batches/{id}/start-drying` sekarang wajib body `{ "dryingStartDate": "YYYY-MM-DD" }` (tanpa body → 400). Aturan baru (disetujui pemilik): `dryingStartDate ≥ startDate` → 422. Hasil: `./mvnw clean verify` 174/174, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / K1: service contract antar modul (ADR-012). `ProcessingBatchServiceImpl` tidak lagi memakai repository procurement/greenbean/inventory; modul `inventory` mendapat `InventoryService` (`MANDATORY`). Unit test processing di-mock ke contract (14 skenario dipertahankan), +9 test di modul pemilik. Mutation check: tanpa `MANDATORY`, `InventoryServiceIntegrationTest` gagal. Hasil: `./mvnw clean verify` 168/168, 0 `localhost:5432`. Catatan: cek kode lot green bean duplikat kini terjadi setelah batch di-lock (hasil client sama: 409 + rollback).
 - 2026-11-26 — Phase 0 / M8: container test dipusatkan di `TestcontainersConfiguration` (`postgres:18`, `org.testcontainers.postgresql.PostgreSQLContainer`), semua integration test memakai `@Import`. Hasil: `./mvnw clean verify` 159/159, 0 `postgres:latest`, 0 `localhost:5432`, 2 container (satu per context `@DataJpaTest` dan `@SpringBootTest`).
