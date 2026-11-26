@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 0 / M8 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 0 / L1 selesai)
 
 ## Posisi sekarang
 
 **Phase 0 — Foundation & Test Safety.** Dasar Procurement, Processing, dan Green Bean Lot sudah ada, tapi audit 2026-11-26 menemukan masalah fondasi yang harus diperbaiki sebelum fitur yang bergantung padanya.
 
-**Task berikutnya:** K1 — refactor akses lintas modul `ProcessingBatchServiceImpl` ke service contract procurement & greenbean.
+**Task berikutnya:** M7 — `InventoryTransactionType.OUT_DRYING` → `OUT_ROASTING` (cek data yang ada dulu).
 
 ## Roadmap per phase
 
@@ -19,8 +19,8 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Instruksi agent: `AGENTS.md` + `CLAUDE.md` (hierarki, roadmap, keputusan K1–K6)
 - [x] **H3** Isolasi datasource test: `src/test/resources/config/application.yaml` mengosongkan datasource; `TestDatasourceIsolationTest` 2/2 (mutation check: tanpa guard kedua test gagal). `./mvnw clean verify` 159/159
 - [x] **M8** Satu konfigurasi Testcontainers bersama: `TestcontainersConfiguration` (`postgres:18`) di-`@Import` 7 integration test; `@Container`/`@DynamicPropertySource`/`@ActiveProfiles("test")` dihapus. Container per run 8 → 2. Mutation check: tanpa `@Import` test gagal, 0 koneksi `localhost:5432`. `./mvnw clean verify` 159/159
-- [ ] **K1** Refactor akses lintas modul: `ProcessingBatchServiceImpl` → service contract procurement & greenbean, bukan repository-nya
-- [ ] **L1** `startDrying` menerima tanggal dari operator, bukan `LocalDate.now()`
+- [x] **K1** Akses lintas modul lewat service contract (ADR-012): `CherryLotService.consumeForProcessing`, `GreenBeanLotService.createFromProcessingBatch`, `InventoryService.record` (baru, `MANDATORY`). 0 import repository lintas modul di `src/main`. `./mvnw clean verify` 168/168
+- [x] **L1** `start-drying` wajib body `{ "dryingStartDate" }` (`StartDryingRequest`); entity menolak null dan tanggal sebelum `startDate` (422). 0 `LocalDate.now()` di `src/main`. `./mvnw clean verify` 174/174. Validasi tanggal masa depan menyusul di L8
 - [ ] **M7** `InventoryTransactionType.OUT_DRYING` → `OUT_ROASTING` (cek data yang ada dulu)
 - [ ] **M4** `@Size`/`@Digits` di semua request DTO sesuai panjang & presisi kolom
 - [ ] **M1** Actuator `health.show-details` tidak `always`
@@ -96,12 +96,13 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - `InventoryLotType`: `CHERRY`, `GREEN_BEAN`, `ROASTED_COFFEE`.
 - `InventoryTransactionType` (kode): `IN`, `OUT_PROCESSING`, `OUT_DRYING`, `ADJUSTMENT` — `OUT_DRYING` seharusnya `OUT_ROASTING` (M7).
 - Repository: cari berdasarkan lot dan berdasarkan reference.
+- `InventoryService.record(...)` — satu-satunya jalan modul lain mencatat ledger; `Propagation.MANDATORY` (wajib di transaksi pemanggil).
 
 ### Processing — ProcessingBatch
 - Enum (`processing/common`): `ProcessingMethod` = NATURAL, HONEY, WASHED, ANAEROBIC_NATURAL; `ProcessingStatus` = PLANNED, PROCESSING, DRYING, COMPLETED, CANCELLED.
 - Lifecycle (sementara, K2): `PLANNED --start--> PROCESSING --start-drying--> DRYING --complete--> COMPLETED`.
-- Create (satu transaksi): cek batchCode unik → lock CherryLot → cek berat input ≤ remaining → simpan batch → kurangi CherryLot → `OUT_PROCESSING`.
-- Complete (satu transaksi): cek kode lot unik → lock batch → `batch.complete()` → buat GreenBeanLot → `IN GREEN_BEAN` (ADR-010).
+- Create (satu transaksi): cek batchCode unik → `CherryLotService.consumeForProcessing` (lock, cek berat ≤ remaining, kurangi) → simpan batch → `InventoryService.record(OUT_PROCESSING)`.
+- Complete (satu transaksi): lock batch → `batch.complete()` → `GreenBeanLotService.createFromProcessingBatch` (cek kode lot unik, buat lot) → `InventoryService.record(IN GREEN_BEAN)` (ADR-010, ADR-012).
 
 | Method | Path | Fungsi |
 | --- | --- | --- |
@@ -109,7 +110,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | GET | `/api/v1/processing-batches` | List batch |
 | GET | `/api/v1/processing-batches/{id}` | Detail |
 | POST | `/api/v1/processing-batches/{id}/start` | Mulai proses |
-| POST | `/api/v1/processing-batches/{id}/start-drying` | Mulai jemur (tanggal masih `LocalDate.now()`, L1) |
+| POST | `/api/v1/processing-batches/{id}/start-drying` | Body `dryingStartDate` (wajib, ≥ `startDate`) → mulai jemur |
 | POST | `/api/v1/processing-batches/{id}/complete` | Body `outputGreenBeanKg`, `dryingEndDate`, `hullingDate`, `greenBeanLotCode` → buat GreenBeanLot + `IN GREEN_BEAN` |
 
 ### Green Bean — GreenBeanLot
@@ -128,20 +129,22 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean test` 2026-11-26 sebelum commit `9da372f` → **157/157 lulus** (JDK 21). Ini baseline historis, bukan bukti untuk perubahan sesudahnya. Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah L1 → **174/174 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
-| Domain | `CherryLotTest` 3, `ProcessingBatchTest` 10, `GreenBeanLotTest` 12 |
-| Service unit | procurement 5 class, `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 3 |
-| Controller | procurement 5 class, `ProcessingBatchControllerTest` 12, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 8 |
+| Domain | `CherryLotTest` 3, `ProcessingBatchTest` 13, `GreenBeanLotTest` 12 |
+| Service unit | procurement 5 class (`CherryLotServiceImplTest` 11), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
+| Controller | procurement 5 class, `ProcessingBatchControllerTest` 15, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 8 |
 | Repository integration | procurement 4 class, `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
-| Service integration | `ProcessingBatchServiceIntegrationTest` 5 (create atomik, rollback, complete + rollback) |
+| Service integration | `ProcessingBatchServiceIntegrationTest` 6 (create atomik, rollback, complete + rollback, kode lot duplikat), `InventoryServiceIntegrationTest` 1 (`MANDATORY`) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Belum ada test concurrency (lihat Phase 1).
 
 ## Log sesi
 
+- 2026-11-26 — Phase 0 / L1: tanggal mulai jemur dari operator. **Perubahan kontrak API:** `POST /processing-batches/{id}/start-drying` sekarang wajib body `{ "dryingStartDate": "YYYY-MM-DD" }` (tanpa body → 400). Aturan baru (disetujui pemilik): `dryingStartDate ≥ startDate` → 422. Hasil: `./mvnw clean verify` 174/174, 0 `localhost:5432`.
+- 2026-11-26 — Phase 0 / K1: service contract antar modul (ADR-012). `ProcessingBatchServiceImpl` tidak lagi memakai repository procurement/greenbean/inventory; modul `inventory` mendapat `InventoryService` (`MANDATORY`). Unit test processing di-mock ke contract (14 skenario dipertahankan), +9 test di modul pemilik. Mutation check: tanpa `MANDATORY`, `InventoryServiceIntegrationTest` gagal. Hasil: `./mvnw clean verify` 168/168, 0 `localhost:5432`. Catatan: cek kode lot green bean duplikat kini terjadi setelah batch di-lock (hasil client sama: 409 + rollback).
 - 2026-11-26 — Phase 0 / M8: container test dipusatkan di `TestcontainersConfiguration` (`postgres:18`, `org.testcontainers.postgresql.PostgreSQLContainer`), semua integration test memakai `@Import`. Hasil: `./mvnw clean verify` 159/159, 0 `postgres:latest`, 0 `localhost:5432`, 2 container (satu per context `@DataJpaTest` dan `@SpringBootTest`).
 <!-- Tambahkan entri terbaru di atas. Format: tanggal — apa yang dikerjakan — hasil test — catatan -->
 - 2026-11-26 — Phase 0 / H3: guard datasource test di `src/test/resources/config/application.yaml` + `TestDatasourceIsolationTest`. Hasil: `./mvnw clean verify` 159/159, 0 koneksi ke `localhost:5432`. Catatan: `config/` dipakai karena `src/test/resources/application.yaml` akan menggantikan seluruh config utama.

@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
@@ -240,5 +241,75 @@ class CherryLotServiceImplTest {
                 cherryLotService.findById(lotId)
         )
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void shouldDecreaseRemainingWeightWhenConsumedForProcessing() {
+
+        UUID lotId = UUID.randomUUID();
+        CherryLot lot = new CherryLot(purchase, "CH-2026-010", new BigDecimal("20.000"));
+
+        when(cherryLotRepository.findByIdForUpdate(lotId))
+                .thenReturn(java.util.Optional.of(lot));
+        when(cherryLotRepository.save(lot))
+                .thenReturn(lot);
+
+        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("7.500"));
+
+        assertThat(consumed.getRemainingWeightKg()).isEqualByComparingTo("12.500");
+        verify(cherryLotRepository).findByIdForUpdate(lotId);
+        verify(cherryLotRepository).save(lot);
+    }
+
+    @Test
+    void shouldAllowConsumingTheEntireRemainingWeight() {
+
+        UUID lotId = UUID.randomUUID();
+        CherryLot lot = new CherryLot(purchase, "CH-2026-011", new BigDecimal("20.000"));
+
+        when(cherryLotRepository.findByIdForUpdate(lotId))
+                .thenReturn(java.util.Optional.of(lot));
+        when(cherryLotRepository.save(lot))
+                .thenReturn(lot);
+
+        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("20.000"));
+
+        assertThat(consumed.getRemainingWeightKg()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void shouldRejectConsumingMoreThanRemainingWeight() {
+
+        UUID lotId = UUID.randomUUID();
+        CherryLot lot = new CherryLot(purchase, "CH-2026-012", new BigDecimal("20.000"));
+
+        when(cherryLotRepository.findByIdForUpdate(lotId))
+                .thenReturn(java.util.Optional.of(lot));
+
+        assertThatThrownBy(() ->
+                cherryLotService.consumeForProcessing(lotId, new BigDecimal("20.001"))
+        )
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Input weight exceeds remaining cherry lot weight");
+
+        assertThat(lot.getRemainingWeightKg()).isEqualByComparingTo("20.000");
+        verify(cherryLotRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowWhenConsumingMissingCherryLot() {
+
+        UUID lotId = UUID.randomUUID();
+
+        when(cherryLotRepository.findByIdForUpdate(lotId))
+                .thenReturn(java.util.Optional.empty());
+
+        assertThatThrownBy(() ->
+                cherryLotService.consumeForProcessing(lotId, new BigDecimal("1.000"))
+        )
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Cherry lot not found: " + lotId);
+
+        verify(cherryLotRepository, never()).save(any());
     }
 }

@@ -317,6 +317,65 @@ class ProcessingBatchServiceIntegrationTest {
                 .containsExactly(InventoryTransactionType.OUT_PROCESSING);
     }
 
+    @Test
+    void shouldRollBackBatchCompletionWhenGreenBeanLotCodeAlreadyExists() {
+
+        CherryLot cherryLot = createCherryLot("CH-ATOMIC-006", new BigDecimal("20.000"));
+        UUID firstBatchId = startDryingBatch(cherryLot, "PB-ATOMIC-006A");
+        UUID secondBatchId = startDryingBatch(cherryLot, "PB-ATOMIC-006B");
+        LocalDate dryingEnd = LocalDate.now();
+
+        processingBatchService.complete(
+                firstBatchId,
+                new CompleteProcessingBatchRequest(
+                        new BigDecimal("2.500"), dryingEnd, dryingEnd, "GB-ATOMIC-006"
+                )
+        );
+
+        CompleteProcessingBatchRequest duplicateLotCode =
+                new CompleteProcessingBatchRequest(
+                        new BigDecimal("3.000"), dryingEnd, dryingEnd, "gb-atomic-006"
+                );
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> processingBatchService.complete(secondBatchId, duplicateLotCode)
+                )
+                .isInstanceOf(com.flx.porto.roastflow.common.exception.DuplicateResourceException.class)
+                .hasMessage("Green bean lot already exists: gb-atomic-006");
+
+        ProcessingBatch unchangedBatch =
+                processingBatchRepository.findById(secondBatchId).orElseThrow();
+
+        assertThat(unchangedBatch.getStatus()).isEqualTo(ProcessingStatus.DRYING);
+        assertThat(unchangedBatch.getOutputGreenBeanKg()).isNull();
+
+        assertThat(greenBeanLotRepository.findAll())
+                .extracting(GreenBeanLot::getLotCode)
+                .containsExactly("GB-ATOMIC-006");
+
+        assertThat(inventoryTransactionRepository.findByReferenceId(secondBatchId))
+                .extracting(InventoryTransaction::getTransactionType)
+                .containsExactly(InventoryTransactionType.OUT_PROCESSING);
+    }
+
+    private UUID startDryingBatch(CherryLot cherryLot, String batchCode) {
+
+        UUID batchId = processingBatchService.create(
+                new CreateProcessingBatchRequest(
+                        cherryLot.getId(),
+                        batchCode,
+                        com.flx.porto.roastflow.processing.common.ProcessingMethod.NATURAL,
+                        new BigDecimal("10.000"),
+                        LocalDate.now().minusDays(20)
+                )
+        ).id();
+
+        processingBatchService.startProcessing(batchId);
+        processingBatchService.startDrying(batchId, LocalDate.now().minusDays(10));
+
+        return batchId;
+    }
+
     private UUID createDryingBatch(String cherryLotCode, String batchCode) {
 
         CherryLot cherryLot = createCherryLot(cherryLotCode, new BigDecimal("20.000"));
@@ -332,7 +391,7 @@ class ProcessingBatchServiceIntegrationTest {
         ).id();
 
         processingBatchService.startProcessing(batchId);
-        processingBatchService.startDrying(batchId);
+        processingBatchService.startDrying(batchId, LocalDate.now().minusDays(10));
 
         return batchId;
     }

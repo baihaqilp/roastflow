@@ -1,13 +1,13 @@
 package com.flx.porto.roastflow.processing.service;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
-import com.flx.porto.roastflow.greenbean.repository.GreenBeanLotRepository;
+import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
-import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
-import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
+import com.flx.porto.roastflow.inventory.service.InventoryService;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
@@ -17,14 +17,12 @@ import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
 import com.flx.porto.roastflow.processing.service.impl.ProcessingBatchServiceImpl;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
-import com.flx.porto.roastflow.procurement.model.Purchase;
-import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
+import com.flx.porto.roastflow.procurement.service.CherryLotService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,6 +35,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,13 +48,13 @@ class ProcessingBatchServiceTest {
     private ProcessingBatchRepository processingBatchRepository;
 
     @Mock
-    private CherryLotRepository cherryLotRepository;
+    private CherryLotService cherryLotService;
 
     @Mock
-    private InventoryTransactionRepository inventoryTransactionRepository;
+    private GreenBeanLotService greenBeanLotService;
 
     @Mock
-    private GreenBeanLotRepository greenBeanLotRepository;
+    private InventoryService inventoryService;
 
     @InjectMocks
     private ProcessingBatchServiceImpl processingBatchService;
@@ -74,9 +74,6 @@ class ProcessingBatchServiceTest {
         when(cherryLot.getId())
                 .thenReturn(cherryLotId);
 
-        when(cherryLot.getRemainingWeightKg())
-                .thenReturn(new BigDecimal("50.000"));
-
         CreateProcessingBatchRequest request =
                 new CreateProcessingBatchRequest(
                         cherryLotId,
@@ -90,9 +87,9 @@ class ProcessingBatchServiceTest {
                 .existsByBatchCodeIgnoreCase("PB-2026-001"))
                 .thenReturn(false);
 
-        when(cherryLotRepository
-                .findByIdForUpdate(cherryLotId))
-                .thenReturn(Optional.of(cherryLot));
+        when(cherryLotService.consumeForProcessing(
+                eq(cherryLotId), any(BigDecimal.class)))
+                .thenReturn(cherryLot);
 
         ProcessingBatch savedBatch =
                 new ProcessingBatch(
@@ -122,21 +119,20 @@ class ProcessingBatchServiceTest {
         verify(processingBatchRepository)
                 .existsByBatchCodeIgnoreCase("PB-2026-001");
 
-        verify(cherryLotRepository)
-                .findByIdForUpdate(cherryLotId);
+        verify(cherryLotService)
+                .consumeForProcessing(cherryLotId, new BigDecimal("20.000"));
 
         verify(processingBatchRepository)
                 .save(any(ProcessingBatch.class));
 
-        verify(cherryLot)
-                .decreaseRemainingWeight(
-                        new BigDecimal("20.000"));
-
-        verify(cherryLotRepository)
-                .save(cherryLot);
-
-        verify(inventoryTransactionRepository)
-                .save(any(InventoryTransaction.class));
+        verify(inventoryService).record(
+                eq(cherryLotId),
+                eq(InventoryLotType.CHERRY),
+                eq(InventoryTransactionType.OUT_PROCESSING),
+                eq(new BigDecimal("20.000")),
+                eq("PROCESSING_BATCH"),
+                any()
+        );
     }
 
     @Test
@@ -163,13 +159,9 @@ class ProcessingBatchServiceTest {
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("PB-2026-001");
 
-        verify(cherryLotRepository, never())
-                .findByIdForUpdate(any());
+        verifyNoInteractions(cherryLotService, inventoryService);
 
         verify(processingBatchRepository, never())
-                .save(any());
-
-        verify(inventoryTransactionRepository, never())
                 .save(any());
     }
 
@@ -191,9 +183,10 @@ class ProcessingBatchServiceTest {
                 .existsByBatchCodeIgnoreCase("PB-2026-002"))
                 .thenReturn(false);
 
-        when(cherryLotRepository
-                .findByIdForUpdate(cherryLotId))
-                .thenReturn(Optional.empty());
+        when(cherryLotService.consumeForProcessing(
+                cherryLotId, new BigDecimal("20.000")))
+                .thenThrow(new ResourceNotFoundException(
+                        "Cherry lot not found: " + cherryLotId));
 
         assertThatThrownBy(
                 () -> processingBatchService.create(request)
@@ -204,17 +197,13 @@ class ProcessingBatchServiceTest {
         verify(processingBatchRepository, never())
                 .save(any());
 
-        verify(inventoryTransactionRepository, never())
-                .save(any());
+        verifyNoInteractions(inventoryService);
     }
 
     @Test
     void shouldRejectInputWeightGreaterThanRemainingCherryWeight() {
 
         UUID cherryLotId = UUID.randomUUID();
-
-        when(cherryLot.getRemainingWeightKg())
-                .thenReturn(new BigDecimal("50.000"));
 
         CreateProcessingBatchRequest request =
                 new CreateProcessingBatchRequest(
@@ -229,14 +218,15 @@ class ProcessingBatchServiceTest {
                 .existsByBatchCodeIgnoreCase("PB-2026-003"))
                 .thenReturn(false);
 
-        when(cherryLotRepository
-                .findByIdForUpdate(cherryLotId))
-                .thenReturn(Optional.of(cherryLot));
+        when(cherryLotService.consumeForProcessing(
+                cherryLotId, new BigDecimal("60.000")))
+                .thenThrow(new BusinessRuleViolationException(
+                        "Input weight exceeds remaining cherry lot weight"));
 
         assertThatThrownBy(
                 () -> processingBatchService.create(request)
         )
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessageContaining(
                         "Input weight exceeds remaining cherry lot weight"
                 );
@@ -244,11 +234,7 @@ class ProcessingBatchServiceTest {
         verify(processingBatchRepository, never())
                 .save(any());
 
-        verify(cherryLotRepository, never())
-                .save(cherryLot);
-
-        verify(inventoryTransactionRepository, never())
-                .save(any());
+        verifyNoInteractions(inventoryService);
     }
 
     @Test
@@ -374,7 +360,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(batch);
 
         ProcessingBatchResponse response =
-                processingBatchService.startDrying(batchId);
+                processingBatchService.startDrying(batchId, LocalDate.of(2026, 10, 4));
 
         assertThat(response).isNotNull();
 
@@ -385,7 +371,7 @@ class ProcessingBatchServiceTest {
                 .isEqualTo(ProcessingStatus.DRYING);
 
         assertThat(batch.getDryingStartDate())
-                .isEqualTo(LocalDate.now());
+                .isEqualTo(LocalDate.of(2026, 10, 4));
 
         verify(processingBatchRepository)
                 .findById(batchId);
@@ -423,16 +409,14 @@ class ProcessingBatchServiceTest {
         when(savedLot.getId()).thenReturn(greenBeanLotId);
         when(savedLot.getInitialWeightKg()).thenReturn(new BigDecimal("4.000"));
 
-        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0007"))
-                .thenReturn(false);
-
         when(processingBatchRepository.findByIdForUpdate(batchId))
                 .thenReturn(Optional.of(batch));
 
         when(processingBatchRepository.save(batch))
                 .thenReturn(batch);
 
-        when(greenBeanLotRepository.save(any(GreenBeanLot.class)))
+        when(greenBeanLotService.createFromProcessingBatch(
+                batch, "GB-2026-0007", LocalDate.of(2026, 10, 27)))
                 .thenReturn(savedLot);
 
         CompleteProcessingBatchRequest request =
@@ -461,26 +445,14 @@ class ProcessingBatchServiceTest {
         assertThat(batch.getDryingEndDate())
                 .isEqualTo(LocalDate.of(2026, 10, 25));
 
-        ArgumentCaptor<GreenBeanLot> lotCaptor =
-                ArgumentCaptor.forClass(GreenBeanLot.class);
-        verify(greenBeanLotRepository).save(lotCaptor.capture());
-
-        GreenBeanLot createdLot = lotCaptor.getValue();
-        assertThat(createdLot.getLotCode()).isEqualTo("GB-2026-0007");
-        assertThat(createdLot.getProcessingBatch()).isSameAs(batch);
-        assertThat(createdLot.getInitialWeightKg()).isEqualByComparingTo("4.000");
-        assertThat(createdLot.getHullingDate()).isEqualTo(LocalDate.of(2026, 10, 27));
-
-        ArgumentCaptor<InventoryTransaction> transactionCaptor =
-                ArgumentCaptor.forClass(InventoryTransaction.class);
-        verify(inventoryTransactionRepository).save(transactionCaptor.capture());
-
-        InventoryTransaction transaction = transactionCaptor.getValue();
-        assertThat(transaction.getLotId()).isEqualTo(greenBeanLotId);
-        assertThat(transaction.getLotType()).isEqualTo(InventoryLotType.GREEN_BEAN);
-        assertThat(transaction.getTransactionType()).isEqualTo(InventoryTransactionType.IN);
-        assertThat(transaction.getQuantityKg()).isEqualByComparingTo("4.000");
-        assertThat(transaction.getReferenceType()).isEqualTo("PROCESSING_BATCH");
+        verify(inventoryService).record(
+                greenBeanLotId,
+                InventoryLotType.GREEN_BEAN,
+                InventoryTransactionType.IN,
+                new BigDecimal("4.000"),
+                "PROCESSING_BATCH",
+                batch.getId()
+        );
     }
 
     @Test
@@ -488,8 +460,28 @@ class ProcessingBatchServiceTest {
 
         UUID batchId = UUID.randomUUID();
 
-        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0008"))
-                .thenReturn(true);
+        ProcessingBatch batch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-008",
+                        ProcessingMethod.WASHED,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 1)
+                );
+
+        batch.startProcessing();
+        batch.startDrying(LocalDate.of(2026, 10, 5));
+
+        when(processingBatchRepository.findByIdForUpdate(batchId))
+                .thenReturn(Optional.of(batch));
+
+        when(processingBatchRepository.save(batch))
+                .thenReturn(batch);
+
+        when(greenBeanLotService.createFromProcessingBatch(
+                batch, "GB-2026-0008", LocalDate.of(2026, 10, 27)))
+                .thenThrow(new DuplicateResourceException(
+                        "Green bean lot already exists: GB-2026-0008"));
 
         CompleteProcessingBatchRequest request =
                 new CompleteProcessingBatchRequest(
@@ -503,18 +495,13 @@ class ProcessingBatchServiceTest {
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessage("Green bean lot already exists: GB-2026-0008");
 
-        verify(processingBatchRepository, never()).findByIdForUpdate(any());
-        verify(greenBeanLotRepository, never()).save(any());
-        verify(inventoryTransactionRepository, never()).save(any());
+        verifyNoInteractions(inventoryService);
     }
 
     @Test
     void shouldRejectCompleteWhenProcessingBatchNotFound() {
 
         UUID batchId = UUID.randomUUID();
-
-        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0009"))
-                .thenReturn(false);
 
         when(processingBatchRepository.findByIdForUpdate(batchId))
                 .thenReturn(Optional.empty());
@@ -531,8 +518,7 @@ class ProcessingBatchServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Processing batch not found: " + batchId);
 
-        verify(greenBeanLotRepository, never()).save(any());
-        verify(inventoryTransactionRepository, never()).save(any());
+        verifyNoInteractions(greenBeanLotService, inventoryService);
     }
 
     @Test
@@ -543,16 +529,13 @@ class ProcessingBatchServiceTest {
         when(cherryLot.getId())
                 .thenReturn(cherryLotId);
 
-        when(cherryLot.getRemainingWeightKg())
-                .thenReturn(new BigDecimal("50.000"));
-
         when(processingBatchRepository
                 .existsByBatchCodeIgnoreCase("PB-2026-010"))
                 .thenReturn(false);
 
-        when(cherryLotRepository
-                .findByIdForUpdate(cherryLotId))
-                .thenReturn(Optional.of(cherryLot));
+        when(cherryLotService.consumeForProcessing(
+                eq(cherryLotId), any(BigDecimal.class)))
+                .thenReturn(cherryLot);
 
         ProcessingBatch savedBatch =
                 new ProcessingBatch(
@@ -580,22 +563,20 @@ class ProcessingBatchServiceTest {
 
         assertThat(response).isNotNull();
 
-        verify(cherryLotRepository)
-                .findByIdForUpdate(cherryLotId);
+        verify(cherryLotService)
+                .consumeForProcessing(cherryLotId, new BigDecimal("20.000"));
 
         verify(processingBatchRepository)
                 .save(any(ProcessingBatch.class));
 
-        verify(cherryLot)
-                .decreaseRemainingWeight(
-                        new BigDecimal("20.000")
-                );
-
-        verify(cherryLotRepository)
-                .save(cherryLot);
-
-        verify(inventoryTransactionRepository)
-                .save(any(InventoryTransaction.class));
+        verify(inventoryService).record(
+                eq(cherryLotId),
+                eq(InventoryLotType.CHERRY),
+                eq(InventoryTransactionType.OUT_PROCESSING),
+                eq(new BigDecimal("20.000")),
+                eq("PROCESSING_BATCH"),
+                any()
+        );
     }
 
     @Test
@@ -606,16 +587,13 @@ class ProcessingBatchServiceTest {
         when(cherryLot.getId())
                 .thenReturn(cherryLotId);
 
-        when(cherryLot.getRemainingWeightKg())
-                .thenReturn(new BigDecimal("50.000"));
-
         when(processingBatchRepository
                 .existsByBatchCodeIgnoreCase("PB-2026-011"))
                 .thenReturn(false);
 
-        when(cherryLotRepository
-                .findByIdForUpdate(cherryLotId))
-                .thenReturn(Optional.of(cherryLot));
+        when(cherryLotService.consumeForProcessing(
+                eq(cherryLotId), any(BigDecimal.class)))
+                .thenReturn(cherryLot);
 
         ProcessingBatch savedBatch =
                 new ProcessingBatch(
@@ -640,36 +618,14 @@ class ProcessingBatchServiceTest {
 
         processingBatchService.create(request);
 
-        ArgumentCaptor<InventoryTransaction> captor =
-                ArgumentCaptor.forClass(
-                        InventoryTransaction.class
-                );
-
-        verify(inventoryTransactionRepository)
-                .save(captor.capture());
-
-        InventoryTransaction transaction =
-                captor.getValue();
-
-        assertThat(transaction.getLotId())
-                .isEqualTo(cherryLotId);
-
-        assertThat(transaction.getLotType())
-                .isEqualTo(InventoryLotType.CHERRY);
-
-        assertThat(transaction.getTransactionType())
-                .isEqualTo(
-                        InventoryTransactionType.OUT_PROCESSING
-                );
-
-        assertThat(transaction.getQuantityKg())
-                .isEqualByComparingTo("15.000");
-
-        assertThat(transaction.getReferenceType())
-                .isEqualTo("PROCESSING_BATCH");
-
-        assertThat(transaction.getReferenceId())
-                .isEqualTo(savedBatch.getId());
+        verify(inventoryService).record(
+                cherryLotId,
+                InventoryLotType.CHERRY,
+                InventoryTransactionType.OUT_PROCESSING,
+                new BigDecimal("15.000"),
+                "PROCESSING_BATCH",
+                savedBatch.getId()
+        );
     }
 
     @Test
@@ -677,16 +633,14 @@ class ProcessingBatchServiceTest {
 
         UUID cherryLotId = UUID.randomUUID();
 
-        when(cherryLot.getRemainingWeightKg())
-                .thenReturn(new BigDecimal("50.000"));
-
         when(processingBatchRepository
                 .existsByBatchCodeIgnoreCase("PB-2026-012"))
                 .thenReturn(false);
 
-        when(cherryLotRepository
-                .findByIdForUpdate(cherryLotId))
-                .thenReturn(Optional.of(cherryLot));
+        when(cherryLotService.consumeForProcessing(
+                cherryLotId, new BigDecimal("60.000")))
+                .thenThrow(new BusinessRuleViolationException(
+                        "Input weight exceeds remaining cherry lot weight"));
 
         CreateProcessingBatchRequest request =
                 new CreateProcessingBatchRequest(
@@ -700,7 +654,7 @@ class ProcessingBatchServiceTest {
         assertThatThrownBy(
                 () -> processingBatchService.create(request)
         )
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage(
                         "Input weight exceeds remaining cherry lot weight"
                 );
@@ -708,13 +662,6 @@ class ProcessingBatchServiceTest {
         verify(processingBatchRepository, never())
                 .save(any());
 
-        verify(cherryLotRepository, never())
-                .save(cherryLot);
-
-        verify(inventoryTransactionRepository, never())
-                .save(any());
-
-        verify(cherryLot, never())
-                .decreaseRemainingWeight(any());
+        verifyNoInteractions(inventoryService);
     }
 }

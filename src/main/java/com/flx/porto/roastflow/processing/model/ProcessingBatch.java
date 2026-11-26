@@ -170,6 +170,18 @@ public class ProcessingBatch {
             );
         }
 
+        if (dryingStartDate == null) {
+            throw new BusinessRuleViolationException(
+                    "Drying start date is required"
+            );
+        }
+
+        if (dryingStartDate.isBefore(startDate)) {
+            throw new BusinessRuleViolationException(
+                    "Drying start date cannot be before processing start date"
+            );
+        }
+
         this.dryingStartDate = dryingStartDate;
         this.status = ProcessingStatus.DRYING;
     }

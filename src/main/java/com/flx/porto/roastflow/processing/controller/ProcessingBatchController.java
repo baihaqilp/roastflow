@@ -3,6 +3,7 @@ package com.flx.porto.roastflow.processing.controller;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
+import com.flx.porto.roastflow.processing.model.dto.StartDryingRequest;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -68,10 +69,11 @@ public class ProcessingBatchController {
 
     @PostMapping("/{id}/start-drying")
     public ResponseEntity<ProcessingBatchResponse> startDrying(
-            @PathVariable UUID id
+            @PathVariable UUID id,
+            @Valid @RequestBody StartDryingRequest request
     ) {
         return ResponseEntity.ok(
-                processingBatchService.startDrying(id)
+                processingBatchService.startDrying(id, request.dryingStartDate())
         );
     }
 

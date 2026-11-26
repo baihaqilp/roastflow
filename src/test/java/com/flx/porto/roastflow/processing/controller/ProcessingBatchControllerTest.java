@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,16 +88,71 @@ class ProcessingBatchControllerTest {
                 OffsetDateTime.now()
         );
 
-        when(processingBatchService.startDrying(id))
+        when(processingBatchService.startDrying(id, LocalDate.of(2026, 10, 2)))
                 .thenReturn(response);
 
         mockMvc.perform(
                         post("/api/v1/processing-batches/{id}/start-drying", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "dryingStartDate": "2026-10-02"
+                                        }
+                                        """)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.status").value("DRYING"))
                 .andExpect(jsonPath("$.dryingStartDate").value("2026-10-02"));
+    }
+
+    @Test
+    void shouldRejectStartDryingWithoutRequestBody() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/start-drying", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldRejectStartDryingWhenDryingStartDateIsMissing() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/start-drying", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}")
+                )
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn422WhenDryingStartsBeforeProcessingStartDate() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        when(processingBatchService.startDrying(id, LocalDate.of(2026, 9, 30)))
+                .thenThrow(new BusinessRuleViolationException(
+                        "Drying start date cannot be before processing start date"));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/start-drying", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "dryingStartDate": "2026-09-30"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message")
+                        .value("Drying start date cannot be before processing start date"));
     }
 
     @Test

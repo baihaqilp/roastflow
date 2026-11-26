@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
+import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
@@ -22,7 +23,10 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,6 +39,10 @@ class GreenBeanLotServiceImplTest {
     private GreenBeanLotServiceImpl greenBeanLotService;
 
     private GreenBeanLot createLot(String batchCode, String lotCode) {
+        return new GreenBeanLot(completedBatch(batchCode), lotCode, LocalDate.of(2026, 9, 3));
+    }
+
+    private ProcessingBatch completedBatch(String batchCode) {
 
         ProcessingBatch batch = new ProcessingBatch(
                 mock(CherryLot.class),
@@ -47,7 +55,7 @@ class GreenBeanLotServiceImplTest {
         batch.startDrying(LocalDate.of(2026, 8, 10));
         batch.complete(LocalDate.of(2026, 9, 1), new BigDecimal("4.000"));
 
-        return new GreenBeanLot(batch, lotCode, LocalDate.of(2026, 9, 3));
+        return batch;
     }
 
     @Test
@@ -93,5 +101,42 @@ class GreenBeanLotServiceImplTest {
         assertThatThrownBy(() -> greenBeanLotService.findById(id))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Green bean lot not found: " + id);
+    }
+
+    @Test
+    void shouldCreateLotFromCompletedProcessingBatch() {
+
+        ProcessingBatch batch = completedBatch("PB-2026-010");
+
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0010"))
+                .thenReturn(false);
+        when(greenBeanLotRepository.save(any(GreenBeanLot.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        GreenBeanLot lot = greenBeanLotService.createFromProcessingBatch(
+                batch, "GB-2026-0010", LocalDate.of(2026, 9, 3));
+
+        assertThat(lot.getProcessingBatch()).isSameAs(batch);
+        assertThat(lot.getLotCode()).isEqualTo("GB-2026-0010");
+        assertThat(lot.getInitialWeightKg()).isEqualByComparingTo("4.000");
+        assertThat(lot.getRemainingWeightKg()).isEqualByComparingTo("4.000");
+        assertThat(lot.getHullingDate()).isEqualTo(LocalDate.of(2026, 9, 3));
+        assertThat(lot.getStatus()).isEqualTo(GreenBeanLotStatus.AVAILABLE);
+    }
+
+    @Test
+    void shouldRejectCreatingLotWithDuplicateLotCode() {
+
+        ProcessingBatch batch = completedBatch("PB-2026-011");
+
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-2026-0011"))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> greenBeanLotService.createFromProcessingBatch(
+                batch, "GB-2026-0011", LocalDate.of(2026, 9, 3)))
+                .isInstanceOf(DuplicateResourceException.class)
+                .hasMessage("Green bean lot already exists: GB-2026-0011");
+
+        verify(greenBeanLotRepository, never()).save(any());
     }
 }

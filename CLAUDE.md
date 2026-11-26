@@ -160,7 +160,7 @@ Aturan:
 - Constructor injection, field `private final`.
 - Operasi yang menyentuh beberapa entity (contoh: buat ProcessingBatch + kurangi CherryLot + catat InventoryTransaction) **wajib dalam satu transaksi**.
 - **Setiap perubahan stok dicatat di `InventoryTransaction`** (lot_id, lot_type, transaction_type, quantity_kg, reference_type, reference_id). Jangan hanya mengubah angka stok.
-- Interaksi lintas modul lewat **service contract** modul pemilik data, bukan repository atau entity modul lain (bagian 12, K1).
+- Interaksi lintas modul lewat **service contract** modul pemilik data, bukan repository modul lain dan bukan memanggil method domain entity modul lain (bagian 12, K1; ADR-012). Contract internal boleh menerima/mengembalikan entity; method yang mengubah stok/ledger memakai `@Transactional(propagation = Propagation.MANDATORY)`.
 
 ### Komentar kode
 - Semua kode yang ditulis/diubah harus lolos aturan `/antislop:antislop-code` sebelum dilaporkan selesai.
@@ -273,7 +273,7 @@ Prinsip:
 
 ## 12. Keputusan dari review AGENTS.md (2026-11-26)
 
-- **K1 — Akses lintas modul:** kode yang sekarang mengakses repository modul lain (`ProcessingBatchServiceImpl` → `CherryLotRepository`, `GreenBeanLotRepository`) **di-refactor ke service contract sebagai bagian Phase 0**. Kode baru langsung mengikuti aturan ini.
+- **K1 — Akses lintas modul:** ✅ selesai di Phase 0. `ProcessingBatchServiceImpl` memakai `CherryLotService`, `GreenBeanLotService`, dan `InventoryService` (baru), bukan repository-nya (ADR-012). Kode baru langsung mengikuti aturan ini.
 - **K2 — Lifecycle processing:** `PLANNED → PROCESSING → DRYING → COMPLETED` untuk semua metode adalah **sementara**. Lifecycle per metode (Natural, Honey, Washed, Anaerobic Natural) didesain di Phase 2 dengan input bisnis dari pemilik.
 - **K3 — Pembelian green bean langsung:** dikerjakan di **Phase 1**. Membutuhkan migration baru untuk melonggarkan `green_bean_lots.processing_batch_id` (ADR-010 diperbarui saat itu).
 - **K4 — Reject hasil rimbang:** untuk sementara **tidak** masuk inventory green bean; `outputGreenBeanKg` = green bean utama saja. Ke depan kemungkinan menjadi lot green bean **grade rendah**. Ini pengecualian sadar terhadap `AGENTS.md` §4 (mass balance): jangan membuat stok reject tanpa task yang disetujui. Catatan: `UNIQUE(green_bean_lots.processing_batch_id)` (V8, ADR-010) mengasumsikan 1 batch = 1 lot; bila lot grade rendah masuk, constraint itu diganti lewat migration baru (mis. unik per `processing_batch_id` + grade). Desain baru jangan menambah asumsi serupa. Pertanyaan terbuka untuk Phase 2: apakah berat reject dicatat sebagai angka laporan di processing batch (tanpa stok)?

@@ -11,8 +11,10 @@ import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
 import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.service.CherryLotService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -86,5 +88,27 @@ public class CherryLotServiceImpl implements CherryLotService {
                 );
 
         return CherryLotResponse.from(cherryLot);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CherryLot consumeForProcessing(UUID cherryLotId, BigDecimal quantityKg) {
+
+        CherryLot cherryLot = cherryLotRepository.findByIdForUpdate(cherryLotId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Cherry lot not found: " + cherryLotId
+                        )
+                );
+
+        if (quantityKg.compareTo(cherryLot.getRemainingWeightKg()) > 0) {
+            throw new BusinessRuleViolationException(
+                    "Input weight exceeds remaining cherry lot weight"
+            );
+        }
+
+        cherryLot.decreaseRemainingWeight(quantityKg);
+
+        return cherryLotRepository.save(cherryLot);
     }
 }

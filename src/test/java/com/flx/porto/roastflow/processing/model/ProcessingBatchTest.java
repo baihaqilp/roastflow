@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.processing.model;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
@@ -78,6 +79,49 @@ class ProcessingBatchTest {
 
         assertThat(batch.getDryingStartDate())
                 .isEqualTo(dryingStartDate);
+    }
+
+    @Test
+    void shouldAllowDryingToStartOnProcessingStartDate() {
+
+        ProcessingBatch batch = createBatch();
+
+        batch.startProcessing();
+        batch.startDrying(LocalDate.of(2026, 10, 1));
+
+        assertThat(batch.getDryingStartDate())
+                .isEqualTo(LocalDate.of(2026, 10, 1));
+    }
+
+    @Test
+    void shouldRejectDryingStartDateBeforeProcessingStartDate() {
+
+        ProcessingBatch batch = createBatch();
+
+        batch.startProcessing();
+
+        assertThatThrownBy(() ->
+                batch.startDrying(LocalDate.of(2026, 9, 30))
+        )
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Drying start date cannot be before processing start date");
+
+        assertThat(batch.getStatus()).isEqualTo(ProcessingStatus.PROCESSING);
+        assertThat(batch.getDryingStartDate()).isNull();
+    }
+
+    @Test
+    void shouldRejectMissingDryingStartDate() {
+
+        ProcessingBatch batch = createBatch();
+
+        batch.startProcessing();
+
+        assertThatThrownBy(() -> batch.startDrying(null))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Drying start date is required");
+
+        assertThat(batch.getStatus()).isEqualTo(ProcessingStatus.PROCESSING);
     }
 
     @Test

@@ -1,14 +1,12 @@
 package com.flx.porto.roastflow.processing.service.impl;
 
-import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
-import com.flx.porto.roastflow.greenbean.repository.GreenBeanLotRepository;
+import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
-import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
-import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
+import com.flx.porto.roastflow.inventory.service.InventoryService;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
@@ -16,7 +14,7 @@ import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
-import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
+import com.flx.porto.roastflow.procurement.service.CherryLotService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,20 +27,20 @@ import java.util.UUID;
 public class ProcessingBatchServiceImpl implements ProcessingBatchService {
 
     private final ProcessingBatchRepository processingBatchRepository;
-    private final CherryLotRepository cherryLotRepository;
-    private final InventoryTransactionRepository inventoryTransactionRepository;
-    private final GreenBeanLotRepository greenBeanLotRepository;
+    private final CherryLotService cherryLotService;
+    private final GreenBeanLotService greenBeanLotService;
+    private final InventoryService inventoryService;
 
     public ProcessingBatchServiceImpl(
             ProcessingBatchRepository processingBatchRepository,
-            CherryLotRepository cherryLotRepository,
-            InventoryTransactionRepository inventoryTransactionRepository,
-            GreenBeanLotRepository greenBeanLotRepository
+            CherryLotService cherryLotService,
+            GreenBeanLotService greenBeanLotService,
+            InventoryService inventoryService
     ) {
         this.processingBatchRepository = processingBatchRepository;
-        this.cherryLotRepository = cherryLotRepository;
-        this.inventoryTransactionRepository = inventoryTransactionRepository;
-        this.greenBeanLotRepository = greenBeanLotRepository;
+        this.cherryLotService = cherryLotService;
+        this.greenBeanLotService = greenBeanLotService;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional
@@ -57,19 +55,10 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                             + request.batchCode());
         }
 
-        CherryLot cherryLot = cherryLotRepository
-                .findByIdForUpdate(request.cherryLotId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Cherry lot not found: "
-                                        + request.cherryLotId()));
-
-        if (request.inputWeightKg()
-                .compareTo(cherryLot.getRemainingWeightKg()) > 0) {
-
-            throw new BusinessRuleViolationException(
-                    "Input weight exceeds remaining cherry lot weight");
-        }
+        CherryLot cherryLot = cherryLotService.consumeForProcessing(
+                request.cherryLotId(),
+                request.inputWeightKg()
+        );
 
         ProcessingBatch batch = new ProcessingBatch(
                 cherryLot,
@@ -82,23 +71,14 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
         ProcessingBatch savedBatch =
                 processingBatchRepository.save(batch);
 
-        cherryLot.decreaseRemainingWeight(
-                request.inputWeightKg()
+        inventoryService.record(
+                cherryLot.getId(),
+                InventoryLotType.CHERRY,
+                InventoryTransactionType.OUT_PROCESSING,
+                request.inputWeightKg(),
+                "PROCESSING_BATCH",
+                savedBatch.getId()
         );
-
-        cherryLotRepository.save(cherryLot);
-
-        InventoryTransaction transaction =
-                new InventoryTransaction(
-                        cherryLot.getId(),
-                        InventoryLotType.CHERRY,
-                        InventoryTransactionType.OUT_PROCESSING,
-                        request.inputWeightKg(),
-                        "PROCESSING_BATCH",
-                        savedBatch.getId()
-                );
-
-        inventoryTransactionRepository.save(transaction);
 
         return ProcessingBatchResponse.from(savedBatch);
     }
@@ -142,14 +122,14 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     }
 
     @Override
-    public ProcessingBatchResponse startDrying(UUID id) {
+    public ProcessingBatchResponse startDrying(UUID id, LocalDate dryingStartDate) {
 
         ProcessingBatch batch = processingBatchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Processing batch not found: " + id
                 ));
 
-        batch.startDrying(LocalDate.now());
+        batch.startDrying(dryingStartDate);
 
         ProcessingBatch saved =
                 processingBatchRepository.save(batch);
@@ -161,14 +141,6 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
             UUID id,
             CompleteProcessingBatchRequest request
     ) {
-
-        if (greenBeanLotRepository.existsByLotCodeIgnoreCase(
-                request.greenBeanLotCode())) {
-
-            throw new DuplicateResourceException(
-                    "Green bean lot already exists: "
-                            + request.greenBeanLotCode());
-        }
 
         // Locked so two concurrent completes cannot both pass the DRYING status check.
         ProcessingBatch batch = processingBatchRepository.findByIdForUpdate(id)
@@ -184,23 +156,19 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
         ProcessingBatch saved =
                 processingBatchRepository.save(batch);
 
-        GreenBeanLot greenBeanLot = greenBeanLotRepository.save(
-                new GreenBeanLot(
-                        saved,
-                        request.greenBeanLotCode(),
-                        request.hullingDate()
-                )
+        GreenBeanLot greenBeanLot = greenBeanLotService.createFromProcessingBatch(
+                saved,
+                request.greenBeanLotCode(),
+                request.hullingDate()
         );
 
-        inventoryTransactionRepository.save(
-                new InventoryTransaction(
-                        greenBeanLot.getId(),
-                        InventoryLotType.GREEN_BEAN,
-                        InventoryTransactionType.IN,
-                        greenBeanLot.getInitialWeightKg(),
-                        "PROCESSING_BATCH",
-                        saved.getId()
-                )
+        inventoryService.record(
+                greenBeanLot.getId(),
+                InventoryLotType.GREEN_BEAN,
+                InventoryTransactionType.IN,
+                greenBeanLot.getInitialWeightKg(),
+                "PROCESSING_BATCH",
+                saved.getId()
         );
 
         return ProcessingBatchResponse.from(saved);

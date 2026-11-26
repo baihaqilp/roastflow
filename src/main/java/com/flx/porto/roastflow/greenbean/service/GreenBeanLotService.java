@@ -1,7 +1,10 @@
 package com.flx.porto.roastflow.greenbean.service;
 
+import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
+import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,4 +13,12 @@ public interface GreenBeanLotService {
     List<GreenBeanLotResponse> findAll();
 
     GreenBeanLotResponse findById(UUID id);
+
+    // The caller holds the lock on the completed batch and records the inventory ledger entry.
+    GreenBeanLot createFromProcessingBatch(
+            ProcessingBatch completedBatch,
+            String lotCode,
+            LocalDate hullingDate
+    );
 }
+
