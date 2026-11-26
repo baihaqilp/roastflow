@@ -9,7 +9,7 @@
 
 **Phase 0 — Foundation & Test Safety.** Dasar Procurement, Processing, dan Green Bean Lot sudah ada, tapi audit 2026-11-26 menemukan masalah fondasi yang harus diperbaiki sebelum fitur yang bergantung padanya.
 
-**Task berikutnya:** pilih satu item Phase 0 (saran: isolasi datasource test dulu), rencanakan, minta persetujuan, lalu kerjakan.
+**Task berikutnya:** M8 — satu konfigurasi Testcontainers bersama dengan image `postgres:18`.
 
 ## Roadmap per phase
 
@@ -17,7 +17,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ### Phase 0 — Foundation & Test Safety (🔄 aktif)
 - [x] Instruksi agent: `AGENTS.md` + `CLAUDE.md` (hierarki, roadmap, keputusan K1–K6)
-- [ ] **H3** Isolasi datasource test: `src/test/resources` dengan datasource yang gagal aman, sehingga test tanpa container tidak bisa menyentuh `localhost:5432/roastflow`
+- [x] **H3** Isolasi datasource test: `src/test/resources/config/application.yaml` mengosongkan datasource; `TestDatasourceIsolationTest` 2/2 (mutation check: tanpa guard kedua test gagal). `./mvnw clean verify` 159/159
 - [ ] **M8** Satu konfigurasi Testcontainers bersama, image `postgres:18` (sekarang `TestcontainersConfiguration` & `SupplierRepositoryIntegrationTest` masih `latest`; `ProcessingBatchRepositoryIntegrationTest` masih `@DynamicPropertySource`; `@ActiveProfiles("test")` tanpa file profil)
 - [ ] **K1** Refactor akses lintas modul: `ProcessingBatchServiceImpl` → service contract procurement & greenbean, bukan repository-nya
 - [ ] **L1** `startDrying` menerima tanggal dari operator, bukan `LocalDate.now()`
@@ -143,6 +143,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 ## Log sesi
 
 <!-- Tambahkan entri terbaru di atas. Format: tanggal — apa yang dikerjakan — hasil test — catatan -->
+- 2026-11-26 — Phase 0 / H3: guard datasource test di `src/test/resources/config/application.yaml` + `TestDatasourceIsolationTest`. Hasil: `./mvnw clean verify` 159/159, 0 koneksi ke `localhost:5432`. Catatan: `config/` dipakai karena `src/test/resources/application.yaml` akan menggantikan seluruh config utama.
 - 2026-11-26 — Audit read-only (temuan C1, H1–H4, M1–M8, L1–L9, I1–I5). `AGENTS.md` ditambahkan; `CLAUDE.md` diperbarui (hierarki instruksi, roadmap Phase 0–7, keputusan K1–K6); `PROGRESS.md` disusun ulang per phase. Tidak ada perubahan kode, jadi test tidak dijalankan ulang.
 - 2026-11-26 — Green Bean Lot (V8, entity, repository, dibuat otomatis saat `complete`, endpoint baca) + standardisasi error response (ADR-010, ADR-011). Hasil: 157/157 hijau. Catatan: versi pertama `GlobalExceptionHandlerTest` lulus palsu karena controller dummy tanpa `@RestController`.
 - 2026-11-26 — Tutup dasar ProcessingBatch. Perbaikan: syntax error `CoffeeVariety.id`, `@ServiceConnection` di `ProcessingBatchServiceIntegrationTest`. Hasil: 115/115 hijau. Catatan: (1) Maven sebelumnya memakai Java 8 (default Arch) → wajib JDK 21; (2) setelah upgrade kernel Arch, reboot dulu — tanpa itu Docker gagal (`veth ... operation not supported`); (3) sebelum fix, `ProcessingBatchServiceIntegrationTest` terhubung ke DB development dan `deleteAll()` menghapus datanya — container dibuat tapi tidak di-wire ke Spring; (4) error `.class does not exist` sekali muncul, flaky karena bentrok dengan auto-build VS Code di `target/`.

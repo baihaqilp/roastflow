@@ -220,7 +220,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 Testcontainers:
 - Image **selalu** `postgres:18`, tidak pernah `latest` (`AGENTS.md` §5).
 - Pola standar: `@Testcontainers` + `@Container @ServiceConnection static PostgreSQLContainer<?>`. `@Container` saja **tidak** menghubungkan container ke Spring — tanpa `@ServiceConnection`/`@DynamicPropertySource`, Spring memakai datasource dari `application.yaml` (DB development). Ini pernah menghapus data development lewat `deleteAll()` (2026-11-26).
-- Integration test **tidak boleh** bisa terhubung ke `localhost:5432/roastflow`. Konfigurasi test harus gagal aman bila container tidak tersedia (target Phase 0).
+- Integration test **tidak boleh** bisa terhubung ke `localhost:5432/roastflow`. Guard: `src/test/resources/config/application.yaml` mengosongkan datasource, sehingga test tanpa `@ServiceConnection`/`@DynamicPropertySource` langsung gagal ("Failed to determine a suitable driver class"). Dijaga oleh `TestDatasourceIsolationTest`. Jangan pindahkan file ini ke `src/test/resources/application.yaml` — itu akan menggantikan seluruh config utama, bukan menimpa sebagian.
 - Verifikasi DB yang dipakai: cek log Flyway `Database: jdbc:postgresql://localhost:<port container>/test`.
 - Sebelum menulis integration test baru, salin pola dari test integration yang sudah hijau.
 

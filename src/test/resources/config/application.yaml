@@ -1,0 +1,7 @@
+# Loaded on top of src/main/resources/application.yaml for every test (config/ has higher precedence).
+# Without a Testcontainers connection, tests must fail instead of falling back to the development database.
+spring:
+  datasource:
+    url: ""
+    username: ""
+    password: ""
