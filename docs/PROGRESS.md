@@ -17,7 +17,7 @@ Dasar ProcessingBatch **selesai** (checklist A). Full suite hijau: 115 test, 0 f
 | Procurement | ✅ Selesai (scope awal) | Supplier, Farm, CoffeeVariety, Purchase, CherryLot |
 | Inventory (dasar) | ✅ Dasar | Entity `InventoryTransaction`, enum, repository |
 | Processing | ✅ Dasar selesai | ProcessingBatch + lifecycle + pengurangan stok cherry |
-| Green Bean Lot | ⬜ Belum | — |
+| Green Bean Lot | 🔄 Dikerjakan | V8, entity + domain test |
 | Resting & Sorting | ⬜ Belum | — |
 | Roasting | ⬜ Belum | — |
 | Kualitas backend (security, OpenAPI, CI, README) | ⬜ Belum | — |
@@ -94,9 +94,21 @@ Skenario `ProcessingBatchServiceIntegrationTest`:
 - [ ] Commit
 
 ### B. Green Bean Lot (lihat usulan di `docs/DATABASE.md` & `docs/DOMAIN.md`)
-- [ ] Putuskan desain (kapan lot dibuat: saat `complete` batch?) — diskusikan dulu
-- [ ] Migration V8, entity, repository, service, controller, test
-- [ ] Inventory `IN` untuk `GREEN_BEAN`
+Keputusan desain (2026-11-26):
+- Lot dibuat **otomatis saat `complete`** batch, satu transaksi + inventory `IN GREEN_BEAN`. `UNIQUE(processing_batch_id)` → 1 batch = 1 lot.
+- `hullingDate` dicatat terpisah (bisa beda hari dari `dryingEndDate`, harus ≥). Resting 14 hari dihitung dari `hullingDate`.
+- Status hanya `AVAILABLE`/`DEPLETED`; siap roasting **dihitung** (`isReadyForRoasting(today)`), tidak disimpan.
+- `lotCode` diisi client (seperti `batchCode`); generate server via SEQUENCE = task nanti.
+- GB grade rendah hasil rimbang: belum dicatat di V1.
+- Modul baru `greenbean/`. `processing_batch_id NOT NULL` (pembelian GB langsung → migration baru nanti).
+
+- [x] Diskusi & putuskan desain
+- [x] Migration `V8__create_green_bean_lots.sql`
+- [x] Entity `GreenBeanLot` + enum `GreenBeanLotStatus` + `GreenBeanLotTest` (11/11)
+- [ ] Repository + integration test
+- [ ] `complete` batch: terima `hullingDate` + `greenBeanLotCode`, buat lot + inventory `IN GREEN_BEAN` (atomik)
+- [ ] Endpoint `GET /api/v1/green-bean-lots`, `/{id}`
+- [ ] Update `docs/DATABASE.md` (V8) + ADR
 
 ### C. Resting & Sorting
 - [ ] Resting minimal 14 hari sebelum boleh di-roast (aturan domain)

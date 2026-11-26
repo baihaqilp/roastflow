@@ -57,8 +57,6 @@ public class ProcessingBatchController {
         );
     }
 
-    //Processing Batch Lifecycle
-
     @PostMapping("/{id}/start")
     public ResponseEntity<ProcessingBatchResponse> startProcessing(
             @PathVariable UUID id

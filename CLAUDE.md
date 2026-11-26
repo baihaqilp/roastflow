@@ -84,6 +84,9 @@ com.flx.porto.roastflow
 ├── processing/           # ProcessingBatch
 │   ├── common/           # enum: ProcessingMethod, ProcessingStatus
 │   ├── controller/  model/  model/dto/  repository/  service/  service/impl/
+├── greenbean/            # GreenBeanLot (nanti: sorting)
+│   ├── common/           # enum: GreenBeanLotStatus
+│   ├── controller/  model/  model/dto/  repository/  service/  service/impl/
 ├── inventory/            # InventoryTransaction
 │   ├── common/           # enum: InventoryLotType, InventoryTransactionType
 │   ├── model/  repository/  service/
@@ -91,6 +94,7 @@ com.flx.porto.roastflow
 ```
 
 Aturan:
+- Modul bisnis baru langsung dibuat dengan folder layer lengkap seperti `procurement/`: `controller/`, `model/`, `model/dto/`, `repository/`, `service/`, `service/impl/`, plus folder test yang sama. Enum tetap di `common/`.
 - Entity berada **langsung di `model/`**, bukan `model/entity/`.
 - DTO di `model/dto/`.
 - Enum modul di `<modul>/common/` (bukan package `enum` — itu keyword Java).
@@ -132,6 +136,11 @@ Aturan:
 - Operasi yang menyentuh beberapa entity (contoh: buat ProcessingBatch + kurangi CherryLot + catat InventoryTransaction) **wajib dalam satu transaksi**.
 - **Setiap perubahan stok dicatat di `InventoryTransaction`** (lot_id, lot_type, transaction_type, quantity_kg, reference_type, reference_id). Jangan hanya mengubah angka stok.
 
+### Komentar kode
+- Semua kode yang ditulis/diubah harus lolos aturan `/antislop:antislop-code` sebelum dilaporkan selesai.
+- Komentar hanya untuk *why*: aturan bisnis, constraint, edge case, alasan desain. Satu baris, maksimal dua.
+- Hindari: label kosong (`// getters`), banner section, komentar yang mengulang kode, narasi langkah (`// Step 1`), TODO tanpa task jelas.
+
 ### Controller & error
 - Base path: `/api/v1/<resource-kebab-case-plural>` (mis. `/api/v1/processing-batches`).
 - Aksi lifecycle: `POST /api/v1/<resource>/{id}/<action>` (mis. `/start`, `/start-drying`, `/complete`).
@@ -143,8 +152,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V7** (`V7__create_processing_batches.sql`). Migration berikutnya **V8**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V7). Perubahan skema = migration baru.
+- Migration terakhir: **V8** (`V8__create_green_bean_lots.sql`). Migration berikutnya **V9**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V8). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`.

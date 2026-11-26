@@ -65,8 +65,6 @@ public class InventoryTransaction {
         }
     }
 
-    // getters
-
     public UUID getId() {
         return id;
     }
