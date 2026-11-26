@@ -40,3 +40,15 @@ Format singkat: konteks → keputusan → konsekuensi. Tambahkan ADR baru saat a
 ## ADR-009 — Testcontainers untuk integration test
 - **Keputusan:** repository & transaksi diuji terhadap PostgreSQL 18 asli via Testcontainers, bukan H2.
 - **Alasan:** constraint, lock, dan tipe NUMERIC/TIMESTAMPTZ berperilaku sama dengan produksi.
+
+## ADR-010 — GreenBeanLot dibuat otomatis saat ProcessingBatch selesai
+- **Konteks:** setiap batch yang selesai pasti menghasilkan green bean; endpoint terpisah membuka kemungkinan batch COMPLETED tanpa stok tercatat.
+- **Keputusan:** `complete` mengubah status batch, membuat `GreenBeanLot`, dan mencatat `IN GREEN_BEAN` dalam satu transaksi. Baris batch di-lock (`PESSIMISTIC_WRITE`); `UNIQUE(processing_batch_id)` sebagai pengaman terakhir.
+- **Konsekuensi:** invariant "1 batch selesai = 1 lot" dijaga di domain *dan* DB. Berat awal lot diambil dari output batch, jadi tidak bisa berbeda. Status siap roasting dihitung dari `hulling_date`, bukan disimpan (tidak basi, tanpa scheduler).
+- *Kalimat interview:* "Completing a batch and creating its green bean lot are one business event, so they share one transaction. The row lock handles the normal concurrent case cleanly; the unique constraint is the last line of defence."
+
+## ADR-011 — Exception domain eksplisit untuk error 4xx
+- **Konteks:** `IllegalArgumentException`/`IllegalStateException` juga dilempar JDK dan library; memetakannya global ke 4xx menyembunyikan bug sebagai kesalahan client.
+- **Keputusan:** domain melempar `BusinessRuleViolationException` (→ 422) dan `InvalidStateTransitionException` (→ 409), subclass dari exception standar. Exception lain → 500 + log. Error framework (JSON rusak, UUID salah, path/method salah) dipetakan ke 400/404/405/415.
+- **Konsekuensi:** client bisa membedakan input salah format (400), aturan bisnis (422), dan konflik status (409). Test domain lama tetap valid karena subclass.
+

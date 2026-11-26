@@ -17,7 +17,7 @@ Dasar ProcessingBatch **selesai** (checklist A). Full suite hijau: 115 test, 0 f
 | Procurement | ✅ Selesai (scope awal) | Supplier, Farm, CoffeeVariety, Purchase, CherryLot |
 | Inventory (dasar) | ✅ Dasar | Entity `InventoryTransaction`, enum, repository |
 | Processing | ✅ Dasar selesai | ProcessingBatch + lifecycle + pengurangan stok cherry |
-| Green Bean Lot | 🔄 Dikerjakan | V8, entity, repository, dibuat otomatis saat `complete` |
+| Green Bean Lot | ✅ Dasar selesai | Dibuat otomatis saat `complete`, endpoint baca |
 | Resting & Sorting | ⬜ Belum | — |
 | Roasting | ⬜ Belum | — |
 | Kualitas backend (security, OpenAPI, CI, README) | ⬜ Belum | — |
@@ -108,8 +108,8 @@ Keputusan desain (2026-11-26):
 - [x] Entity `GreenBeanLot` + enum `GreenBeanLotStatus` + `GreenBeanLotTest` (11/11)
 - [x] `GreenBeanLotRepository` + `GreenBeanLotRepositoryIntegrationTest` (5/5, termasuk dua constraint UNIQUE di PostgreSQL)
 - [x] `complete` batch: terima `hullingDate` + `greenBeanLotCode`, buat lot + inventory `IN GREEN_BEAN` (atomik). Batch di-lock (`findByIdForUpdate`). Test: service unit 14/14, controller 7/7, integration 5/5 (sukses + rollback saat lot ditolak)
-- [ ] Endpoint `GET /api/v1/green-bean-lots`, `/{id}`
-- [ ] Update `docs/DATABASE.md` (V8) + ADR
+- [x] Endpoint `GET /api/v1/green-bean-lots`, `/{id}` (response berisi `restingEndDate`)
+- [x] Update `docs/DATABASE.md` (V8) + ADR-010, ADR-011
 
 ### C. Resting & Sorting
 - [ ] Resting minimal 14 hari sebelum boleh di-roast (aturan domain)

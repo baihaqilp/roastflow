@@ -88,6 +88,14 @@ class GreenBeanLotTest {
     }
 
     @Test
+    void shouldEndRestingFourteenDaysAfterHulling() {
+
+        GreenBeanLot lot = createLot(LocalDate.of(2026, 9, 1));
+
+        assertThat(lot.getRestingEndDate()).isEqualTo(LocalDate.of(2026, 9, 15));
+    }
+
+    @Test
     void shouldNotBeReadyForRoastingWhenRestedLessThan14Days() {
 
         // Example from DOMAIN.md: hulled 1 Sep, today 10 Sep -> 9 days -> not ready

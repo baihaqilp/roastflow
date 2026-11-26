@@ -153,9 +153,13 @@ public class GreenBeanLot {
         return updatedAt;
     }
 
+    public LocalDate getRestingEndDate() {
+        return hullingDate.plusDays(MIN_RESTING_DAYS);
+    }
+
     /** Derived from hullingDate rather than stored, so it cannot go stale as days pass. */
     public boolean isReadyForRoasting(LocalDate today) {
-        return !today.isBefore(hullingDate.plusDays(MIN_RESTING_DAYS));
+        return !today.isBefore(getRestingEndDate());
     }
 
     public void decreaseRemainingWeight(BigDecimal quantity) {

@@ -4,8 +4,8 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 
 ## Aturan
 
-1. Migration yang sudah diterapkan (**V1–V7**) **tidak boleh diedit**. Perubahan = migration baru.
-2. Migration berikutnya: **V8**. Cek folder migration dulu untuk memastikan nomor terakhir.
+1. Migration yang sudah diterapkan (**V1–V8**) **tidak boleh diedit**. Perubahan = migration baru.
+2. Migration berikutnya: **V9**. Cek folder migration dulu untuk memastikan nomor terakhir.
 3. Jangan `flyway repair` tanpa persetujuan pemilik.
 4. Tabel plural snake_case; FK singular `<entity>_id`; `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` (extension `pgcrypto` dibuat di V1).
 5. Timestamp: `created_at` / `updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`.
@@ -24,6 +24,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V5 | `V5__create_cherry_lots.sql` | cherry_lots |
 | V6 | `V6__create_inventory_transactions.sql` | inventory_transactions |
 | V7 | `V7__create_processing_batches.sql` | processing_batches |
+| V8 | `V8__create_green_bean_lots.sql` | green_bean_lots |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -45,20 +46,13 @@ Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum
 
 **processing_batches** — id, cherry_lot_id → cherry_lots, batch_code VARCHAR(50) **unik**, processing_method VARCHAR(30), input_weight_kg > 0, start_date DATE, drying_start_date, drying_end_date, output_green_bean_kg (NULL atau ≥ 0), status VARCHAR(30), timestamps · idx cherry_lot_id, status, processing_method, start_date
 
+**green_bean_lots** — id, processing_batch_id → processing_batches (NOT NULL, **unik**: 1 batch = 1 lot), lot_code VARCHAR(50) **unik**, initial_weight_kg > 0, remaining_weight_kg ≥ 0 dan ≤ initial, hulling_date DATE NOT NULL, status VARCHAR(30) (`AVAILABLE`/`DEPLETED`), timestamps · idx status, hulling_date (processing_batch_id sudah ter-index oleh UNIQUE)
+- Dibuat otomatis saat `POST /processing-batches/{id}/complete`, dalam transaksi yang sama dengan inventory `IN GREEN_BEAN`.
+- `hulling_date >= drying_end_date` dijaga di entity (CHECK tidak bisa membandingkan kolom antar tabel).
+- Siap roasting tidak disimpan; dihitung dari `hulling_date + 14 hari`.
+
 ## Usulan berikutnya (BELUM diputuskan — diskusikan dulu)
 
-**V8 — green_bean_lots** (draft):
-```
-id, processing_batch_id → processing_batches (nullable bila nanti ada pembelian GB langsung),
-lot_code VARCHAR(50) unik (mis. GB-2026-0001),
-initial_weight_kg NUMERIC(15,3) > 0, remaining_weight_kg ≥ 0 dan ≤ initial,
-hulling_date / produced_date DATE, resting_start_date DATE,
-status VARCHAR(30)  -- mis. RESTING, READY_FOR_ROASTING, DEPLETED
-timestamps
-```
-Pertanyaan desain yang perlu dijawab:
-- Apakah GreenBeanLot dibuat otomatis saat `ProcessingBatch.complete()` (satu transaksi + inventory `IN GREEN_BEAN`)?
-- Bagaimana memodelkan GB grade rendah hasil rimbang (lot terpisah? flag `source`?).
-- Bagaimana menampung pembelian green bean langsung (Purchase jenis lain?).
-
-Kemudian: `green_bean_sorting_results` (V9?), `roasting_batches`, `roasted_coffee_lots`.
+- Pembelian green bean langsung → longgarkan `processing_batch_id` (nullable) + kolom `source`, lewat migration baru.
+- GB grade rendah hasil rimbang → kemungkinan lot terpisah dengan sumber berbeda (di luar V1).
+- Berikutnya: `green_bean_sorting_results`, `roasting_batches`, `roasted_coffee_lots`.
