@@ -2,6 +2,10 @@ package com.flx.porto.roastflow.processing.service;
 
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
+import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
@@ -11,10 +15,14 @@ import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
 import com.flx.porto.roastflow.processing.service.impl.ProcessingBatchServiceImpl;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
+import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,7 +35,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProcessingBatchServiceTest {
@@ -38,6 +48,9 @@ class ProcessingBatchServiceTest {
     @Mock
     private CherryLotRepository cherryLotRepository;
 
+    @Mock
+    private InventoryTransactionRepository inventoryTransactionRepository;
+
     @InjectMocks
     private ProcessingBatchServiceImpl processingBatchService;
 
@@ -45,8 +58,7 @@ class ProcessingBatchServiceTest {
 
     @BeforeEach
     void setUp() {
-
-        cherryLot = mock(CherryLot.class);
+        cherryLot = org.mockito.Mockito.mock(CherryLot.class);
     }
 
     @Test
@@ -69,19 +81,22 @@ class ProcessingBatchServiceTest {
                         LocalDate.of(2026, 10, 1)
                 );
 
-        when(processingBatchRepository.existsByBatchCodeIgnoreCase("PB-2026-001"))
+        when(processingBatchRepository
+                .existsByBatchCodeIgnoreCase("PB-2026-001"))
                 .thenReturn(false);
 
-        when(cherryLotRepository.findById(cherryLotId))
+        when(cherryLotRepository
+                .findByIdForUpdate(cherryLotId))
                 .thenReturn(Optional.of(cherryLot));
 
-        ProcessingBatch savedBatch = new ProcessingBatch(
-                cherryLot,
-                "PB-2026-001",
-                ProcessingMethod.NATURAL,
-                new BigDecimal("20.000"),
-                LocalDate.of(2026, 10, 1)
-        );
+        ProcessingBatch savedBatch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-001",
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 1)
+                );
 
         when(processingBatchRepository.save(any(ProcessingBatch.class)))
                 .thenReturn(savedBatch);
@@ -90,9 +105,12 @@ class ProcessingBatchServiceTest {
                 processingBatchService.create(request);
 
         assertThat(response).isNotNull();
-        assertThat(response.batchCode()).isEqualTo("PB-2026-001");
+        assertThat(response.batchCode())
+                .isEqualTo("PB-2026-001");
+
         assertThat(response.processingMethod())
                 .isEqualTo(ProcessingMethod.NATURAL);
+
         assertThat(response.inputWeightKg())
                 .isEqualByComparingTo("20.000");
 
@@ -100,34 +118,53 @@ class ProcessingBatchServiceTest {
                 .existsByBatchCodeIgnoreCase("PB-2026-001");
 
         verify(cherryLotRepository)
-                .findById(cherryLotId);
+                .findByIdForUpdate(cherryLotId);
 
         verify(processingBatchRepository)
                 .save(any(ProcessingBatch.class));
+
+        verify(cherryLot)
+                .decreaseRemainingWeight(
+                        new BigDecimal("20.000"));
+
+        verify(cherryLotRepository)
+                .save(cherryLot);
+
+        verify(inventoryTransactionRepository)
+                .save(any(InventoryTransaction.class));
     }
 
     @Test
     void shouldRejectDuplicateBatchCode() {
 
+        UUID cherryLotId = UUID.randomUUID();
+
         CreateProcessingBatchRequest request =
                 new CreateProcessingBatchRequest(
-                        cherryLot.getId(),
+                        cherryLotId,
                         "PB-2026-001",
                         ProcessingMethod.NATURAL,
                         new BigDecimal("20.000"),
                         LocalDate.of(2026, 10, 1)
                 );
 
-        when(processingBatchRepository.existsByBatchCodeIgnoreCase("PB-2026-001"))
+        when(processingBatchRepository
+                .existsByBatchCodeIgnoreCase("PB-2026-001"))
                 .thenReturn(true);
 
-        assertThatThrownBy(() ->
-                processingBatchService.create(request)
+        assertThatThrownBy(
+                () -> processingBatchService.create(request)
         )
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("PB-2026-001");
 
+        verify(cherryLotRepository, never())
+                .findByIdForUpdate(any());
+
         verify(processingBatchRepository, never())
+                .save(any());
+
+        verify(inventoryTransactionRepository, never())
                 .save(any());
     }
 
@@ -145,19 +182,24 @@ class ProcessingBatchServiceTest {
                         LocalDate.of(2026, 10, 1)
                 );
 
-        when(processingBatchRepository.existsByBatchCodeIgnoreCase("PB-2026-002"))
+        when(processingBatchRepository
+                .existsByBatchCodeIgnoreCase("PB-2026-002"))
                 .thenReturn(false);
 
-        when(cherryLotRepository.findById(cherryLotId))
+        when(cherryLotRepository
+                .findByIdForUpdate(cherryLotId))
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() ->
-                processingBatchService.create(request)
+        assertThatThrownBy(
+                () -> processingBatchService.create(request)
         )
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining(cherryLotId.toString());
 
         verify(processingBatchRepository, never())
+                .save(any());
+
+        verify(inventoryTransactionRepository, never())
                 .save(any());
     }
 
@@ -182,18 +224,25 @@ class ProcessingBatchServiceTest {
                 .existsByBatchCodeIgnoreCase("PB-2026-003"))
                 .thenReturn(false);
 
-        when(cherryLotRepository.findById(cherryLotId))
+        when(cherryLotRepository
+                .findByIdForUpdate(cherryLotId))
                 .thenReturn(Optional.of(cherryLot));
 
-        assertThatThrownBy(() ->
-                processingBatchService.create(request)
+        assertThatThrownBy(
+                () -> processingBatchService.create(request)
         )
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(
-                        "Input weight cannot exceed"
+                        "Input weight exceeds remaining cherry lot weight"
                 );
 
         verify(processingBatchRepository, never())
+                .save(any());
+
+        verify(cherryLotRepository, never())
+                .save(cherryLot);
+
+        verify(inventoryTransactionRepository, never())
                 .save(any());
     }
 
@@ -201,14 +250,19 @@ class ProcessingBatchServiceTest {
     void shouldFindProcessingBatchById() {
 
         UUID batchId = UUID.randomUUID();
+        UUID cherryLotId = UUID.randomUUID();
 
-        ProcessingBatch batch = new ProcessingBatch(
-                cherryLot,
-                "PB-2026-004",
-                ProcessingMethod.HONEY,
-                new BigDecimal("15.000"),
-                LocalDate.of(2026, 10, 1)
-        );
+        when(cherryLot.getId())
+                .thenReturn(cherryLotId);
+
+        ProcessingBatch batch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-004",
+                        ProcessingMethod.HONEY,
+                        new BigDecimal("15.000"),
+                        LocalDate.of(2026, 10, 1)
+                );
 
         when(processingBatchRepository.findById(batchId))
                 .thenReturn(Optional.of(batch));
@@ -217,9 +271,18 @@ class ProcessingBatchServiceTest {
                 processingBatchService.findById(batchId);
 
         assertThat(response).isNotNull();
-        assertThat(response.batchCode()).isEqualTo("PB-2026-004");
+
+        assertThat(response.cherryLotId())
+                .isEqualTo(cherryLotId);
+
+        assertThat(response.batchCode())
+                .isEqualTo("PB-2026-004");
+
         assertThat(response.processingMethod())
                 .isEqualTo(ProcessingMethod.HONEY);
+
+        assertThat(response.inputWeightKg())
+                .isEqualByComparingTo("15.000");
     }
 
     @Test
@@ -230,8 +293,8 @@ class ProcessingBatchServiceTest {
         when(processingBatchRepository.findById(batchId))
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() ->
-                processingBatchService.findById(batchId)
+        assertThatThrownBy(
+                () -> processingBatchService.findById(batchId)
         )
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining(batchId.toString());
@@ -241,14 +304,19 @@ class ProcessingBatchServiceTest {
     void shouldStartProcessing() {
 
         UUID batchId = UUID.randomUUID();
+        UUID cherryLotId = UUID.randomUUID();
 
-        ProcessingBatch batch = new ProcessingBatch(
-                cherryLot,
-                "PB-2026-005",
-                ProcessingMethod.NATURAL,
-                new BigDecimal("20.000"),
-                LocalDate.of(2026, 10, 1)
-        );
+        when(cherryLot.getId())
+                .thenReturn(cherryLotId);
+
+        ProcessingBatch batch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-005",
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 1)
+                );
 
         when(processingBatchRepository.findById(batchId))
                 .thenReturn(Optional.of(batch));
@@ -258,6 +326,11 @@ class ProcessingBatchServiceTest {
 
         ProcessingBatchResponse response =
                 processingBatchService.startProcessing(batchId);
+
+        assertThat(response).isNotNull();
+
+        assertThat(response.cherryLotId())
+                .isEqualTo(cherryLotId);
 
         assertThat(batch.getStatus())
                 .isEqualTo(ProcessingStatus.PROCESSING);
@@ -273,14 +346,19 @@ class ProcessingBatchServiceTest {
     void shouldStartDrying() {
 
         UUID batchId = UUID.randomUUID();
+        UUID cherryLotId = UUID.randomUUID();
 
-        ProcessingBatch batch = new ProcessingBatch(
-                cherryLot,
-                "PB-2026-006",
-                ProcessingMethod.HONEY,
-                new BigDecimal("20.000"),
-                LocalDate.of(2026, 10, 1)
-        );
+        when(cherryLot.getId())
+                .thenReturn(cherryLotId);
+
+        ProcessingBatch batch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-006",
+                        ProcessingMethod.HONEY,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 1)
+                );
 
         batch.startProcessing();
 
@@ -292,6 +370,11 @@ class ProcessingBatchServiceTest {
 
         ProcessingBatchResponse response =
                 processingBatchService.startDrying(batchId);
+
+        assertThat(response).isNotNull();
+
+        assertThat(response.cherryLotId())
+                .isEqualTo(cherryLotId);
 
         assertThat(batch.getStatus())
                 .isEqualTo(ProcessingStatus.DRYING);
@@ -310,14 +393,19 @@ class ProcessingBatchServiceTest {
     void shouldCompleteProcessing() {
 
         UUID batchId = UUID.randomUUID();
+        UUID cherryLotId = UUID.randomUUID();
 
-        ProcessingBatch batch = new ProcessingBatch(
-                cherryLot,
-                "PB-2026-007",
-                ProcessingMethod.WASHED,
-                new BigDecimal("20.000"),
-                LocalDate.of(2026, 10, 1)
-        );
+        when(cherryLot.getId())
+                .thenReturn(cherryLotId);
+
+        ProcessingBatch batch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-007",
+                        ProcessingMethod.WASHED,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 1)
+                );
 
         batch.startProcessing();
 
@@ -343,6 +431,11 @@ class ProcessingBatchServiceTest {
                         request
                 );
 
+        assertThat(response).isNotNull();
+
+        assertThat(response.cherryLotId())
+                .isEqualTo(cherryLotId);
+
         assertThat(batch.getStatus())
                 .isEqualTo(ProcessingStatus.COMPLETED);
 
@@ -350,14 +443,195 @@ class ProcessingBatchServiceTest {
                 .isEqualByComparingTo("4.000");
 
         assertThat(batch.getDryingEndDate())
-                .isEqualTo(
-                        LocalDate.of(2026, 10, 25)
-                );
+                .isEqualTo(LocalDate.of(2026, 10, 25));
 
         verify(processingBatchRepository)
                 .findById(batchId);
 
         verify(processingBatchRepository)
                 .save(batch);
+    }
+
+    @Test
+    void shouldCreateProcessingBatchAndRecordInventoryTransaction() {
+
+        UUID cherryLotId = UUID.randomUUID();
+
+        when(cherryLot.getId())
+                .thenReturn(cherryLotId);
+
+        when(cherryLot.getRemainingWeightKg())
+                .thenReturn(new BigDecimal("50.000"));
+
+        when(processingBatchRepository
+                .existsByBatchCodeIgnoreCase("PB-2026-010"))
+                .thenReturn(false);
+
+        when(cherryLotRepository
+                .findByIdForUpdate(cherryLotId))
+                .thenReturn(Optional.of(cherryLot));
+
+        ProcessingBatch savedBatch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-010",
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 4)
+                );
+
+        when(processingBatchRepository.save(any(ProcessingBatch.class)))
+                .thenReturn(savedBatch);
+
+        CreateProcessingBatchRequest request =
+                new CreateProcessingBatchRequest(
+                        cherryLotId,
+                        "PB-2026-010",
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("20.000"),
+                        LocalDate.of(2026, 10, 4)
+                );
+
+        ProcessingBatchResponse response =
+                processingBatchService.create(request);
+
+        assertThat(response).isNotNull();
+
+        verify(cherryLotRepository)
+                .findByIdForUpdate(cherryLotId);
+
+        verify(processingBatchRepository)
+                .save(any(ProcessingBatch.class));
+
+        verify(cherryLot)
+                .decreaseRemainingWeight(
+                        new BigDecimal("20.000")
+                );
+
+        verify(cherryLotRepository)
+                .save(cherryLot);
+
+        verify(inventoryTransactionRepository)
+                .save(any(InventoryTransaction.class));
+    }
+
+    @Test
+    void shouldCreateCorrectInventoryTransaction() {
+
+        UUID cherryLotId = UUID.randomUUID();
+
+        when(cherryLot.getId())
+                .thenReturn(cherryLotId);
+
+        when(cherryLot.getRemainingWeightKg())
+                .thenReturn(new BigDecimal("50.000"));
+
+        when(processingBatchRepository
+                .existsByBatchCodeIgnoreCase("PB-2026-011"))
+                .thenReturn(false);
+
+        when(cherryLotRepository
+                .findByIdForUpdate(cherryLotId))
+                .thenReturn(Optional.of(cherryLot));
+
+        ProcessingBatch savedBatch =
+                new ProcessingBatch(
+                        cherryLot,
+                        "PB-2026-011",
+                        ProcessingMethod.HONEY,
+                        new BigDecimal("15.000"),
+                        LocalDate.of(2026, 10, 4)
+                );
+
+        when(processingBatchRepository.save(any(ProcessingBatch.class)))
+                .thenReturn(savedBatch);
+
+        CreateProcessingBatchRequest request =
+                new CreateProcessingBatchRequest(
+                        cherryLotId,
+                        "PB-2026-011",
+                        ProcessingMethod.HONEY,
+                        new BigDecimal("15.000"),
+                        LocalDate.of(2026, 10, 4)
+                );
+
+        processingBatchService.create(request);
+
+        ArgumentCaptor<InventoryTransaction> captor =
+                ArgumentCaptor.forClass(
+                        InventoryTransaction.class
+                );
+
+        verify(inventoryTransactionRepository)
+                .save(captor.capture());
+
+        InventoryTransaction transaction =
+                captor.getValue();
+
+        assertThat(transaction.getLotId())
+                .isEqualTo(cherryLotId);
+
+        assertThat(transaction.getLotType())
+                .isEqualTo(InventoryLotType.CHERRY);
+
+        assertThat(transaction.getTransactionType())
+                .isEqualTo(
+                        InventoryTransactionType.OUT_PROCESSING
+                );
+
+        assertThat(transaction.getQuantityKg())
+                .isEqualByComparingTo("15.000");
+
+        assertThat(transaction.getReferenceType())
+                .isEqualTo("PROCESSING_BATCH");
+
+        assertThat(transaction.getReferenceId())
+                .isEqualTo(savedBatch.getId());
+    }
+
+    @Test
+    void shouldRejectWhenInputWeightExceedsRemainingCherryLot() {
+
+        UUID cherryLotId = UUID.randomUUID();
+
+        when(cherryLot.getRemainingWeightKg())
+                .thenReturn(new BigDecimal("50.000"));
+
+        when(processingBatchRepository
+                .existsByBatchCodeIgnoreCase("PB-2026-012"))
+                .thenReturn(false);
+
+        when(cherryLotRepository
+                .findByIdForUpdate(cherryLotId))
+                .thenReturn(Optional.of(cherryLot));
+
+        CreateProcessingBatchRequest request =
+                new CreateProcessingBatchRequest(
+                        cherryLotId,
+                        "PB-2026-012",
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("60.000"),
+                        LocalDate.of(2026, 10, 4)
+                );
+
+        assertThatThrownBy(
+                () -> processingBatchService.create(request)
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "Input weight exceeds remaining cherry lot weight"
+                );
+
+        verify(processingBatchRepository, never())
+                .save(any());
+
+        verify(cherryLotRepository, never())
+                .save(cherryLot);
+
+        verify(inventoryTransactionRepository, never())
+                .save(any());
+
+        verify(cherryLot, never())
+                .decreaseRemainingWeight(any());
     }
 }

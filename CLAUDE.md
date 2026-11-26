@@ -1,0 +1,199 @@
+# CLAUDE.md — RoastFlow
+
+File ini dibaca otomatis oleh Claude Code di setiap sesi. Isinya: konteks proyek, cara kerja yang diharapkan, dan konvensi kode yang **sudah disepakati**. Detail lain ada di folder `docs/`.
+
+@docs/PROGRESS.md
+
+---
+
+## 1. Tentang proyek
+
+**RoastFlow** — Coffee Processing & Roastery Management System (backend).
+Domain nyata dari bisnis pemilik: membeli cherry kopi → diolah (natural/honey/washed/anaerobic) → green bean → resting → sorting → roasting.
+
+Tujuan proyek:
+1. Sistem inventory + traceability untuk bisnis kopi pemilik (Cherry Lot → Processing Batch → Green Bean Lot → Sorting → Roasting Batch → Roasted Coffee).
+2. **Portfolio utama** untuk melamar posisi Java Backend Engineer remote / APAC. Jadi kualitas harus "production-style", bukan CRUD tutorial: domain model yang benar, transaksi konsisten, audit trail inventory, test yang kuat, dokumentasi keputusan.
+
+Dokumen pendukung:
+- `docs/PROGRESS.md` — status terkini & task berikutnya (**baca dulu setiap sesi**)
+- `docs/DOMAIN.md` — proses bisnis, istilah, business rules
+- `docs/DATABASE.md` — riwayat migration & skema tabel
+- `docs/DECISIONS.md` — keputusan arsitektur (ADR)
+- `docs/ROADMAP.md` — tahapan pengembangan & target karier
+
+## 2. Cara kerja dengan saya (penting)
+
+Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pengalaman Java, sedang menyiapkan diri untuk interview backend luar negeri. Jadi:
+
+- **Satu task kecil per langkah.** Pecah pekerjaan menjadi vertical slice: Migration → Entity → Repository → DTO → Service (+impl) → Controller → Unit test → Integration test.
+- **Jelaskan "kenapa"** secara singkat untuk setiap keputusan desain yang tidak trivial (transaksi, locking, constraint, pola test). Saya ingin bisa menjelaskannya saat interview.
+- **Kode aktual adalah sumber kebenaran.** Dokumen di `docs/` bisa tertinggal. Sebelum mengubah sesuatu, baca file yang bersangkutan; jangan berasumsi dari dokumen.
+- **Selesaikan satu alur bisnis sampai test hijau** sebelum pindah ke modul berikutnya.
+- **Jangan belajar/menambah teknologi tanpa task.** Redis, Kafka, Security, dll. hanya masuk jika ada task konkret yang membutuhkannya.
+- **Setelah mengubah kode, jalankan test yang relevan** dan laporkan hasilnya. Jangan bilang "selesai" sebelum test benar-benar dijalankan.
+- **Tanya dulu sebelum**: membuat/mengubah migration, mengubah struktur package, menambah dependency di `pom.xml`, menjalankan `flyway repair`, atau menghapus data di database development.
+- Setelah task selesai, **update `docs/PROGRESS.md`** (centang task, tambah catatan singkat) dan usulkan commit message.
+- Bahasa: penjelasan dalam **Bahasa Indonesia**; kode, nama class, commit message, README dalam **English**.
+
+## 3. Tech stack
+
+| Komponen | Versi / Tool |
+| --- | --- |
+| Java | 21 |
+| Spring Boot | 4.1.1 (Spring Framework 7, Hibernate 7.4) |
+| Build | Maven (`./mvnw`) |
+| Database | PostgreSQL 18 |
+| Persistence | Spring Data JPA / Hibernate |
+| Migration | Flyway (`src/main/resources/db/migration`) |
+| Validation | Jakarta Validation |
+| Test | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers (PostgreSQL) |
+| Lainnya | Spring Boot Actuator (health, info), Docker |
+
+Belum dipakai (kandidat nanti, lihat ROADMAP): Spring Security + JWT, OpenAPI/Swagger, Redis, Kafka, CI/CD, cloud.
+
+## 4. Perintah
+
+```bash
+./mvnw spring-boot:run                       # jalankan aplikasi (port 8080)
+./mvnw test                                  # semua test
+./mvnw -Dtest=ProcessingBatchServiceIntegrationTest test   # satu test class
+./mvnw -Dtest=ClassA,ClassB test             # beberapa class
+./mvnw clean test                            # bersihkan lalu test
+```
+
+Database development: `jdbc:postgresql://localhost:5432/roastflow` (user `postgres`, password dari env `DB_PASSWORD`, default `postgres`).
+Integration test memakai Testcontainers `postgres:18` → **Docker harus jalan**.
+
+## 5. Struktur package
+
+Root package: `com.flx.porto.roastflow` (lowercase). Modular monolith — per modul bisnis, lalu per layer:
+
+```
+com.flx.porto.roastflow
+├── RoastFlowApplication.java
+├── common/
+│   └── exception/        # ApiErrorResponse, GlobalExceptionHandler, ResourceNotFoundException, DuplicateResourceException
+├── procurement/          # Supplier, Farm, CoffeeVariety, Purchase, CherryLot
+│   ├── controller/
+│   ├── model/            # entity langsung di sini (Supplier.java, CherryLot.java, ...)
+│   │   └── dto/          # request/response record
+│   ├── repository/
+│   └── service/          # interface (SupplierService)
+│       └── impl/         # implementasi (SupplierServiceImpl)
+├── processing/           # ProcessingBatch
+│   ├── common/           # enum: ProcessingMethod, ProcessingStatus
+│   ├── controller/  model/  model/dto/  repository/  service/  service/impl/
+├── inventory/            # InventoryTransaction
+│   ├── common/           # enum: InventoryLotType, InventoryTransactionType
+│   ├── model/  repository/  service/
+└── roasting/             # belum dikerjakan
+```
+
+Aturan:
+- Entity berada **langsung di `model/`**, bukan `model/entity/`.
+- DTO di `model/dto/`.
+- Enum modul di `<modul>/common/` (bukan package `enum` — itu keyword Java).
+- Service selalu **interface + `service/impl/XxxServiceImpl`**.
+- Test mengikuti package yang sama di `src/test/java`.
+
+## 6. Konvensi kode
+
+### Entity
+- ID: `UUID` dengan `@GeneratedValue(strategy = GenerationType.UUID)`; DB default `gen_random_uuid()`.
+- **Constructor no-arg harus `protected`** (bukan `private`) — Hibernate 7 butuh untuk proxy.
+- Constructor publik berisi field wajib; status awal di-set di constructor (mis. `ProcessingStatus.PLANNED`).
+- Tidak ada setter publik. Perubahan state lewat **method domain** yang memvalidasi aturan bisnis, contoh:
+  - `CherryLot.decreaseRemainingWeight(BigDecimal quantity)`
+  - `ProcessingBatch.startProcessing()`, `startDrying(LocalDate)`, `complete(LocalDate dryingEndDate, BigDecimal outputGreenBeanKg)`
+  - Pelanggaran input → `IllegalArgumentException`; transisi status tidak valid → `IllegalStateException`.
+- `createdAt` / `updatedAt` (`OffsetDateTime`) diisi via `@PrePersist` / `@PreUpdate`.
+- Enum disimpan sebagai `@Enumerated(EnumType.STRING)`.
+- Relasi `@ManyToOne(fetch = FetchType.LAZY, optional = false)`.
+- Nama tabel plural snake_case (`coffee_varieties`, `cherry_lots`), kolom FK singular (`farm_id`, bukan `farms_id`).
+- Gaya saat ini: getter & constructor ditulis manual. Ikuti gaya file yang sudah ada.
+
+### Angka
+- Berat: `BigDecimal`, kolom `NUMERIC(15,3)` (kg). Uang: `NUMERIC(15,2)` / `NUMERIC(18,2)`. **Jangan pakai double/float.**
+- Bandingkan BigDecimal dengan `compareTo()`; di test pakai `isEqualByComparingTo(...)` (karena `350000` ≠ `350000.000` secara `equals`).
+- Nilai turunan dihitung server (mis. `totalAmount = pricePerKg × totalWeightKg`), bukan dari client.
+
+### DTO
+- Java `record`. Request: `CreateXxxRequest` dengan anotasi validasi (`@NotNull`, `@NotBlank`, `@Positive`, ...). Response: `XxxResponse` dengan factory `static XxxResponse from(Xxx entity)`.
+
+### Repository
+- `JpaRepository<Xxx, UUID>`.
+- Cek duplikat: `existsByNameIgnoreCase`, `existsByLotCodeIgnoreCase`, `existsByBatchCodeIgnoreCase`.
+- Lock untuk pengurangan stok: `CherryLotRepository.findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)`.
+
+### Service
+- `@Service` + `@Transactional` di level class; query pakai `@Transactional(readOnly = true)` (dari `org.springframework.transaction.annotation`).
+- Constructor injection, field `private final`.
+- Operasi yang menyentuh beberapa entity (contoh: buat ProcessingBatch + kurangi CherryLot + catat InventoryTransaction) **wajib dalam satu transaksi**.
+- **Setiap perubahan stok dicatat di `InventoryTransaction`** (lot_id, lot_type, transaction_type, quantity_kg, reference_type, reference_id). Jangan hanya mengubah angka stok.
+
+### Controller & error
+- Base path: `/api/v1/<resource-kebab-case-plural>` (mis. `/api/v1/processing-batches`).
+- Aksi lifecycle: `POST /api/v1/<resource>/{id}/<action>` (mis. `/start`, `/start-drying`, `/complete`).
+- `POST` create → `201 Created`.
+- Error via `GlobalExceptionHandler` (`@RestControllerAdvice`) → `ApiErrorResponse(timestamp, status, error, message, path)`:
+  - `ResourceNotFoundException` → 404, `DuplicateResourceException` → 409, `MethodArgumentNotValidException` → 400, lainnya → 500.
+  - Periksa apakah `IllegalArgumentException` / `IllegalStateException` sudah dipetakan (seharusnya 400/409/422) — termasuk task "standardisasi error response".
+
+## 7. Database & Flyway — aturan keras
+
+- `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
+- Migration terakhir: **V7** (`V7__create_processing_batches.sql`). Migration berikutnya **V8**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V7). Perubahan skema = migration baru.
+- **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
+- Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
+- Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`.
+- Tambahkan CHECK constraint untuk aturan berat (`> 0`, `>= 0`, remaining `<=` initial).
+
+## 8. Konvensi test
+
+Jenis test & penamaan:
+| Jenis | Nama | Tool |
+| --- | --- | --- |
+| Domain/entity | `CherryLotTest`, `ProcessingBatchTest` | JUnit + AssertJ, objek asli |
+| Service unit | `XxxServiceImplTest` / `ProcessingBatchServiceTest` | Mockito (`@ExtendWith(MockitoExtension.class)`) |
+| Controller | `XxxControllerTest` | `@WebMvcTest` + `@MockitoBean` + MockMvc |
+| Repository | `XxxRepositoryIntegrationTest` | `@DataJpaTest` + Testcontainers |
+| Service integration | `XxxServiceIntegrationTest` | `@SpringBootTest` + Testcontainers |
+
+Nama method: `shouldXxxWhenYyy()`.
+
+**Import Spring Boot 4 (jangan pakai path lama Boot 3):**
+```java
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;          // butuh spring-boot-starter-webmvc-test
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;    // pengganti @MockBean (sudah dihapus)
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+```
+
+Testcontainers:
+- Image: `postgres:18`. Profile: `@ActiveProfiles("test")`.
+- Pola yang **sudah terbukti jalan** (ProcessingBatchRepositoryIntegrationTest): `@Testcontainers` + `@Container static PostgreSQLContainer<?>` + `@DynamicPropertySource` (url, username, password). Alternatif: `@ServiceConnection`.
+- `src/test/resources/application-test.yml` **tidak boleh** berisi datasource `localhost:5432/roastflow` — test harus memakai DB container, bukan DB development.
+- Sebelum menulis integration test baru, salin pola dari test integration yang sudah hijau.
+
+Tips Mockito:
+- Strict stubs aktif → hapus stubbing yang tidak dipakai (`UnnecessaryStubbingException`).
+- Untuk menguji perubahan state (mis. remaining weight), pakai **entity asli**, bukan mock. Mock entity hanya bila perlu ID (ID di-generate JPA, tidak ada setter).
+- Hati-hati variabel lokal yang menutupi field test (penyebab NPE sebelumnya).
+
+## 9. Masalah lingkungan yang pernah terjadi (lokal)
+
+- Docker kadang gagal pull image karena DNS (`lookup registry-1.docker.io on [::1]:53 ... connection refused`). Ini masalah DNS host/Docker daemon, bukan kode. Jangan ubah konfigurasi Spring untuk "memperbaikinya".
+- Jika muncul `Migration checksum mismatch`, berarti ada migration yang diedit **atau** test terhubung ke DB yang salah. Cek datasource test dulu sebelum apa pun.
+
+## 10. Definition of Done (per fitur)
+
+- [ ] Migration Flyway (jika ada perubahan skema)
+- [ ] Entity + method domain dengan business rules
+- [ ] DTO request/response + validasi
+- [ ] Service (interface + impl) transaksional, mencatat InventoryTransaction bila stok berubah
+- [ ] Controller REST + error yang sesuai
+- [ ] Unit test domain & service, controller test, integration test (repository / transaksi)
+- [ ] `./mvnw test` hijau
+- [ ] `docs/PROGRESS.md` diperbarui

@@ -2,6 +2,10 @@ package com.flx.porto.roastflow.processing.service.impl;
 
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
+import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
@@ -23,36 +27,44 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
 
     private final ProcessingBatchRepository processingBatchRepository;
     private final CherryLotRepository cherryLotRepository;
+    private final InventoryTransactionRepository inventoryTransactionRepository;
 
     public ProcessingBatchServiceImpl(
             ProcessingBatchRepository processingBatchRepository,
-            CherryLotRepository cherryLotRepository
+            CherryLotRepository cherryLotRepository, InventoryTransactionRepository inventoryTransactionRepository
     ) {
         this.processingBatchRepository = processingBatchRepository;
         this.cherryLotRepository = cherryLotRepository;
+        this.inventoryTransactionRepository = inventoryTransactionRepository;
     }
 
+    @Transactional
     @Override
     public ProcessingBatchResponse create(CreateProcessingBatchRequest request) {
 
-        if (processingBatchRepository.existsByBatchCodeIgnoreCase(request.batchCode())) {
+        if (processingBatchRepository.existsByBatchCodeIgnoreCase(
+                request.batchCode())) {
+
             throw new DuplicateResourceException(
-                    "Processing batch code already exists: " + request.batchCode()
-            );
+                    "Processing batch already exists: "
+                            + request.batchCode());
         }
 
-        CherryLot cherryLot = cherryLotRepository.findById(request.cherryLotId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Cherry lot not found: " + request.cherryLotId()
-                ));
+        CherryLot cherryLot = cherryLotRepository
+                .findByIdForUpdate(request.cherryLotId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Cherry lot not found: "
+                                        + request.cherryLotId()));
 
-        if (request.inputWeightKg().compareTo(cherryLot.getRemainingWeightKg()) > 0) {
+        if (request.inputWeightKg()
+                .compareTo(cherryLot.getRemainingWeightKg()) > 0) {
+
             throw new IllegalArgumentException(
-                    "Input weight cannot exceed remaining cherry lot weight"
-            );
+                    "Input weight exceeds remaining cherry lot weight");
         }
 
-        ProcessingBatch processingBatch = new ProcessingBatch(
+        ProcessingBatch batch = new ProcessingBatch(
                 cherryLot,
                 request.batchCode(),
                 request.processingMethod(),
@@ -60,9 +72,28 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 request.startDate()
         );
 
-        ProcessingBatch saved = processingBatchRepository.save(processingBatch);
+        ProcessingBatch savedBatch =
+                processingBatchRepository.save(batch);
 
-        return ProcessingBatchResponse.from(saved);
+        cherryLot.decreaseRemainingWeight(
+                request.inputWeightKg()
+        );
+
+        cherryLotRepository.save(cherryLot);
+
+        InventoryTransaction transaction =
+                new InventoryTransaction(
+                        cherryLot.getId(),
+                        InventoryLotType.CHERRY,
+                        InventoryTransactionType.OUT_PROCESSING,
+                        request.inputWeightKg(),
+                        "PROCESSING_BATCH",
+                        savedBatch.getId()
+                );
+
+        inventoryTransactionRepository.save(transaction);
+
+        return ProcessingBatchResponse.from(savedBatch);
     }
 
     @Override

@@ -109,4 +109,20 @@ public class CherryLot {
     public OffsetDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    public void decreaseRemainingWeight(BigDecimal quantity) {
+
+        if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Quantity must be greater than zero");
+        }
+
+        if (quantity.compareTo(remainingWeightKg) > 0) {
+            throw new IllegalArgumentException(
+                    "Quantity exceeds remaining cherry lot weight");
+        }
+
+        this.remainingWeightKg =
+                this.remainingWeightKg.subtract(quantity);
+    }
 }

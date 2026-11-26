@@ -7,7 +7,9 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "coffee_varieties")
-public class CoffeeVariety {
+public  class CoffeeVariety {
+    protected CoffeeVariety() {
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

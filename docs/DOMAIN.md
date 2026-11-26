@@ -1,0 +1,110 @@
+# RoastFlow — Domain Specification V1
+
+Sumber: kebutuhan nyata bisnis pemilik (prosesor & roastery kopi). Dokumen ini adalah acuan business rules. Jika ada aturan baru dari pemilik, catat di sini.
+
+## 1. Alur bisnis
+
+```
+PROCUREMENT          PROCESSING                    GREEN BEAN                     ROASTING
+Supplier ─┐
+Farm ─────┼─> Purchase ─> CherryLot ─> ProcessingBatch ─> GreenBeanLot ─> Resting ─> Sorting ─> RoastingBatch ─> Roasted Coffee
+Variety ──┘                (rimbang, depulp, fermentasi, jemur, hulling)    (≥14 hari)  (GOOD/DEFECT)
+```
+
+Kadang bisnis **membeli green bean langsung** (tanpa cherry) → nanti perlu jalur Purchase green bean → GreenBeanLot.
+
+## 2. Istilah
+
+| Istilah | Arti |
+| --- | --- |
+| Cherry | Buah kopi segar yang dibeli dari petani/supplier |
+| Rimbang | Sortir manual cherry untuk membuang defect |
+| Depulping | Pengupasan kulit buah (honey & washed) |
+| Drying / jemur | Penjemuran, biasanya 3–4 minggu, lebih lama di musim hujan |
+| Hulling | Memisahkan biji dari kulit kering/sekam setelah kering |
+| Green bean (GB) | Biji kopi mentah hasil hulling |
+| Resting | Masa istirahat green bean sebelum roasting (minimal 14 hari) |
+| Roasting loss | Penyusutan saat roasting (estimasi ±20%) |
+
+## 3. Pembelian cherry
+
+Dicatat: supplier, kebun (farm/origin), varietas, tanggal beli, harga per kg, total berat, total nilai (dihitung = harga/kg × berat).
+Skala: biasanya 5–50 kg per kedatangan.
+
+**Purchase ≠ CherryLot.** Purchase adalah transaksi komersial; CherryLot adalah stok fisik yang bisa dipakai/dibagi.
+
+## 4. Metode pengolahan
+
+| Metode | Tahapan |
+| --- | --- |
+| NATURAL | rimbang → jemur |
+| HONEY | depulping → rimbang → jemur |
+| WASHED | depulping → rimbang → cuci → rendam 24 jam → jemur |
+| ANAEROBIC_NATURAL | rimbang → fermentasi 4–5 hari → jemur |
+
+Kategori: *classic* (natural, honey, washed) dan *experimental* (anaerobic, dan nanti bisa bertambah — desain harus extensible).
+
+Aturan:
+- Tanggal penjemuran dicatat. Durasi dihitung dari tanggal nyata, **jangan diasumsikan 21 hari**.
+- Berat **tidak wajib dicatat di setiap tahap**. Yang dicatat: berat input cherry dan **berat green bean setelah jadi**.
+- **Lot splitting didukung**: satu CherryLot boleh dipakai beberapa ProcessingBatch (walau saat ini biasanya 1 kedatangan = 1 batch).
+- Cherry hasil rimbang (reject) tetap dijemur → menjadi **green bean grade rendah** (biasanya dibagikan ke tetangga). Ini berbeda asal-usulnya dengan defect hasil sorting green bean — jangan digabung jadi satu konsep.
+
+## 5. Green bean, resting, sorting
+
+- Setelah hulling → **GreenBeanLot** (berat, origin, varietas, metode proses, ProcessingBatch sumber, tanggal).
+  Contoh kode lot: `GB-2026-0001`.
+- **Resting minimal 14 hari** sebelum boleh di-roast. Ini **validasi domain** (di entity/service), bukan sekadar validasi controller.
+  - Contoh: hulling 1 Sep, hari ini 10 Sep → umur 9 hari → ❌ tidak boleh roast.
+- **Sorting V1** hanya 2 kategori:
+  - `GOOD` — warna bagus, tidak hitam, tidak terlalu putih, tidak pecah.
+  - `DEFECT` (low grade) — sisanya.
+- Satu lot menghasilkan beberapa kategori → jangan simpan `grade` sebagai satu field di GreenBeanLot. Gunakan hasil sorting terpisah:
+  ```
+  GreenBeanSortingResult: id, greenBeanLotId, category (GOOD|DEFECT), weightKg, sortedAt, notes
+  ```
+- **Rekonsiliasi berat:** `GOOD + DEFECT ≤ berat green bean sumber` → jika lebih, tolak. Selisih = *unaccounted weight* (boleh jadi warning).
+
+## 6. Roasting
+
+- Penyusutan ±20% hanya **estimasi**. Simpan **berat input & output aktual**, hitung loss aktual.
+- Estimasi kebutuhan: `requiredGreenBean = targetRoasted / expectedYield` (mis. 1 kg / 0.8 = 1.25 kg).
+- Dua skenario:
+  - Berdasarkan pesanan (biasanya target 1 kg roasted).
+  - Untuk stok (mis. roast 2–3 kg, lalu dialokasikan ke beberapa pelanggan).
+  → Roasting **tidak boleh wajib terikat ke Order**. `RoastingBatch → RoastedCoffee inventory → (alokasi order | stok)`.
+
+## 7. Inventory — transaction-based
+
+Setiap perubahan stok adalah baris `InventoryTransaction`, bukan sekadar `setWeight(...)`.
+
+```
+CHERRY:      +25 kg IN (purchase)     −25 kg OUT_PROCESSING   = 0
+GREEN_BEAN:  +5 kg IN (processing)    −1 kg OUT_ROASTING      = 4
+ROASTED:     +0.8 kg IN (roasting)    −0.5 kg (order)          = 0.3
+```
+
+Field: `lot_id, lot_type, transaction_type, quantity_kg (>0), reference_type, reference_id, created_at`.
+`reference_type/id` menghubungkan ke aktivitas bisnis (mis. `PROCESSING_BATCH` + id batch).
+
+## 8. Traceability (fitur unggulan)
+
+- **Backward:** Roasted Coffee → Green Bean Lot → Processing Batch → Cherry Lot → Purchase → Supplier / Farm / Variety.
+- **Forward:** Farm → Cherry Lot → Processing Batch → Green Bean Lot → Sorting (GOOD/DEFECT) → Roasting.
+- Endpoint target: `GET /api/v1/lots/{id}/traceability`.
+
+## 9. Aktor
+
+- **Owner** — semua data, laporan, biaya.
+- **Processing operator** — mencatat processing, jemur, hulling.
+- **Roasting operator** — mencatat roasting.
+(Role baru relevan saat Spring Security masuk.)
+
+## 10. Kandidat entity
+
+V1 inti: Supplier, Farm, CoffeeVariety, Purchase, CherryLot, ProcessingBatch, GreenBeanLot, GreenBeanSortingResult, RoastingBatch, RoastedCoffeeLot, InventoryTransaction.
+Nanti (bila dibutuhkan): DryingRecord, FermentationRecord, HullingRecord, RestingRecord, RoastProfile, Order, OrderItem, Costing/HPP.
+
+## 11. Di luar scope V1
+
+Screen size, moisture %, cupping score, specialty/SCA grade, defect count, data lab kualitas, multi-tenant, sales/orders lengkap, HPP detail. Bisa masuk V2/V3.

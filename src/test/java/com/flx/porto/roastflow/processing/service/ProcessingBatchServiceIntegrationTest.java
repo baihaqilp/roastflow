@@ -1,0 +1,291 @@
+package com.flx.porto.roastflow.processing.service;
+
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
+import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
+import com.flx.porto.roastflow.processing.model.ProcessingBatch;
+import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
+import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
+import com.flx.porto.roastflow.processing.service.impl.ProcessingBatchServiceImpl;
+import com.flx.porto.roastflow.procurement.model.CherryLot;
+import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
+import com.flx.porto.roastflow.procurement.model.Farm;
+import com.flx.porto.roastflow.procurement.model.Purchase;
+import com.flx.porto.roastflow.procurement.model.Supplier;
+import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
+import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
+import com.flx.porto.roastflow.procurement.repository.FarmRepository;
+import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
+import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Testcontainers
+class ProcessingBatchServiceIntegrationTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres =
+            new PostgreSQLContainer<>("postgres:18")
+                    .withDatabaseName("test")
+                    .withUsername("test")
+                    .withPassword("test");
+
+    @Autowired
+    private ProcessingBatchService processingBatchService;
+
+    @Autowired
+    private ProcessingBatchRepository processingBatchRepository;
+
+    @Autowired
+    private CherryLotRepository cherryLotRepository;
+
+    @Autowired
+    private InventoryTransactionRepository inventoryTransactionRepository;
+
+    @Autowired
+    private SupplierRepository supplierRepository;
+
+    @Autowired
+    private FarmRepository farmRepository;
+
+    @Autowired
+    private CoffeeVarietyRepository coffeeVarietyRepository;
+
+    @Autowired
+    private PurchaseRepository purchaseRepository;
+
+    @BeforeEach
+    void cleanDatabase() {
+        inventoryTransactionRepository.deleteAll();
+        processingBatchRepository.deleteAll();
+        cherryLotRepository.deleteAll();
+        purchaseRepository.deleteAll();
+        supplierRepository.deleteAll();
+        farmRepository.deleteAll();
+        coffeeVarietyRepository.deleteAll();
+    }
+
+    @Test
+    void shouldCreateProcessingBatchAndUpdateCherryLotAndInventoryAtomically() {
+
+        CherryLot cherryLot = createCherryLot("CH-ATOMIC-001", new BigDecimal("50.000"));
+
+        CreateProcessingBatchRequest request =
+                new CreateProcessingBatchRequest(
+                        cherryLot.getId(),
+                        "PB-ATOMIC-001",
+                        com.flx.porto.roastflow.processing.common.ProcessingMethod.NATURAL,
+                        new BigDecimal("10.000"),
+                        LocalDate.of(2026, 10, 5)
+                );
+
+        ProcessingBatchResponse response =
+                processingBatchService.create(request);
+
+        // ProcessingBatch created
+        assertThat(response.id()).isNotNull();
+        assertThat(response.batchCode()).isEqualTo("PB-ATOMIC-001");
+        assertThat(response.inputWeightKg())
+                .isEqualByComparingTo("10.000");
+
+        // CherryLot decreased
+        CherryLot updatedCherryLot =
+                cherryLotRepository.findById(cherryLot.getId())
+                        .orElseThrow();
+
+        assertThat(updatedCherryLot.getRemainingWeightKg())
+                .isEqualByComparingTo("40.000");
+
+        // Inventory transaction created
+        List<InventoryTransaction> transactions =
+                inventoryTransactionRepository.findByReferenceId(response.id());
+
+        assertThat(transactions).hasSize(1);
+
+        InventoryTransaction transaction = transactions.getFirst();
+
+        assertThat(transaction.getLotId())
+                .isEqualTo(cherryLot.getId());
+
+        assertThat(transaction.getLotType())
+                .isEqualTo(InventoryLotType.CHERRY);
+
+        assertThat(transaction.getTransactionType())
+                .isEqualTo(InventoryTransactionType.OUT_PROCESSING);
+
+        assertThat(transaction.getQuantityKg())
+                .isEqualByComparingTo("10.000");
+
+        assertThat(transaction.getReferenceType())
+                .isEqualTo("PROCESSING_BATCH");
+
+        assertThat(transaction.getReferenceId())
+                .isEqualTo(response.id());
+    }
+
+    @Test
+    void shouldNotCreateProcessingBatchWhenInputWeightExceedsRemainingCherryLot() {
+
+        CherryLot cherryLot = createCherryLot(
+                "CH-ATOMIC-002",
+                new BigDecimal("10.000")
+        );
+
+        CreateProcessingBatchRequest request =
+                new CreateProcessingBatchRequest(
+                        cherryLot.getId(),
+                        "PB-ATOMIC-002",
+                        com.flx.porto.roastflow.processing.common.ProcessingMethod.NATURAL,
+                        new BigDecimal("15.000"),
+                        LocalDate.of(2026, 10, 5)
+                );
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> processingBatchService.create(request)
+                )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Input weight exceeds remaining cherry lot weight");
+
+        // CherryLot must remain unchanged
+        CherryLot unchangedCherryLot =
+                cherryLotRepository.findById(cherryLot.getId())
+                        .orElseThrow();
+
+        assertThat(unchangedCherryLot.getRemainingWeightKg())
+                .isEqualByComparingTo("10.000");
+
+        // No ProcessingBatch created
+        assertThat(
+                processingBatchRepository
+                        .findAll()
+                        .stream()
+                        .filter(batch -> "PB-ATOMIC-002".equals(batch.getBatchCode()))
+                        .toList()
+        ).isEmpty();
+
+        // No inventory transaction created
+        assertThat(
+                inventoryTransactionRepository.findAll()
+        ).isEmpty();
+    }
+
+    @Test
+    void shouldNotCreateDuplicateProcessingBatch() {
+
+        CherryLot cherryLot = createCherryLot(
+                "CH-ATOMIC-003",
+                new BigDecimal("50.000")
+        );
+
+        CreateProcessingBatchRequest firstRequest =
+                new CreateProcessingBatchRequest(
+                        cherryLot.getId(),
+                        "PB-ATOMIC-003",
+                        com.flx.porto.roastflow.processing.common.ProcessingMethod.HONEY,
+                        new BigDecimal("10.000"),
+                        LocalDate.of(2026, 10, 5)
+                );
+
+        processingBatchService.create(firstRequest);
+
+        CreateProcessingBatchRequest duplicateRequest =
+                new CreateProcessingBatchRequest(
+                        cherryLot.getId(),
+                        "PB-ATOMIC-003",
+                        com.flx.porto.roastflow.processing.common.ProcessingMethod.HONEY,
+                        new BigDecimal("5.000"),
+                        LocalDate.of(2026, 10, 5)
+                );
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> processingBatchService.create(duplicateRequest)
+                )
+                .isInstanceOf(
+                        com.flx.porto.roastflow.common.exception.DuplicateResourceException.class
+                );
+
+        // Only first batch exists
+        assertThat(processingBatchRepository.findAll())
+                .hasSize(1);
+
+        // CherryLot decreased only once
+        CherryLot updatedCherryLot =
+                cherryLotRepository.findById(cherryLot.getId())
+                        .orElseThrow();
+
+        assertThat(updatedCherryLot.getRemainingWeightKg())
+                .isEqualByComparingTo("40.000");
+
+        // Only one inventory transaction
+        assertThat(inventoryTransactionRepository.findAll())
+                .hasSize(1);
+    }
+
+    private CherryLot createCherryLot(
+            String lotCode,
+            BigDecimal weight
+    ) {
+
+        Supplier supplier =
+                supplierRepository.save(
+                        new Supplier(
+                                "Supplier " + lotCode,
+                                "081234567890",
+                                "Banjarnegara"
+                        )
+                );
+
+        Farm farm =
+                farmRepository.save(
+                        new Farm(
+                                "Farm " + lotCode,
+                                "Banjarnegara"
+                        )
+                );
+
+        CoffeeVariety variety =
+                coffeeVarietyRepository.save(
+                        new CoffeeVariety("Arabica")
+                );
+
+        Purchase purchase =
+                purchaseRepository.save(
+                        new Purchase(
+                                supplier,
+                                farm,
+                                variety,
+                                LocalDate.of(2026, 10, 5),
+                                new BigDecimal("30000"),
+                                weight
+                        )
+                );
+
+        CherryLot cherryLot =
+                new CherryLot(
+                        purchase,
+                        lotCode,
+                        weight
+                );
+
+        return cherryLotRepository.save(cherryLot);
+    }
+}
