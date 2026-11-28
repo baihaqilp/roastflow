@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.common.exception;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -66,6 +67,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldReturn409WithoutLeakingSqlWhenLockIsNotAcquired() throws Exception {
+        mockMvc.perform(get("/test/lock-timeout"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Resource is being modified by another request; retry later"));
+    }
+
+    @Test
     void shouldReturn404WhenNoHandlerMatchesPath() throws Exception {
         mockMvc.perform(get("/test/does-not-exist"))
                 .andExpect(status().isNotFound())
@@ -114,6 +122,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/data-integrity")
         void dataIntegrity() {
             throw new DataIntegrityViolationException("duplicate key value violates unique constraint");
+        }
+
+        @GetMapping("/test/lock-timeout")
+        void lockTimeout() {
+            throw new CannotAcquireLockException("ERROR: canceling statement due to lock timeout");
         }
 
         @GetMapping("/test/plain-illegal-argument")

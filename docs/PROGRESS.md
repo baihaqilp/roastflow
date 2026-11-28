@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 1 / concurrency processing selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 1 / L2 selesai)
 
 ## Posisi sekarang
 
 **Phase 1 — Procurement & Inventory Integrity.** Phase 0 (fondasi & keamanan test) selesai 2026-11-28. Berikutnya: ledger inventory lengkap dan batas alokasi stok.
 
-**Task berikutnya:** L2 — timeout untuk pessimistic lock.
+**Task berikutnya:** L7 — `CherryLot.status` → enum + transisi DEPLETED.
 
 ## Roadmap per phase
 
@@ -32,7 +32,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] **M5** `totalAmount` dibulatkan di `Purchase` (`HALF_UP`, 2 desimal, ADR-013); `0.00` atau > `NUMERIC(18,2)` → 422 (sebelumnya 409 dari DB). Bug yang tertutup: response create berisi 5 desimal, GET berisi 2. Mutation check: tanpa pembulatan 7 test gagal. `./mvnw clean verify` 211/211
 - [ ] **M6** Keunikan di DB: nama supplier/farm, kode lot/batch case-insensitive (migration baru)
 - [x] Test concurrency pengurangan stok saat processing: dua batch 6 kg bersamaan pada CherryLot 10 kg → tepat 1 lolos, sisa 4 kg, 1 baris ledger. Mutation check: tanpa `findByIdForUpdate` gagal 5/5 (lost update, 2 batch lolos). `./mvnw clean verify` 212/212
-- [ ] **L2** Timeout untuk pessimistic lock
+- [x] **L2** Hint `jakarta.persistence.lock.timeout` 3000 ms di 3 `findByIdForUpdate`; `PessimisticLockingFailureException` → 409 (sebelumnya akan 500, dan request menunggu tanpa batas). Test: transaksi lain memegang lock → `create` gagal dalam 2,5–10 s; mutation check tanpa hint: test gagal. `./mvnw clean verify` 214/214
 - [ ] **L7** `CherryLot.status` → enum + transisi (mis. DEPLETED), samakan panjang kolom
 - [ ] **L8/L9** Validasi tanggal; CHECK output batch selaras dengan domain (> 0)
 - [ ] **K3** Pembelian green bean langsung → GreenBeanLot tanpa ProcessingBatch (migration melonggarkan `processing_batch_id`, ADR-010 diperbarui)
@@ -125,24 +125,25 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | GET | `/api/v1/green-bean-lots/{id}` | Detail (berisi `restingEndDate`) |
 
 ### Error response
-- `BusinessRuleViolationException` → 422, `InvalidStateTransitionException` → 409, error framework → 400/404/405/415, `DataIntegrityViolationException` → 409, sisanya 500 + log (ADR-011, tabel lengkap di `CLAUDE.md` §6).
+- `BusinessRuleViolationException` → 422, `InvalidStateTransitionException` → 409, lock timeout → 409, error framework → 400/404/405/415, `DataIntegrityViolationException` → 409, sisanya 500 + log (ADR-011, tabel lengkap di `CLAUDE.md` §6).
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah concurrency processing → **212/212 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah L2 → **214/214 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
 | Domain | `PurchaseTest` 10, `CherryLotTest` 3, `ProcessingBatchTest` 13, `GreenBeanLotTest` 12 |
 | Service unit | procurement 5 class (`CherryLotServiceImplTest` 13), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
-| Controller | procurement 5 class (`PurchaseControllerTest` 13, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 20, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 8 |
+| Controller | procurement 5 class (`PurchaseControllerTest` 13, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 20, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 9 |
 | Repository integration | procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
-| Service integration | `CherryLotServiceIntegrationTest` 5 (ledger `IN`, rollback bersama, batas alokasi, concurrency), `ProcessingBatchServiceIntegrationTest` 7 (create atomik, rollback, complete + rollback, kode lot duplikat, concurrency), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 7 (create atomik, rollback, complete + rollback, kode lot duplikat, concurrency), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-28 — Phase 1 / L2: lock timeout 3 s. Dibuktikan dulu dengan probe bahwa hint JPA benar-benar diterapkan Hibernate 7.4 di PostgreSQL sebelum dipakai. **Penambahan kontrak error:** lock timeout/deadlock → 409 `"Resource is being modified by another request; retry later"`. Hasil: `./mvnw clean verify` 214/214, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / concurrency processing: ADR-007 akhirnya dibuktikan test. Tanpa lock terjadi lost update (dua transaksi membaca sisa 10 kg, keduanya menulis 4 kg). Hasil: `./mvnw clean verify` 212/212, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / M5: pembulatan uang eksplisit (ADR-013, `HALF_UP` dipilih pemilik). Contoh: 35000.55 × 10.123 = 354310.56765 → 354310.57 baik di response maupun DB. Hasil: `./mvnw clean verify` 211/211, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / H2: batas alokasi purchase. Sebelumnya tiap lot hanya dibandingkan dengan berat purchase, jadi 3 × 20 kg dari purchase 25 kg lolos. Sekarang purchase di-lock dan total lot dijumlah. **Perubahan pesan 422** (disetujui): `"Cherry lot weight X kg exceeds unallocated purchase weight Y kg"`. Mutation check: tanpa lock concurrency test gagal 5/5; dengan lock lulus 3/3. Hasil: `./mvnw clean verify` 204/204, 0 `localhost:5432`.

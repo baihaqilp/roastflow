@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -171,6 +172,48 @@ class CherryLotServiceIntegrationTest {
 
         assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("6.000");
         assertThat(inventoryTransactionRepository.findByReferenceId(purchase.getId())).hasSize(1);
+    }
+
+    @Test
+    void shouldFailFastWhenPurchaseIsLockedByAnotherTransaction() throws Exception {
+
+        Purchase purchase = createPurchase(new BigDecimal("10.000"));
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> holder = executor.submit(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                purchaseRepository.findByIdForUpdate(purchase.getId()).orElseThrow();
+                locked.countDown();
+                awaitQuietly(release);
+            }));
+            locked.await(10, TimeUnit.SECONDS);
+
+            long startedAt = System.nanoTime();
+            assertThatThrownBy(() -> cherryLotService.create(
+                    new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("1.000"))
+            )).isInstanceOf(PessimisticLockingFailureException.class);
+            long waitedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
+
+            assertThat(waitedMs).isBetween(2_500L, 10_000L);
+
+            release.countDown();
+            holder.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
+
+        assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("0");
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(30, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Purchase createPurchase(BigDecimal totalWeightKg) {

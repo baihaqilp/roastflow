@@ -152,7 +152,7 @@ Aturan:
 ### Repository
 - `JpaRepository<Xxx, UUID>`.
 - Cek duplikat: `existsByNameIgnoreCase`, `existsByLotCodeIgnoreCase`, `existsByBatchCodeIgnoreCase`.
-- Lock untuk pengurangan stok: `findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)` (ada di `CherryLotRepository`, `ProcessingBatchRepository`).
+- Lock untuk pengurangan stok/alokasi: `findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)` + hint `jakarta.persistence.lock.timeout` = 3000 ms (ada di `CherryLotRepository`, `PurchaseRepository`, `ProcessingBatchRepository`). Lock baru wajib ikut pola ini.
 - Repository hanya dipakai oleh service **di modulnya sendiri** (lihat bagian 12, K1).
 
 ### Service
@@ -178,7 +178,7 @@ Aturan:
 | `MethodArgumentNotValidException`, `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException` | 400 |
 | `ResourceNotFoundException`, `NoResourceFoundException`, `NoHandlerFoundException` | 404 |
 | `HttpRequestMethodNotSupportedException` | 405 |
-| `DuplicateResourceException`, `InvalidStateTransitionException`, `DataIntegrityViolationException` | 409 |
+| `DuplicateResourceException`, `InvalidStateTransitionException`, `DataIntegrityViolationException`, `PessimisticLockingFailureException` (lock timeout 3 s / deadlock) | 409 |
 | `HttpMediaTypeNotSupportedException` | 415 |
 | `BusinessRuleViolationException` | 422 |
 | Lainnya (termasuk `IllegalArgumentException`/`IllegalStateException` polos) | 500 + `log.error` |

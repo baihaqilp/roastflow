@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -67,6 +68,21 @@ public class GlobalExceptionHandler {
         return build(
                 HttpStatus.CONFLICT,
                 "Request conflicts with existing data",
+                request
+        );
+    }
+
+    // Lock timeouts and deadlocks are transient: nothing was written, so the client may retry.
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handlePessimisticLockingFailure(
+            PessimisticLockingFailureException exception,
+            HttpServletRequest request
+    ) {
+        log.warn("Lock not acquired on {}", request.getRequestURI(), exception);
+
+        return build(
+                HttpStatus.CONFLICT,
+                "Resource is being modified by another request; retry later",
                 request
         );
     }
