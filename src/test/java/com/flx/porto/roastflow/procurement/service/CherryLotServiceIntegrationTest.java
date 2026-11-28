@@ -1,0 +1,120 @@
+package com.flx.porto.roastflow.procurement.service;
+
+import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
+import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
+import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
+import com.flx.porto.roastflow.procurement.model.Farm;
+import com.flx.porto.roastflow.procurement.model.Purchase;
+import com.flx.porto.roastflow.procurement.model.Supplier;
+import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
+import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
+import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
+import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
+import com.flx.porto.roastflow.procurement.repository.FarmRepository;
+import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
+import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class CherryLotServiceIntegrationTest {
+
+    @Autowired
+    private CherryLotService cherryLotService;
+
+    @Autowired
+    private CherryLotRepository cherryLotRepository;
+
+    @Autowired
+    private InventoryTransactionRepository inventoryTransactionRepository;
+
+    @Autowired
+    private SupplierRepository supplierRepository;
+
+    @Autowired
+    private FarmRepository farmRepository;
+
+    @Autowired
+    private CoffeeVarietyRepository coffeeVarietyRepository;
+
+    @Autowired
+    private PurchaseRepository purchaseRepository;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Test
+    void shouldRecordInventoryInEntryWhenCherryLotIsCreated() {
+
+        Purchase purchase = createPurchase(new BigDecimal("25.000"));
+
+        CherryLotResponse lot = cherryLotService.create(
+                new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("25.000"))
+        );
+
+        List<InventoryTransaction> ledger = inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(lot.id());
+
+        assertThat(ledger).hasSize(1);
+        InventoryTransaction entry = ledger.getFirst();
+        assertThat(entry.getLotType()).isEqualTo(InventoryLotType.CHERRY);
+        assertThat(entry.getTransactionType()).isEqualTo(InventoryTransactionType.IN);
+        assertThat(entry.getQuantityKg()).isEqualByComparingTo("25.000");
+        assertThat(entry.getReferenceType()).isEqualTo("PURCHASE");
+        assertThat(entry.getReferenceId()).isEqualTo(purchase.getId());
+    }
+
+    @Test
+    void shouldRollBackCherryLotAndLedgerEntryTogether() {
+
+        Purchase purchase = createPurchase(new BigDecimal("25.000"));
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+
+        // Rolling back the caller's transaction must also discard the ledger entry written inside it.
+        UUID lotId = transaction.execute(status -> {
+            CherryLotResponse lot = cherryLotService.create(
+                    new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("10.000"))
+            );
+            status.setRollbackOnly();
+            return lot.id();
+        });
+
+        assertThat(cherryLotRepository.findById(lotId)).isEmpty();
+        assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(lotId)).isEmpty();
+    }
+
+    private Purchase createPurchase(BigDecimal totalWeightKg) {
+
+        String suffix = UUID.randomUUID().toString();
+        Supplier supplier = supplierRepository.save(new Supplier("Supplier " + suffix, "081234567890", "Banjarnegara"));
+        Farm farm = farmRepository.save(new Farm("Farm " + suffix, "Banjarnegara"));
+        CoffeeVariety variety = coffeeVarietyRepository.save(new CoffeeVariety("Variety " + suffix));
+
+        return purchaseRepository.save(new Purchase(
+                supplier,
+                farm,
+                variety,
+                LocalDate.of(2026, 10, 5),
+                new BigDecimal("30000"),
+                totalWeightKg
+        ));
+    }
+
+    private String uniqueCode(String prefix) {
+        return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+}

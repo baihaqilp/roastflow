@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 0 selesai; Phase 1 dimulai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 1 / H1 selesai)
 
 ## Posisi sekarang
 
 **Phase 1 — Procurement & Inventory Integrity.** Phase 0 (fondasi & keamanan test) selesai 2026-11-28. Berikutnya: ledger inventory lengkap dan batas alokasi stok.
 
-**Task berikutnya:** H1 — pembuatan CherryLot mencatat `IN CHERRY` di `InventoryTransaction` dalam transaksi yang sama.
+**Task berikutnya:** H2 — total CherryLot per Purchase ≤ berat purchase (dengan lock, bukan hanya cek per lot).
 
 ## Roadmap per phase
 
@@ -27,7 +27,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Kebersihan kecil: **L3** `FarmServiceImpl.findById` `readOnly = true` (sama dengan method baca lain), **L6** placeholder kosong `roasting/model/entity.java` dihapus, **I4** typo diperbaiki di M4. `./mvnw clean verify` 193/193
 
 ### Phase 1 — Procurement & Inventory Integrity (🔄 aktif)
-- [ ] **H1** Pembuatan CherryLot mencatat `IN CHERRY` dalam transaksi yang sama
+- [x] **H1** `CherryLotServiceImpl.create` mencatat `IN CHERRY` (reference `PURCHASE` + purchase id) lewat `InventoryService` di transaksi yang sama. `CherryLotServiceIntegrationTest` 2 (baris ledger + rollback bersama). Mutation check: tanpa `record` 2 test gagal; dengan `REQUIRES_NEW` test rollback gagal (ledger yatim). `./mvnw clean verify` 196/196
 - [ ] **H2** Total CherryLot per Purchase ≤ berat purchase (dengan lock, bukan hanya cek per lot)
 - [ ] **M5** Aturan skala & rounding `totalAmount` (NUMERIC(18,2)) eksplisit + test
 - [ ] **M6** Keunikan di DB: nama supplier/farm, kode lot/batch case-insensitive (migration baru)
@@ -76,7 +76,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | Modul | Status | Isi |
 | --- | --- | --- |
 | Procurement | ✅ Scope awal | Supplier, Farm, CoffeeVariety, Purchase, CherryLot (create, list, detail) |
-| Inventory | ⚠️ Sebagian | `InventoryTransaction` dicatat untuk `OUT_PROCESSING` (cherry) dan `IN` (green bean). **Belum** untuk `IN` cherry (H1) |
+| Inventory | ✅ Ledger dasar | `InventoryTransaction` dicatat untuk `IN` cherry (purchase), `OUT_PROCESSING` (cherry), dan `IN` green bean. Belum ada endpoint saldo/rekonsiliasi (Phase 5) |
 | Processing | ✅ Dasar | ProcessingBatch + lifecycle sementara (K2) + pengurangan stok cherry |
 | Green Bean | ✅ Dasar | GreenBeanLot dibuat otomatis saat `complete`, endpoint baca |
 | Sorting | ⬜ Belum | — |
@@ -129,20 +129,21 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah M1 → **193/193 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah H1 → **196/196 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
 | Domain | `CherryLotTest` 3, `ProcessingBatchTest` 13, `GreenBeanLotTest` 12 |
-| Service unit | procurement 5 class (`CherryLotServiceImplTest` 11), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
+| Service unit | procurement 5 class (`CherryLotServiceImplTest` 12), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 13, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 20, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 8 |
 | Repository integration | procurement 4 class, `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
-| Service integration | `ProcessingBatchServiceIntegrationTest` 6 (create atomik, rollback, complete + rollback, kode lot duplikat), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `CherryLotServiceIntegrationTest` 2 (ledger `IN`, rollback bersama), `ProcessingBatchServiceIntegrationTest` 6 (create atomik, rollback, complete + rollback, kode lot duplikat), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Belum ada test concurrency (lihat Phase 1).
 
 ## Log sesi
 
+- 2026-11-28 — Phase 1 / H1: CherryLot baru mencatat `IN CHERRY` di ledger dalam transaksi yang sama, sehingga saldo ledger cherry tidak lagi minus setelah `OUT_PROCESSING`. Reference `PURCHASE` karena purchase adalah aktivitas bisnis yang memasukkan stok. **Data dev lama:** 1 `cherry_lots` dibuat sebelum H1 tanpa baris `IN` — dibiarkan (keputusan pemilik, data dev); rekonsiliasi Phase 5 akan menandainya. Hasil: `./mvnw clean verify` 196/196, 0 `localhost:5432`.
 - 2026-11-28 — Phase 0 / L3 + L6: `FarmServiceImpl.findById` read-only, placeholder `roasting/model/entity.java` dihapus (tidak direferensikan). **Phase 0 selesai.** Hasil: `./mvnw clean verify` 193/193, 0 `localhost:5432`.
 - 2026-11-28 — Phase 0 / M1: actuator health tidak lagi membocorkan detail (`db` vendor, validation query, `diskSpace` path). Test baru butuh context MockMvc sendiri, jadi container per run 2 → 3. Hasil: `./mvnw clean verify` 193/193, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / M4: validasi request DTO sesuai kolom. Sebelumnya berat `1.2345` kg dibulatkan diam-diam oleh PostgreSQL menjadi `1.235`, dan kode > 50 karakter menjadi 409 generik dari DB; sekarang keduanya 400 dengan pesan field. Catatan: Hibernate Validator 9.1 memeriksa `scale()` `BigDecimal` apa adanya, jadi `10.5000` (nol di belakang) juga ditolak; dikunci test. `totalAmount` (overflow/skala hasil kali) tetap di M5. Hasil: `./mvnw clean verify` 192/192, 0 `localhost:5432`.

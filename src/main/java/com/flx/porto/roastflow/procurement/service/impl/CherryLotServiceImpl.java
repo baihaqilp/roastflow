@@ -3,6 +3,9 @@ package com.flx.porto.roastflow.procurement.service.impl;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.service.InventoryService;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
@@ -24,13 +27,16 @@ public class CherryLotServiceImpl implements CherryLotService {
 
     private final CherryLotRepository cherryLotRepository;
     private final PurchaseRepository purchaseRepository;
+    private final InventoryService inventoryService;
 
     public CherryLotServiceImpl(
             CherryLotRepository cherryLotRepository,
-            PurchaseRepository purchaseRepository
+            PurchaseRepository purchaseRepository,
+            InventoryService inventoryService
     ) {
         this.cherryLotRepository = cherryLotRepository;
         this.purchaseRepository = purchaseRepository;
+        this.inventoryService = inventoryService;
     }
 
     @Override
@@ -64,6 +70,16 @@ public class CherryLotServiceImpl implements CherryLotService {
         );
 
         CherryLot saved = cherryLotRepository.save(cherryLot);
+
+        // The purchase is the business event that brings the cherry into stock.
+        inventoryService.record(
+                saved.getId(),
+                InventoryLotType.CHERRY,
+                InventoryTransactionType.IN,
+                saved.getInitialWeightKg(),
+                "PURCHASE",
+                purchase.getId()
+        );
 
         return CherryLotResponse.from(saved);
     }

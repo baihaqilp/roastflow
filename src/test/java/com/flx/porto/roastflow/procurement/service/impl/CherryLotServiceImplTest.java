@@ -3,6 +3,9 @@ package com.flx.porto.roastflow.procurement.service.impl;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.service.InventoryService;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.Farm;
 import com.flx.porto.roastflow.procurement.model.Purchase;
@@ -37,6 +40,9 @@ class CherryLotServiceImplTest {
 
     @Mock
     private PurchaseRepository purchaseRepository;
+
+    @Mock
+    private InventoryService inventoryService;
 
     @InjectMocks
     private CherryLotServiceImpl cherryLotService;
@@ -108,6 +114,38 @@ class CherryLotServiceImplTest {
     }
 
     @Test
+    void shouldRecordInventoryInEntryWhenCherryLotIsCreated() {
+
+        UUID purchaseId = UUID.randomUUID();
+        UUID lotId = UUID.randomUUID();
+        Purchase persistedPurchase = spy(purchase);
+        doReturn(purchaseId).when(persistedPurchase).getId();
+
+        when(cherryLotRepository.existsByLotCodeIgnoreCase("CH-2026-001"))
+                .thenReturn(false);
+        when(purchaseRepository.findById(purchaseId))
+                .thenReturn(java.util.Optional.of(persistedPurchase));
+        when(cherryLotRepository.save(any(CherryLot.class)))
+                .thenAnswer(invocation -> {
+                    CherryLot persistedLot = spy(invocation.getArgument(0, CherryLot.class));
+                    doReturn(lotId).when(persistedLot).getId();
+                    return persistedLot;
+                });
+
+        cherryLotService.create(new CreateCherryLotRequest(purchaseId, "CH-2026-001", new BigDecimal("20.000")));
+
+        verify(inventoryService).record(
+                eq(lotId),
+                eq(InventoryLotType.CHERRY),
+                eq(InventoryTransactionType.IN),
+                argThat(quantity -> quantity.compareTo(new BigDecimal("20.000")) == 0),
+                eq("PURCHASE"),
+                eq(purchaseId)
+        );
+        verifyNoMoreInteractions(inventoryService);
+    }
+
+    @Test
     void shouldRejectDuplicateLotCode() {
 
         UUID purchaseId = UUID.randomUUID();
@@ -129,6 +167,7 @@ class CherryLotServiceImplTest {
 
         verify(purchaseRepository, never()).findById(any());
         verify(cherryLotRepository, never()).save(any());
+        verifyNoInteractions(inventoryService);
     }
 
     @Test
@@ -155,6 +194,7 @@ class CherryLotServiceImplTest {
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verify(cherryLotRepository, never()).save(any());
+        verifyNoInteractions(inventoryService);
     }
 
     @Test
@@ -182,6 +222,7 @@ class CherryLotServiceImplTest {
                 .hasMessage("Cherry lot weight cannot exceed purchase weight");
 
         verify(cherryLotRepository, never()).save(any());
+        verifyNoInteractions(inventoryService);
     }
 
     @Test
