@@ -3,8 +3,11 @@ package com.flx.porto.roastflow.greenbean.model;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
+import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
+import com.flx.porto.roastflow.procurement.model.Purchase;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -34,9 +37,18 @@ public class GreenBeanLot {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "processing_batch_id", nullable = false)
+    // Exactly one of processingBatch or purchase is set (chk_green_bean_lots_single_source).
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "processing_batch_id")
     private ProcessingBatch processingBatch;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "purchase_id")
+    private Purchase purchase;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "processing_method", nullable = false, length = 30)
+    private ProcessingMethod processingMethod;
 
     @Column(name = "lot_code", nullable = false, length = 50)
     private String lotCode;
@@ -57,7 +69,7 @@ public class GreenBeanLot {
     )
     private BigDecimal remainingWeightKg;
 
-    @Column(name = "hulling_date", nullable = false)
+    @Column(name = "hulling_date")
     private LocalDate hullingDate;
 
     @Enumerated(EnumType.STRING)
@@ -98,10 +110,36 @@ public class GreenBeanLot {
         }
 
         this.processingBatch = processingBatch;
+        this.processingMethod = processingBatch.getProcessingMethod();
         this.lotCode = lotCode;
         this.initialWeightKg = processingBatch.getOutputGreenBeanKg();
         this.remainingWeightKg = processingBatch.getOutputGreenBeanKg();
         this.hullingDate = hullingDate;
+        this.status = GreenBeanLotStatus.AVAILABLE;
+    }
+
+    // Bought green bean; the seller's hulling date is optional because it is not always known.
+    public GreenBeanLot(
+            Purchase purchase,
+            String lotCode,
+            BigDecimal initialWeightKg,
+            ProcessingMethod processingMethod,
+            LocalDate sellerHullingDate
+    ) {
+        purchase.ensureCommodity(PurchaseCommodity.GREEN_BEAN);
+
+        if (sellerHullingDate != null && sellerHullingDate.isAfter(purchase.getPurchaseDate())) {
+            throw new BusinessRuleViolationException(
+                    "Hulling date cannot be after the purchase date"
+            );
+        }
+
+        this.purchase = purchase;
+        this.lotCode = lotCode;
+        this.initialWeightKg = initialWeightKg;
+        this.remainingWeightKg = initialWeightKg;
+        this.processingMethod = processingMethod;
+        this.hullingDate = sellerHullingDate;
         this.status = GreenBeanLotStatus.AVAILABLE;
     }
 
@@ -123,6 +161,14 @@ public class GreenBeanLot {
 
     public ProcessingBatch getProcessingBatch() {
         return processingBatch;
+    }
+
+    public Purchase getPurchase() {
+        return purchase;
+    }
+
+    public ProcessingMethod getProcessingMethod() {
+        return processingMethod;
     }
 
     public String getLotCode() {
@@ -153,11 +199,16 @@ public class GreenBeanLot {
         return updatedAt;
     }
 
-    public LocalDate getRestingEndDate() {
-        return hullingDate.plusDays(MIN_RESTING_DAYS);
+    // Without a known hulling date, resting is counted from the day the bean was bought.
+    public LocalDate getRestingStartDate() {
+        return hullingDate != null ? hullingDate : purchase.getPurchaseDate();
     }
 
-    /** Derived from hullingDate rather than stored, so it cannot go stale as days pass. */
+    public LocalDate getRestingEndDate() {
+        return getRestingStartDate().plusDays(MIN_RESTING_DAYS);
+    }
+
+    /** Derived from the resting start date rather than stored, so it cannot go stale as days pass. */
     public boolean isReadyForRoasting(LocalDate today) {
         return !today.isBefore(getRestingEndDate());
     }

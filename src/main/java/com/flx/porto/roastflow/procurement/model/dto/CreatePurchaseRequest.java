@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.model.dto;
 
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
@@ -38,7 +39,25 @@ public record CreatePurchaseRequest(
                 message = "Total weight must be greater than zero"
         )
         @Digits(integer = 12, fraction = 3, message = "Total weight must have at most 12 integer digits and 3 decimal places")
-        BigDecimal totalWeightKg
+        BigDecimal totalWeightKg,
+
+        // Optional for backward compatibility; omitted means a cherry purchase.
+        PurchaseCommodity commodity
 
 ) {
+
+    public CreatePurchaseRequest(
+            UUID supplierId,
+            UUID farmId,
+            UUID varietyId,
+            LocalDate purchaseDate,
+            BigDecimal pricePerKg,
+            BigDecimal totalWeightKg
+    ) {
+        this(supplierId, farmId, varietyId, purchaseDate, pricePerKg, totalWeightKg, null);
+    }
+
+    public PurchaseCommodity commodityOrDefault() {
+        return commodity == null ? PurchaseCommodity.CHERRY : commodity;
+    }
 }

@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.service;
 
+import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 
@@ -13,4 +14,7 @@ public interface PurchaseService {
     List<PurchaseResponse> findAll();
 
     PurchaseResponse findById(UUID id);
+
+    // Locks a GREEN_BEAN purchase so the caller can sum its existing lots without a stale read.
+    Purchase lockGreenBeanPurchaseForAllocation(UUID purchaseId);
 }

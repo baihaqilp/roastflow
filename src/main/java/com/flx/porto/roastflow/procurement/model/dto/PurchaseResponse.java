@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.model.dto;
 
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 
 import java.math.BigDecimal;
@@ -24,6 +25,7 @@ public record PurchaseResponse(
         BigDecimal pricePerKg,
         BigDecimal totalWeightKg,
         BigDecimal totalAmount,
+        PurchaseCommodity commodity,
 
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
@@ -48,6 +50,7 @@ public record PurchaseResponse(
                 purchase.getPricePerKg(),
                 purchase.getTotalWeightKg(),
                 purchase.getTotalAmount(),
+                purchase.getCommodity(),
 
                 purchase.getCreatedAt(),
                 purchase.getUpdatedAt()

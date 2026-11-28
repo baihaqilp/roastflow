@@ -84,13 +84,13 @@ class PurchaseTest {
     void shouldRejectLotThatExceedsRemainingPurchaseWeightByOneGram() {
         assertThatThrownBy(() -> purchase.ensureCanAllocate(new BigDecimal("20.000"), new BigDecimal("5.001")))
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessage("Cherry lot weight 5.001 kg exceeds unallocated purchase weight 5 kg");
+                .hasMessage("Lot weight 5.001 kg exceeds unallocated purchase weight 5 kg");
     }
 
     @Test
     void shouldRejectAnyLotWhenPurchaseIsFullyAllocated() {
         assertThatThrownBy(() -> purchase.ensureCanAllocate(new BigDecimal("25.000"), new BigDecimal("0.001")))
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessage("Cherry lot weight 0.001 kg exceeds unallocated purchase weight 0 kg");
+                .hasMessage("Lot weight 0.001 kg exceeds unallocated purchase weight 0 kg");
     }
 }

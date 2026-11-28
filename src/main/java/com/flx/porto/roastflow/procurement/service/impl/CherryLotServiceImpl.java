@@ -6,6 +6,7 @@ import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.service.InventoryService;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
@@ -56,6 +57,7 @@ public class CherryLotServiceImpl implements CherryLotService {
                         )
                 );
 
+        purchase.ensureCommodity(PurchaseCommodity.CHERRY);
         purchase.ensureCanAllocate(
                 cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId()),
                 request.initialWeightKg()

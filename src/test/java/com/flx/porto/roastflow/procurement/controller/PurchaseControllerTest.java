@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
@@ -73,6 +74,7 @@ class PurchaseControllerTest {
                 new BigDecimal("35000"),
                 new BigDecimal("10.500"),
                 new BigDecimal("367500"),
+                PurchaseCommodity.CHERRY,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -237,6 +239,7 @@ class PurchaseControllerTest {
                 new BigDecimal("35000"),
                 new BigDecimal("10.500"),
                 new BigDecimal("367500"),
+                PurchaseCommodity.CHERRY,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -291,6 +294,7 @@ class PurchaseControllerTest {
                 new BigDecimal("35000"),
                 new BigDecimal("10.000"),
                 new BigDecimal("350000"),
+                PurchaseCommodity.CHERRY,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -308,6 +312,7 @@ class PurchaseControllerTest {
                 new BigDecimal("40000"),
                 new BigDecimal("15.000"),
                 new BigDecimal("600000"),
+                PurchaseCommodity.CHERRY,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -436,6 +441,7 @@ class PurchaseControllerTest {
                 new BigDecimal("35000"),
                 new BigDecimal("10.500"),
                 new BigDecimal("367500"),
+                PurchaseCommodity.CHERRY,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );

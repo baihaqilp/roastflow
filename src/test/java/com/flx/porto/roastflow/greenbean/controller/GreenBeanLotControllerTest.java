@@ -5,6 +5,9 @@ import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
+import com.flx.porto.roastflow.processing.common.ProcessingMethod;
+import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
+import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -18,6 +21,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,6 +44,8 @@ class GreenBeanLotControllerTest {
         return new GreenBeanLotResponse(
                 id,
                 UUID.randomUUID(),
+                null,
+                ProcessingMethod.NATURAL,
                 lotCode,
                 new BigDecimal("4.000"),
                 new BigDecimal("4.000"),
@@ -91,5 +100,53 @@ class GreenBeanLotControllerTest {
         mockMvc.perform(get("/api/v1/green-bean-lots/{id}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Green bean lot not found: " + id));
+    }
+
+    private static String purchasedLotJson(String processingMethod, String hullingDate) {
+        return """
+                {
+                  "purchaseId": "%s",
+                  "lotCode": "GB-BUY-001",
+                  "initialWeightKg": 12.500,
+                  "processingMethod": %s,
+                  "hullingDate": %s
+                }
+                """.formatted(UUID.randomUUID(), processingMethod, hullingDate);
+    }
+
+    @Test
+    void shouldCreatePurchasedGreenBeanLot() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(greenBeanLotService.createFromPurchase(any(CreateGreenBeanLotRequest.class)))
+                .thenReturn(response(id, "GB-BUY-001"));
+
+        mockMvc.perform(post("/api/v1/green-bean-lots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchasedLotJson("\"WASHED\"", "null")))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/green-bean-lots/" + id))
+                .andExpect(jsonPath("$.lotCode").value("GB-BUY-001"));
+    }
+
+    @Test
+    void shouldReturn400WhenPurchasedLotHasNoProcessingMethod() throws Exception {
+        mockMvc.perform(post("/api/v1/green-bean-lots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchasedLotJson("null", "null")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("processingMethod: Processing method is required"));
+
+        verifyNoInteractions(greenBeanLotService);
+    }
+
+    @Test
+    void shouldReturn400WhenSellerHullingDateIsInTheFuture() throws Exception {
+        mockMvc.perform(post("/api/v1/green-bean-lots")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchasedLotJson("\"NATURAL\"", "\"" + LocalDate.now().plusDays(1) + "\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("hullingDate: Hulling date cannot be in the future"));
+
+        verifyNoInteractions(greenBeanLotService);
     }
 }

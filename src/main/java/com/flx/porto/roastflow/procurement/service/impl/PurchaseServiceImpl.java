@@ -1,6 +1,7 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
 import com.flx.porto.roastflow.procurement.model.Farm;
 import com.flx.porto.roastflow.procurement.model.Purchase;
@@ -13,6 +14,7 @@ import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
 import com.flx.porto.roastflow.procurement.service.PurchaseService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -71,7 +73,8 @@ public class PurchaseServiceImpl implements PurchaseService {
                 variety,
                 request.purchaseDate(),
                 request.pricePerKg(),
-                request.totalWeightKg()
+                request.totalWeightKg(),
+                request.commodityOrDefault()
         );
 
         Purchase savedPurchase =
@@ -102,5 +105,21 @@ public class PurchaseServiceImpl implements PurchaseService {
                 );
 
         return PurchaseResponse.from(purchase);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Purchase lockGreenBeanPurchaseForAllocation(UUID purchaseId) {
+
+        Purchase purchase = purchaseRepository.findByIdForUpdate(purchaseId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Purchase not found: " + purchaseId
+                        )
+                );
+
+        purchase.ensureCommodity(PurchaseCommodity.GREEN_BEAN);
+
+        return purchase;
     }
 }

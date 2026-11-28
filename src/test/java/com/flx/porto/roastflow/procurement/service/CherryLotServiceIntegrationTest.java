@@ -117,7 +117,7 @@ class CherryLotServiceIntegrationTest {
                 new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("10.000"))
         ))
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessage("Cherry lot weight 10 kg exceeds unallocated purchase weight 5 kg");
+                .hasMessage("Lot weight 10 kg exceeds unallocated purchase weight 5 kg");
 
         assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("20.000");
         assertThat(inventoryTransactionRepository.findByReferenceId(purchase.getId())).hasSize(1);

@@ -27,6 +27,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V8 | `V8__create_green_bean_lots.sql` | green_bean_lots |
 | V9 | `V9__add_case_insensitive_unique_indexes.sql` | unique index `lower(...)`: suppliers.name, farms.name, coffee_varieties.name, cherry_lots.lot_code, processing_batches.batch_code, green_bean_lots.lot_code |
 | V10 | `V10__require_positive_processing_output.sql` | processing_batches: `output_green_bean_kg` NULL atau > 0 (sebelumnya ≥ 0) |
+| V11 | `V11__support_direct_green_bean_purchases.sql` | purchases.commodity; green_bean_lots: purchase_id → purchases, processing_method NOT NULL, processing_batch_id & hulling_date nullable, CHECK tepat satu sumber |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -40,7 +41,7 @@ Nama dan kode di bawah yang ditandai **unik** juga unik case-insensitive lewat i
 
 **coffee_varieties** — id, name VARCHAR(100) NOT NULL **unik**, timestamps
 
-**purchases** — id, supplier_id → suppliers, farm_id → farms, variety_id → coffee_varieties, purchase_date DATE, price_per_kg NUMERIC(15,2) > 0, total_weight_kg NUMERIC(15,3) > 0, total_amount NUMERIC(18,2) > 0, timestamps · idx supplier/farm/variety/purchase_date
+**purchases** — id, supplier_id → suppliers, farm_id → farms, variety_id → coffee_varieties, purchase_date DATE, commodity VARCHAR(20) `CHERRY`/`GREEN_BEAN` (V11), price_per_kg NUMERIC(15,2) > 0, total_weight_kg NUMERIC(15,3) > 0, total_amount NUMERIC(18,2) > 0, timestamps · idx supplier/farm/variety/purchase_date
 
 **cherry_lots** — id, purchase_id → purchases, lot_code VARCHAR(50) **unik**, initial_weight_kg > 0, remaining_weight_kg ≥ 0 dan ≤ initial, status VARCHAR(30), timestamps · idx purchase_id, status
 Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum aktual).
@@ -50,7 +51,7 @@ Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum
 
 **processing_batches** — id, cherry_lot_id → cherry_lots, batch_code VARCHAR(50) **unik**, processing_method VARCHAR(30), input_weight_kg > 0, start_date DATE, drying_start_date, drying_end_date, output_green_bean_kg (NULL atau > 0, V10), status VARCHAR(30), timestamps · idx cherry_lot_id, status, processing_method, start_date
 
-**green_bean_lots** — id, processing_batch_id → processing_batches (NOT NULL, **unik**: 1 batch = 1 lot), lot_code VARCHAR(50) **unik**, initial_weight_kg > 0, remaining_weight_kg ≥ 0 dan ≤ initial, hulling_date DATE NOT NULL, status VARCHAR(30) (`AVAILABLE`/`DEPLETED`), timestamps · idx status, hulling_date (processing_batch_id sudah ter-index oleh UNIQUE)
+**green_bean_lots** — id, processing_batch_id → processing_batches (nullable, **unik**: 1 batch = 1 lot), purchase_id → purchases (nullable; tepat satu sumber, V11), processing_method VARCHAR(30) NOT NULL, lot_code VARCHAR(50) **unik**, initial_weight_kg > 0, remaining_weight_kg ≥ 0 dan ≤ initial, hulling_date DATE (wajib untuk lot dari batch), status VARCHAR(30) (`AVAILABLE`/`DEPLETED`), timestamps · idx status, hulling_date (processing_batch_id sudah ter-index oleh UNIQUE)
 - Dibuat otomatis saat `POST /processing-batches/{id}/complete`, dalam transaksi yang sama dengan inventory `IN GREEN_BEAN`.
 - `hulling_date >= drying_end_date` dijaga di entity (CHECK tidak bisa membandingkan kolom antar tabel).
 - Siap roasting tidak disimpan; dihitung dari `hulling_date + 14 hari`.

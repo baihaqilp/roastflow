@@ -1,6 +1,7 @@
 package com.flx.porto.roastflow.greenbean.service;
 
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
+import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 
@@ -13,6 +14,8 @@ public interface GreenBeanLotService {
     List<GreenBeanLotResponse> findAll();
 
     GreenBeanLotResponse findById(UUID id);
+
+    GreenBeanLotResponse createFromPurchase(CreateGreenBeanLotRequest request);
 
     // The caller holds the lock on the completed batch and records the inventory ledger entry.
     GreenBeanLot createFromProcessingBatch(

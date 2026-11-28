@@ -1,6 +1,7 @@
 package com.flx.porto.roastflow.procurement.model;
 
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -45,6 +46,10 @@ public class Purchase {
     @Column(name = "total_amount", nullable = false, precision = 18, scale = 2)
     private BigDecimal totalAmount;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PurchaseCommodity commodity;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
@@ -62,6 +67,19 @@ public class Purchase {
             BigDecimal pricePerKg,
             BigDecimal totalWeightKg
     ) {
+        this(supplier, farm, variety, purchaseDate, pricePerKg, totalWeightKg, PurchaseCommodity.CHERRY);
+    }
+
+    public Purchase(
+            Supplier supplier,
+            Farm farm,
+            CoffeeVariety variety,
+            LocalDate purchaseDate,
+            BigDecimal pricePerKg,
+            BigDecimal totalWeightKg,
+            PurchaseCommodity commodity
+    ) {
+        this.commodity = commodity;
         this.supplier = supplier;
         this.farm = farm;
         this.variety = variety;
@@ -96,13 +114,20 @@ public class Purchase {
         this.updatedAt = OffsetDateTime.now();
     }
 
-    // Cherry lots split the purchased weight; together they may never exceed what was bought.
+    public void ensureCommodity(PurchaseCommodity expected) {
+        if (commodity != expected) {
+            throw new BusinessRuleViolationException(
+                    "Purchase is a " + commodity + " purchase, expected " + expected);
+        }
+    }
+
+    // Lots split the purchased weight; together they may never exceed what was bought.
     public void ensureCanAllocate(BigDecimal alreadyAllocatedKg, BigDecimal requestedKg) {
         BigDecimal unallocatedKg = totalWeightKg.subtract(alreadyAllocatedKg);
 
         if (requestedKg.compareTo(unallocatedKg) > 0) {
             throw new BusinessRuleViolationException(
-                    "Cherry lot weight " + requestedKg.stripTrailingZeros().toPlainString()
+                    "Lot weight " + requestedKg.stripTrailingZeros().toPlainString()
                             + " kg exceeds unallocated purchase weight "
                             + unallocatedKg.stripTrailingZeros().toPlainString() + " kg"
             );
@@ -139,6 +164,10 @@ public class Purchase {
 
     public BigDecimal getTotalAmount() {
         return totalAmount;
+    }
+
+    public PurchaseCommodity getCommodity() {
+        return commodity;
     }
 
     public OffsetDateTime getCreatedAt() {

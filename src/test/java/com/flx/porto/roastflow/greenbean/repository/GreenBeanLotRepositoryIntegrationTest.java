@@ -17,6 +17,7 @@ import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -195,5 +196,17 @@ class GreenBeanLotRepositoryIntegrationTest {
         assertThatThrownBy(() -> greenBeanLotRepository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uk_green_bean_lots_lot_code");
+    }
+
+    @Test
+    void shouldRejectGreenBeanLotWithoutAnySource() {
+
+        // Neither a processing batch nor a purchase: only chk_green_bean_lots_single_source can stop it.
+        assertThatThrownBy(() -> entityManager.createNativeQuery("""
+                        insert into green_bean_lots (lot_code, initial_weight_kg, remaining_weight_kg, processing_method, status)
+                        values ('GB-ORPHAN', 1, 1, 'NATURAL', 'AVAILABLE')""")
+                .executeUpdate())
+                .isInstanceOf(PersistenceException.class)
+                .hasStackTraceContaining("chk_green_bean_lots_single_source");
     }
 }

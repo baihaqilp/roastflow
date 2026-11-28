@@ -229,7 +229,7 @@ class CherryLotServiceImplTest {
                 cherryLotService.create(request)
         )
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessage("Cherry lot weight 60 kg exceeds unallocated purchase weight 50 kg");
+                .hasMessage("Lot weight 60 kg exceeds unallocated purchase weight 50 kg");
 
         verify(cherryLotRepository, never()).save(any());
         verifyNoInteractions(inventoryService);
@@ -251,7 +251,7 @@ class CherryLotServiceImplTest {
                 new CreateCherryLotRequest(purchaseId, "CH-2026-002", new BigDecimal("25.000"))
         ))
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessage("Cherry lot weight 25 kg exceeds unallocated purchase weight 20 kg");
+                .hasMessage("Lot weight 25 kg exceeds unallocated purchase weight 20 kg");
 
         verify(cherryLotRepository, never()).save(any());
         verifyNoInteractions(inventoryService);

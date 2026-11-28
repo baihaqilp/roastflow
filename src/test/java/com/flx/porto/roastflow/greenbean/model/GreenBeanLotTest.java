@@ -4,6 +4,12 @@ import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
+import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
+import com.flx.porto.roastflow.procurement.model.Farm;
+import com.flx.porto.roastflow.procurement.model.Purchase;
+import com.flx.porto.roastflow.procurement.model.Supplier;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -156,5 +162,73 @@ class GreenBeanLotTest {
                 lot.decreaseRemainingWeight(BigDecimal.ZERO))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Quantity must be greater than zero");
+    }
+
+    private static Purchase purchaseOf(PurchaseCommodity commodity) {
+        return new Purchase(
+                new Supplier("Importir Kopi", "081234567890", "Medan"),
+                new Farm("Kebun Gayo", "Aceh Tengah"),
+                new CoffeeVariety("Gayo 1"),
+                LocalDate.of(2026, 10, 10),
+                new BigDecimal("120000"),
+                new BigDecimal("30.000"),
+                commodity
+        );
+    }
+
+    @Test
+    void shouldCopyProcessingMethodFromBatch() {
+        assertThat(createLot(LocalDate.of(2026, 9, 3)).getProcessingMethod()).isEqualTo(ProcessingMethod.NATURAL);
+    }
+
+    @Test
+    void shouldCreatePurchasedLotWithGivenWeightAndMethod() {
+
+        GreenBeanLot lot = new GreenBeanLot(purchaseOf(PurchaseCommodity.GREEN_BEAN), "GB-BUY-001",
+                new BigDecimal("12.500"), ProcessingMethod.WASHED, LocalDate.of(2026, 10, 1));
+
+        assertThat(lot.getProcessingBatch()).isNull();
+        assertThat(lot.getInitialWeightKg()).isEqualByComparingTo("12.500");
+        assertThat(lot.getRemainingWeightKg()).isEqualByComparingTo("12.500");
+        assertThat(lot.getProcessingMethod()).isEqualTo(ProcessingMethod.WASHED);
+        assertThat(lot.getStatus()).isEqualTo(GreenBeanLotStatus.AVAILABLE);
+    }
+
+    @Test
+    void shouldCountRestingFromSellerHullingDateWhenKnown() {
+
+        GreenBeanLot lot = new GreenBeanLot(purchaseOf(PurchaseCommodity.GREEN_BEAN), "GB-BUY-002",
+                new BigDecimal("10.000"), ProcessingMethod.NATURAL, LocalDate.of(2026, 10, 1));
+
+        assertThat(lot.getRestingEndDate()).isEqualTo(LocalDate.of(2026, 10, 15));
+    }
+
+    @Test
+    void shouldCountRestingFromPurchaseDateWhenHullingDateIsUnknown() {
+
+        GreenBeanLot lot = new GreenBeanLot(purchaseOf(PurchaseCommodity.GREEN_BEAN), "GB-BUY-003",
+                new BigDecimal("10.000"), ProcessingMethod.NATURAL, null);
+
+        assertThat(lot.getHullingDate()).isNull();
+        assertThat(lot.getRestingStartDate()).isEqualTo(LocalDate.of(2026, 10, 10));
+        assertThat(lot.getRestingEndDate()).isEqualTo(LocalDate.of(2026, 10, 24));
+    }
+
+    @Test
+    void shouldRejectSellerHullingDateAfterPurchaseDate() {
+
+        assertThatThrownBy(() -> new GreenBeanLot(purchaseOf(PurchaseCommodity.GREEN_BEAN), "GB-BUY-004",
+                new BigDecimal("10.000"), ProcessingMethod.NATURAL, LocalDate.of(2026, 10, 11)))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Hulling date cannot be after the purchase date");
+    }
+
+    @Test
+    void shouldRejectGreenBeanLotFromCherryPurchase() {
+
+        assertThatThrownBy(() -> new GreenBeanLot(purchaseOf(PurchaseCommodity.CHERRY), "GB-BUY-005",
+                new BigDecimal("10.000"), ProcessingMethod.NATURAL, null))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Purchase is a CHERRY purchase, expected GREEN_BEAN");
     }
 }

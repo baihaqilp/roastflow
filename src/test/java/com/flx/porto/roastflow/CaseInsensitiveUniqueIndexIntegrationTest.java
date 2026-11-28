@@ -93,8 +93,8 @@ class CaseInsensitiveUniqueIndexIntegrationTest {
 
     private static String greenBeanLotSql(UUID processingBatchId, String lotCode) {
         return """
-                insert into green_bean_lots (processing_batch_id, lot_code, initial_weight_kg, remaining_weight_kg, hulling_date, status)
-                values ('%s', '%s', 1, 1, date '2026-10-30', 'AVAILABLE')""".formatted(processingBatchId, lotCode);
+                insert into green_bean_lots (processing_batch_id, lot_code, initial_weight_kg, remaining_weight_kg, hulling_date, processing_method, status)
+                values ('%s', '%s', 1, 1, date '2026-10-30', 'NATURAL', 'AVAILABLE')""".formatted(processingBatchId, lotCode);
     }
 
     private void insert(String sql) {

@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.greenbean.model.dto;
 
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
+import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -11,6 +12,8 @@ import java.util.UUID;
 public record GreenBeanLotResponse(
         UUID id,
         UUID processingBatchId,
+        UUID purchaseId,
+        ProcessingMethod processingMethod,
         String lotCode,
         BigDecimal initialWeightKg,
         BigDecimal remainingWeightKg,
@@ -24,7 +27,9 @@ public record GreenBeanLotResponse(
     public static GreenBeanLotResponse from(GreenBeanLot lot) {
         return new GreenBeanLotResponse(
                 lot.getId(),
-                lot.getProcessingBatch().getId(),
+                lot.getProcessingBatch() != null ? lot.getProcessingBatch().getId() : null,
+                lot.getPurchase() != null ? lot.getPurchase().getId() : null,
+                lot.getProcessingMethod(),
                 lot.getLotCode(),
                 lot.getInitialWeightKg(),
                 lot.getRemainingWeightKg(),

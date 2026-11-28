@@ -9,6 +9,17 @@ import com.flx.porto.roastflow.greenbean.repository.GreenBeanLotRepository;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
+import com.flx.porto.roastflow.inventory.common.InventoryLotType;
+import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
+import com.flx.porto.roastflow.inventory.service.InventoryService;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
+import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
+import com.flx.porto.roastflow.procurement.model.Farm;
+import com.flx.porto.roastflow.procurement.model.Purchase;
+import com.flx.porto.roastflow.procurement.model.Supplier;
+import com.flx.porto.roastflow.procurement.service.PurchaseService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +32,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +50,12 @@ class GreenBeanLotServiceImplTest {
 
     @Mock
     private GreenBeanLotRepository greenBeanLotRepository;
+
+    @Mock
+    private PurchaseService purchaseService;
+
+    @Mock
+    private InventoryService inventoryService;
 
     @InjectMocks
     private GreenBeanLotServiceImpl greenBeanLotService;
@@ -138,5 +160,80 @@ class GreenBeanLotServiceImplTest {
                 .hasMessage("Green bean lot already exists: GB-2026-0011");
 
         verify(greenBeanLotRepository, never()).save(any());
+    }
+
+    private Purchase greenBeanPurchase(UUID purchaseId) {
+        Purchase purchase = spy(new Purchase(
+                new Supplier("Importir Kopi", "081234567890", "Medan"),
+                new Farm("Kebun Gayo", "Aceh Tengah"),
+                new CoffeeVariety("Gayo 1"),
+                LocalDate.of(2026, 10, 10),
+                new BigDecimal("120000"),
+                new BigDecimal("30.000"),
+                PurchaseCommodity.GREEN_BEAN
+        ));
+        doReturn(purchaseId).when(purchase).getId();
+        return purchase;
+    }
+
+    @Test
+    void shouldCreatePurchasedLotAndRecordInventoryIn() {
+
+        UUID purchaseId = UUID.randomUUID();
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-BUY-001")).thenReturn(false);
+        Purchase purchase = greenBeanPurchase(purchaseId);
+        when(purchaseService.lockGreenBeanPurchaseForAllocation(purchaseId)).thenReturn(purchase);
+        when(greenBeanLotRepository.sumInitialWeightKgByPurchaseId(purchaseId)).thenReturn(new BigDecimal("10.000"));
+        when(greenBeanLotRepository.save(any(GreenBeanLot.class))).thenAnswer(invocation -> {
+            GreenBeanLot persisted = spy(invocation.getArgument(0, GreenBeanLot.class));
+            doReturn(lotId).when(persisted).getId();
+            return persisted;
+        });
+
+        GreenBeanLotResponse response = greenBeanLotService.createFromPurchase(new CreateGreenBeanLotRequest(
+                purchaseId, "GB-BUY-001", new BigDecimal("20.000"), ProcessingMethod.WASHED, null));
+
+        assertThat(response.purchaseId()).isEqualTo(purchaseId);
+        assertThat(response.processingBatchId()).isNull();
+        assertThat(response.restingEndDate()).isEqualTo(LocalDate.of(2026, 10, 24));
+        verify(inventoryService).record(
+                eq(lotId),
+                eq(InventoryLotType.GREEN_BEAN),
+                eq(InventoryTransactionType.IN),
+                argThat(quantity -> quantity.compareTo(new BigDecimal("20.000")) == 0),
+                eq("PURCHASE"),
+                eq(purchaseId)
+        );
+    }
+
+    @Test
+    void shouldRejectPurchasedLotBeyondUnallocatedPurchaseWeight() {
+
+        UUID purchaseId = UUID.randomUUID();
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-BUY-002")).thenReturn(false);
+        Purchase purchase = greenBeanPurchase(purchaseId);
+        when(purchaseService.lockGreenBeanPurchaseForAllocation(purchaseId)).thenReturn(purchase);
+        when(greenBeanLotRepository.sumInitialWeightKgByPurchaseId(purchaseId)).thenReturn(new BigDecimal("25.000"));
+
+        assertThatThrownBy(() -> greenBeanLotService.createFromPurchase(new CreateGreenBeanLotRequest(
+                purchaseId, "GB-BUY-002", new BigDecimal("6.000"), ProcessingMethod.NATURAL, null)))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Lot weight 6 kg exceeds unallocated purchase weight 5 kg");
+
+        verify(greenBeanLotRepository, never()).save(any());
+        verifyNoInteractions(inventoryService);
+    }
+
+    @Test
+    void shouldRejectDuplicatePurchasedLotCodeBeforeLockingPurchase() {
+
+        when(greenBeanLotRepository.existsByLotCodeIgnoreCase("GB-BUY-003")).thenReturn(true);
+
+        assertThatThrownBy(() -> greenBeanLotService.createFromPurchase(new CreateGreenBeanLotRequest(
+                UUID.randomUUID(), "GB-BUY-003", new BigDecimal("6.000"), ProcessingMethod.NATURAL, null)))
+                .isInstanceOf(DuplicateResourceException.class);
+
+        verifyNoInteractions(purchaseService, inventoryService);
     }
 }
