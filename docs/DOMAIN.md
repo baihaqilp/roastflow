@@ -95,6 +95,8 @@ ROASTED:     +0.8 kg IN (roasting)    −0.5 kg (order)          = 0.3
 ```
 
 Field: `lot_id, lot_type, transaction_type, quantity_kg (>0), reference_type, reference_id, created_at`.
+Rekonsiliasi (`GET /api/v1/inventory/reconciliation`): saldo ledger per lot harus sama dengan sisa berat lot; selisih dilaporkan untuk diperiksa, tidak dikoreksi otomatis (ADR-018).
+
 `reference_type/id` menghubungkan ke aktivitas bisnis (mis. `PROCESSING_BATCH` + id batch). Cherry masuk stok saat CherryLot dibuat: `IN` dengan reference `PURCHASE` + id purchase.
 
 ## 8. Traceability (fitur unggulan)
