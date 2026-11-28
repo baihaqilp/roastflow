@@ -10,8 +10,12 @@ import com.flx.porto.roastflow.inventory.service.InventoryService;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
+import com.flx.porto.roastflow.processing.model.ProcessingStep;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
+import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
+import com.flx.porto.roastflow.processing.repository.ProcessingStepRepository;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.service.CherryLotService;
@@ -30,13 +34,16 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     private final CherryLotService cherryLotService;
     private final GreenBeanLotService greenBeanLotService;
     private final InventoryService inventoryService;
+    private final ProcessingStepRepository processingStepRepository;
 
     public ProcessingBatchServiceImpl(
             ProcessingBatchRepository processingBatchRepository,
             CherryLotService cherryLotService,
             GreenBeanLotService greenBeanLotService,
-            InventoryService inventoryService
+            InventoryService inventoryService,
+            ProcessingStepRepository processingStepRepository
     ) {
+        this.processingStepRepository = processingStepRepository;
         this.processingBatchRepository = processingBatchRepository;
         this.cherryLotService = cherryLotService;
         this.greenBeanLotService = greenBeanLotService;
@@ -125,7 +132,8 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     @Override
     public ProcessingBatchResponse startDrying(UUID id, LocalDate dryingStartDate) {
 
-        ProcessingBatch batch = processingBatchRepository.findById(id)
+        // Locked like recordStep: drying reads the recorded steps, which must not change underneath it.
+        ProcessingBatch batch = processingBatchRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Processing batch not found: " + id
                 ));
@@ -173,5 +181,39 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
         );
 
         return ProcessingBatchResponse.from(saved);
+    }
+
+    @Override
+    public ProcessingStepResponse recordStep(UUID id, RecordProcessingStepRequest request) {
+
+        // Locked so two concurrent requests cannot both claim the same next position.
+        ProcessingBatch batch = processingBatchRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Processing batch not found: " + id
+                ));
+
+        ProcessingStep step = batch.recordStep(
+                request.stepType(),
+                request.startDate(),
+                request.endDate(),
+                request.weightKg(),
+                request.notes()
+        );
+
+        return ProcessingStepResponse.from(processingStepRepository.save(step));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProcessingStepResponse> findSteps(UUID id) {
+
+        if (!processingBatchRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Processing batch not found: " + id);
+        }
+
+        return processingStepRepository.findByProcessingBatchIdOrderBySequenceNo(id)
+                .stream()
+                .map(ProcessingStepResponse::from)
+                .toList();
     }
 }

@@ -46,6 +46,8 @@ Status CherryLot: `AVAILABLE` → `DEPLETED` otomatis saat sisa berat 0.
 
 Kategori: *classic* (natural, honey, washed) dan *experimental* (anaerobic, dan nanti bisa bertambah — desain harus extensible).
 
+Tahap sebelum jemur dicatat per batch (`POST /processing-batches/{id}/steps`): tanggal mulai, tanggal selesai (opsional), berat (opsional), catatan (opsional). Semua tahap metode wajib dan berurutan; jemur baru boleh dimulai setelah tahap terakhir. Tanggal tidak boleh mundur antar tahap. Berat tidak harus turun (rendam menambah berat). Detail: ADR-014.
+
 Aturan:
 - Tanggal penjemuran dicatat. Durasi dihitung dari tanggal nyata, **jangan diasumsikan 21 hari**.
 - Tanggal mulai jemur diisi operator (tanggal nyata, bukan tanggal input) dan tidak boleh sebelum tanggal mulai proses: jemur selalu setelah proses.

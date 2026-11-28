@@ -196,4 +196,20 @@ class ProcessingBatchRepositoryIntegrationTest {
         )
                 .isTrue();
     }
+
+    @Test
+    void shouldRejectTwoStepsInTheSamePosition() {
+
+        ProcessingBatch saved = processingBatchRepository.saveAndFlush(new ProcessingBatch(
+                cherryLot, "PB-2026-SEQ", ProcessingMethod.WASHED, new BigDecimal("20.000"), LocalDate.of(2026, 10, 1)));
+        String insert = "insert into processing_steps (processing_batch_id, step_type, sequence_no, start_date) "
+                + "values (:id, :type, 1, date '2026-10-01')";
+        entityManager.createNativeQuery(insert).setParameter("id", saved.getId()).setParameter("type", "DEPULPING").executeUpdate();
+
+        // Last line of defence if two requests race past the batch lock.
+        assertThatThrownBy(() -> entityManager.createNativeQuery(insert)
+                .setParameter("id", saved.getId()).setParameter("type", "SORTING").executeUpdate())
+                .isInstanceOf(PersistenceException.class)
+                .hasStackTraceContaining("uk_processing_steps_batch_sequence");
+    }
 }

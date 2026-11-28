@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.processing.model;
 
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
@@ -72,6 +73,8 @@ class ProcessingBatchTest {
         LocalDate dryingStartDate =
                 LocalDate.of(2026, 10, 5);
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(dryingStartDate);
 
         assertThat(batch.getStatus())
@@ -87,6 +90,8 @@ class ProcessingBatchTest {
         ProcessingBatch batch = createBatch();
 
         batch.startProcessing();
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(LocalDate.of(2026, 10, 1));
 
         assertThat(batch.getDryingStartDate())
@@ -100,6 +105,8 @@ class ProcessingBatchTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         assertThatThrownBy(() ->
                 batch.startDrying(LocalDate.of(2026, 9, 30))
         )
@@ -117,6 +124,8 @@ class ProcessingBatchTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         assertThatThrownBy(() -> batch.startDrying(null))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("Drying start date is required");
@@ -147,6 +156,8 @@ class ProcessingBatchTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(
                 LocalDate.of(2026, 10, 5)
         );
@@ -211,6 +222,8 @@ class ProcessingBatchTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(
                 LocalDate.of(2026, 10, 25)
         );
@@ -234,6 +247,8 @@ class ProcessingBatchTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(
                 LocalDate.of(2026, 10, 5)
         );
@@ -257,6 +272,8 @@ class ProcessingBatchTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(
                 LocalDate.of(2026, 10, 5)
         );

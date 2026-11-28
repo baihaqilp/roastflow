@@ -2,6 +2,9 @@ package com.flx.porto.roastflow.processing.controller;
 
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
+import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
@@ -494,6 +497,71 @@ class ProcessingBatchControllerTest {
                 )
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.startDate").value(nextWeek.toString()));
+    }
+
+    @Test
+    void shouldRecordProcessingStep() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(processingBatchService.recordStep(org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.any(RecordProcessingStepRequest.class)))
+                .thenReturn(new ProcessingStepResponse(UUID.randomUUID(), id, ProcessingStepType.SORTING, 1,
+                        LocalDate.of(2026, 10, 2), null, new BigDecimal("18.500"), "Floaters removed", OffsetDateTime.now()));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/steps", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        { "stepType": "SORTING", "startDate": "2026-10-02",
+                                          "weightKg": 18.500, "notes": "Floaters removed" }
+                                        """)
+                )
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stepType").value("SORTING"))
+                .andExpect(jsonPath("$.sequenceNo").value(1))
+                .andExpect(jsonPath("$.notes").value("Floaters removed"));
+    }
+
+    @Test
+    void shouldReturn400WhenStepTypeIsMissing() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/steps", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"startDate\": \"2026-10-02\" }")
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("stepType: Step type is required"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn400WhenStepNotesAreTooLong() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/steps", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"stepType\": \"SORTING\", \"startDate\": \"2026-10-02\", \"notes\": \"%s\" }"
+                                        .formatted("n".repeat(501)))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("notes: Notes must not exceed 500 characters"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn422WhenStepIsOutOfOrder() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(processingBatchService.recordStep(org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.any(RecordProcessingStepRequest.class)))
+                .thenThrow(new BusinessRuleViolationException("Next WASHED step must be DEPULPING, not SORTING"));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/steps", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"stepType\": \"SORTING\", \"startDate\": \"2026-10-02\" }")
+                )
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Next WASHED step must be DEPULPING, not SORTING"));
     }
 
     private String createBatchJson(String batchCode, String inputWeightKg) {

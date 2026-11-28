@@ -10,8 +10,12 @@ import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
+import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
+import com.flx.porto.roastflow.processing.repository.ProcessingStepRepository;
 import com.flx.porto.roastflow.processing.service.impl.ProcessingBatchServiceImpl;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
@@ -59,6 +63,9 @@ class ProcessingBatchServiceIntegrationTest {
     private ProcessingBatchRepository processingBatchRepository;
 
     @Autowired
+    private ProcessingStepRepository processingStepRepository;
+
+    @Autowired
     private CherryLotRepository cherryLotRepository;
 
     @Autowired
@@ -83,6 +90,7 @@ class ProcessingBatchServiceIntegrationTest {
     void cleanDatabase() {
         greenBeanLotRepository.deleteAll();
         inventoryTransactionRepository.deleteAll();
+        processingStepRepository.deleteAll();
         processingBatchRepository.deleteAll();
         cherryLotRepository.deleteAll();
         purchaseRepository.deleteAll();
@@ -260,6 +268,53 @@ class ProcessingBatchServiceIntegrationTest {
                 .isEqualByComparingTo("20.000");
         assertThat(processingBatchRepository.count()).isZero();
         assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(cherryLot.getId())).isEmpty();
+    }
+
+    @Test
+    void shouldRunWashedBatchThroughAllStepsToGreenBeanLot() {
+
+        CherryLot cherryLot = createCherryLot("CH-WASHED-001", new BigDecimal("40.000"));
+        LocalDate start = LocalDate.of(2026, 10, 5);
+        UUID batchId = processingBatchService.create(new CreateProcessingBatchRequest(
+                cherryLot.getId(), "PB-WASHED-001", ProcessingMethod.WASHED, new BigDecimal("40.000"), start)).id();
+        processingBatchService.startProcessing(batchId);
+
+        processingBatchService.recordStep(batchId, new RecordProcessingStepRequest(
+                ProcessingStepType.DEPULPING, start, null, new BigDecimal("24.000"), null));
+        processingBatchService.recordStep(batchId, new RecordProcessingStepRequest(
+                ProcessingStepType.SORTING, start, null, new BigDecimal("22.500"), "Floaters removed"));
+        processingBatchService.recordStep(batchId, new RecordProcessingStepRequest(
+                ProcessingStepType.WASHING, start.plusDays(1), null, null, null));
+        processingBatchService.recordStep(batchId, new RecordProcessingStepRequest(
+                ProcessingStepType.SOAKING, start.plusDays(1), start.plusDays(2), null, "24 h soak"));
+        processingBatchService.startDrying(batchId, start.plusDays(2));
+        processingBatchService.complete(batchId, new CompleteProcessingBatchRequest(
+                new BigDecimal("6.000"), start.plusDays(25), start.plusDays(27), "GB-WASHED-001"));
+
+        List<ProcessingStepResponse> steps = processingBatchService.findSteps(batchId);
+        assertThat(steps).extracting(ProcessingStepResponse::stepType).containsExactly(
+                ProcessingStepType.DEPULPING, ProcessingStepType.SORTING, ProcessingStepType.WASHING, ProcessingStepType.SOAKING);
+        assertThat(steps).extracting(ProcessingStepResponse::sequenceNo).containsExactly(1, 2, 3, 4);
+        assertThat(steps.get(1).weightKg()).isEqualByComparingTo("22.500");
+        assertThat(greenBeanLotRepository.findAll()).singleElement()
+                .satisfies(lot -> assertThat(lot.getProcessingMethod()).isEqualTo(ProcessingMethod.WASHED));
+    }
+
+    @Test
+    void shouldNotStartDryingBeforeRequiredStepsAreRecorded() {
+
+        CherryLot cherryLot = createCherryLot("CH-NOSTEP-001", new BigDecimal("20.000"));
+        UUID batchId = processingBatchService.create(new CreateProcessingBatchRequest(
+                cherryLot.getId(), "PB-NOSTEP-001", ProcessingMethod.HONEY, new BigDecimal("10.000"),
+                LocalDate.of(2026, 10, 5))).id();
+        processingBatchService.startProcessing(batchId);
+
+        assertThatThrownBy(() -> processingBatchService.startDrying(batchId, LocalDate.of(2026, 10, 6)))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("DEPULPING must be recorded before drying");
+
+        assertThat(processingBatchRepository.findById(batchId).orElseThrow().getStatus())
+                .isEqualTo(ProcessingStatus.PROCESSING);
     }
 
     @Test
@@ -448,6 +503,8 @@ class ProcessingBatchServiceIntegrationTest {
         ).id();
 
         processingBatchService.startProcessing(batchId);
+        processingBatchService.recordStep(batchId, new RecordProcessingStepRequest(
+                ProcessingStepType.SORTING, LocalDate.now().minusDays(20), null, null, null));
         processingBatchService.startDrying(batchId, LocalDate.now().minusDays(10));
 
         return batchId;
@@ -468,6 +525,8 @@ class ProcessingBatchServiceIntegrationTest {
         ).id();
 
         processingBatchService.startProcessing(batchId);
+        processingBatchService.recordStep(batchId, new RecordProcessingStepRequest(
+                ProcessingStepType.SORTING, LocalDate.now().minusDays(20), null, null, null));
         processingBatchService.startDrying(batchId, LocalDate.now().minusDays(10));
 
         return batchId;

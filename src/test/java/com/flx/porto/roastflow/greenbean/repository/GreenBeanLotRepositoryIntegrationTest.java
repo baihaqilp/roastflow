@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.greenbean.repository;
 
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
@@ -106,6 +107,8 @@ class GreenBeanLotRepositoryIntegrationTest {
         );
 
         batch.startProcessing();
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(LocalDate.of(2026, 8, 10));
         batch.complete(LocalDate.of(2026, 9, 1), new BigDecimal("4.000"));
 

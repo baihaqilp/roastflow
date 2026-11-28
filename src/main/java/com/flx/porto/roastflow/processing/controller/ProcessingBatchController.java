@@ -3,6 +3,8 @@ package com.flx.porto.roastflow.processing.controller;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
+import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 import com.flx.porto.roastflow.processing.model.dto.StartDryingRequest;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
 import jakarta.validation.Valid;
@@ -85,5 +87,22 @@ public class ProcessingBatchController {
         return ResponseEntity.ok(
                 processingBatchService.complete(id, request)
         );
+    }
+
+    @PostMapping("/{id}/steps")
+    public ResponseEntity<ProcessingStepResponse> recordStep(
+            @PathVariable UUID id,
+            @Valid @RequestBody RecordProcessingStepRequest request
+    ) {
+        ProcessingStepResponse response = processingBatchService.recordStep(id, request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/processing-batches/" + id + "/steps"))
+                .body(response);
+    }
+
+    @GetMapping("/{id}/steps")
+    public ResponseEntity<List<ProcessingStepResponse>> findSteps(@PathVariable UUID id) {
+        return ResponseEntity.ok(processingBatchService.findSteps(id));
     }
 }

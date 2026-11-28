@@ -4,12 +4,16 @@ import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -72,6 +76,10 @@ public class ProcessingBatch {
 
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
+
+    @OneToMany(mappedBy = "processingBatch")
+    @OrderBy("sequenceNo")
+    private List<ProcessingStep> steps = new ArrayList<>();
 
     protected ProcessingBatch() {
     }
@@ -162,6 +170,67 @@ public class ProcessingBatch {
         this.status = ProcessingStatus.PROCESSING;
     }
 
+    public List<ProcessingStep> getSteps() {
+        return Collections.unmodifiableList(steps);
+    }
+
+    // Steps follow the method's fixed order; dates may not go backwards between steps.
+    public ProcessingStep recordStep(
+            ProcessingStepType stepType,
+            LocalDate stepStartDate,
+            LocalDate stepEndDate,
+            BigDecimal weightKg,
+            String notes
+    ) {
+
+        if (status != ProcessingStatus.PROCESSING) {
+            throw new InvalidStateTransitionException(
+                    "Processing steps can only be recorded while the batch is PROCESSING"
+            );
+        }
+
+        List<ProcessingStepType> plan = processingMethod.stepsBeforeDrying();
+        if (steps.size() >= plan.size()) {
+            throw new BusinessRuleViolationException(
+                    "All " + processingMethod + " steps are already recorded; start drying next"
+            );
+        }
+
+        ProcessingStepType expected = plan.get(steps.size());
+        if (stepType != expected) {
+            throw new BusinessRuleViolationException(
+                    "Next " + processingMethod + " step must be " + expected + ", not " + stepType
+            );
+        }
+
+        if (stepStartDate.isBefore(lastKnownDate())) {
+            throw new BusinessRuleViolationException(
+                    "Step start date cannot be before " + lastKnownDate()
+            );
+        }
+
+        if (stepEndDate != null && stepEndDate.isBefore(stepStartDate)) {
+            throw new BusinessRuleViolationException(
+                    "Step end date cannot be before step start date"
+            );
+        }
+
+        if (weightKg != null && weightKg.signum() <= 0) {
+            throw new BusinessRuleViolationException(
+                    "Step weight must be greater than zero"
+            );
+        }
+
+        ProcessingStep step = new ProcessingStep(
+                this, stepType, steps.size() + 1, stepStartDate, stepEndDate, weightKg, notes);
+        steps.add(step);
+        return step;
+    }
+
+    private LocalDate lastKnownDate() {
+        return steps.isEmpty() ? startDate : steps.getLast().lastKnownDate();
+    }
+
     public void startDrying(LocalDate dryingStartDate) {
 
         if (status != ProcessingStatus.PROCESSING) {
@@ -179,6 +248,19 @@ public class ProcessingBatch {
         if (dryingStartDate.isBefore(startDate)) {
             throw new BusinessRuleViolationException(
                     "Drying start date cannot be before processing start date"
+            );
+        }
+
+        List<ProcessingStepType> plan = processingMethod.stepsBeforeDrying();
+        if (steps.size() < plan.size()) {
+            throw new BusinessRuleViolationException(
+                    plan.get(steps.size()) + " must be recorded before drying"
+            );
+        }
+
+        if (dryingStartDate.isBefore(lastKnownDate())) {
+            throw new BusinessRuleViolationException(
+                    "Drying start date cannot be before the last processing step (" + lastKnownDate() + ")"
             );
         }
 

@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.processing.service;
 
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -352,8 +353,10 @@ class ProcessingBatchServiceTest {
                 );
 
         batch.startProcessing();
+        batch.recordStep(ProcessingStepType.DEPULPING, LocalDate.of(2026, 10, 1), null, null, null);
+        batch.recordStep(ProcessingStepType.SORTING, LocalDate.of(2026, 10, 2), null, null, null);
 
-        when(processingBatchRepository.findById(batchId))
+        when(processingBatchRepository.findByIdForUpdate(batchId))
                 .thenReturn(Optional.of(batch));
 
         when(processingBatchRepository.save(batch))
@@ -374,7 +377,7 @@ class ProcessingBatchServiceTest {
                 .isEqualTo(LocalDate.of(2026, 10, 4));
 
         verify(processingBatchRepository)
-                .findById(batchId);
+                .findByIdForUpdate(batchId);
 
         verify(processingBatchRepository)
                 .save(batch);
@@ -400,6 +403,8 @@ class ProcessingBatchServiceTest {
 
         batch.startProcessing();
 
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(
                 LocalDate.of(2026, 10, 5)
         );
@@ -470,6 +475,8 @@ class ProcessingBatchServiceTest {
                 );
 
         batch.startProcessing();
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(LocalDate.of(2026, 10, 5));
 
         when(processingBatchRepository.findByIdForUpdate(batchId))

@@ -3,6 +3,8 @@ package com.flx.porto.roastflow.processing.service;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
+import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -24,4 +26,8 @@ public interface ProcessingBatchService {
             UUID id,
             CompleteProcessingBatchRequest request
     );
+
+    ProcessingStepResponse recordStep(UUID id, RecordProcessingStepRequest request);
+
+    List<ProcessingStepResponse> findSteps(UUID id);
 }

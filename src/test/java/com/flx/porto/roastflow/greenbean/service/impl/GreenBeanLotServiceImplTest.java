@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
+import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
@@ -74,6 +75,8 @@ class GreenBeanLotServiceImplTest {
                 LocalDate.of(2026, 8, 1)
         );
         batch.startProcessing();
+        batch.getProcessingMethod().stepsBeforeDrying()
+                .forEach(step -> batch.recordStep(step, batch.getStartDate(), null, null, null));
         batch.startDrying(LocalDate.of(2026, 8, 10));
         batch.complete(LocalDate.of(2026, 9, 1), new BigDecimal("4.000"));
 
