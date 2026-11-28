@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.model.dto;
 
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 
 import java.math.BigDecimal;
@@ -12,7 +13,7 @@ public record CherryLotResponse(
         String lotCode,
         BigDecimal initialWeightKg,
         BigDecimal remainingWeightKg,
-        String status,
+        CherryLotStatus status,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {

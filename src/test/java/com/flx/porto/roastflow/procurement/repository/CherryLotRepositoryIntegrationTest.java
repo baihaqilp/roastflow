@@ -1,11 +1,13 @@
 package com.flx.porto.roastflow.procurement.repository;
 
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
 import com.flx.porto.roastflow.procurement.model.Farm;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.Supplier;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -19,6 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class CherryLotRepositoryIntegrationTest {
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private CherryLotRepository cherryLotRepository;
@@ -93,10 +98,38 @@ class CherryLotRepositoryIntegrationTest {
                 .isEqualByComparingTo("20.000");
 
         assertThat(saved.getStatus())
-                .isEqualTo("AVAILABLE");
+                .isEqualTo(CherryLotStatus.AVAILABLE);
 
         assertThat(saved.getPurchase().getId())
                 .isEqualTo(purchase.getId());
+    }
+
+    @Test
+    void shouldPersistDepletedStatusAsEnumName() {
+
+        Purchase purchase = purchaseRepository.save(new Purchase(
+                supplierRepository.save(new Supplier("Pak Budi", "081234567890", "Banjarnegara")),
+                farmRepository.save(new Farm("Kebun Budi", "Banjarnegara")),
+                coffeeVarietyRepository.save(new CoffeeVariety("Arabica")),
+                LocalDate.of(2026, 10, 1),
+                new BigDecimal("35000"),
+                new BigDecimal("20.000")
+        ));
+        CherryLot lot = cherryLotRepository.save(new CherryLot(purchase, "CH-2026-DEP", new BigDecimal("20.000")));
+
+        lot.decreaseRemainingWeight(new BigDecimal("20.000"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // Stored as VARCHAR(20); renaming a constant would orphan existing rows.
+        Object storedStatus = entityManager
+                .createNativeQuery("select status from cherry_lots where id = :id")
+                .setParameter("id", lot.getId())
+                .getSingleResult();
+
+        assertThat(storedStatus).isEqualTo("DEPLETED");
+        assertThat(cherryLotRepository.findById(lot.getId()).orElseThrow().getStatus())
+                .isEqualTo(CherryLotStatus.DEPLETED);
     }
 
     @Test

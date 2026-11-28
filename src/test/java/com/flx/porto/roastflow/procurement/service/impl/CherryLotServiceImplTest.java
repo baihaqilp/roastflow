@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -111,7 +112,7 @@ class CherryLotServiceImplTest {
                 .isEqualByComparingTo("20.000");
 
         assertThat(response.status())
-                .isEqualTo("AVAILABLE");
+                .isEqualTo(CherryLotStatus.AVAILABLE);
 
         verify(cherryLotRepository).save(any(CherryLot.class));
         verify(purchaseRepository, never()).findById(any());

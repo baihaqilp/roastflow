@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.model;
 
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -27,6 +28,19 @@ class CherryLotTest {
 
         assertThat(cherryLot.getRemainingWeightKg())
                 .isEqualByComparingTo("30.000");
+        assertThat(cherryLot.getStatus()).isEqualTo(CherryLotStatus.AVAILABLE);
+    }
+
+    @Test
+    void shouldBecomeDepletedWhenRemainingWeightReachesZero() {
+
+        CherryLot cherryLot = new CherryLot(mock(Purchase.class), "CL-2026-013", new BigDecimal("50.000"));
+
+        cherryLot.decreaseRemainingWeight(new BigDecimal("30.000"));
+        cherryLot.decreaseRemainingWeight(new BigDecimal("20.000"));
+
+        assertThat(cherryLot.getRemainingWeightKg()).isEqualByComparingTo("0");
+        assertThat(cherryLot.getStatus()).isEqualTo(CherryLotStatus.DEPLETED);
     }
 
     @Test

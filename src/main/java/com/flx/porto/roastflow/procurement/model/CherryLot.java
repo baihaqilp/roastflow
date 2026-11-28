@@ -1,6 +1,7 @@
 package com.flx.porto.roastflow.procurement.model;
 
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -43,8 +44,9 @@ public class CherryLot {
     )
     private BigDecimal remainingWeightKg;
 
-    @Column(nullable = false, length = 30)
-    private String status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CherryLotStatus status;
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -64,7 +66,7 @@ public class CherryLot {
         this.lotCode = lotCode;
         this.initialWeightKg = initialWeightKg;
         this.remainingWeightKg = initialWeightKg;
-        this.status = "AVAILABLE";
+        this.status = CherryLotStatus.AVAILABLE;
     }
 
     @PrePersist
@@ -99,7 +101,7 @@ public class CherryLot {
         return remainingWeightKg;
     }
 
-    public String getStatus() {
+    public CherryLotStatus getStatus() {
         return status;
     }
 
@@ -125,5 +127,9 @@ public class CherryLot {
 
         this.remainingWeightKg =
                 this.remainingWeightKg.subtract(quantity);
+
+        if (this.remainingWeightKg.compareTo(BigDecimal.ZERO) == 0) {
+            this.status = CherryLotStatus.DEPLETED;
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -62,7 +63,7 @@ class CherryLotControllerTest {
                         "CH-2026-001",
                         new BigDecimal("20.000"),
                         new BigDecimal("20.000"),
-                        "AVAILABLE",
+                        CherryLotStatus.AVAILABLE,
                         OffsetDateTime.now(),
                         OffsetDateTime.now()
                 );
@@ -201,7 +202,7 @@ class CherryLotControllerTest {
                         "CH-2026-001",
                         new BigDecimal("20.000"),
                         new BigDecimal("20.000"),
-                        "AVAILABLE",
+                        CherryLotStatus.AVAILABLE,
                         OffsetDateTime.now(),
                         OffsetDateTime.now()
                 );
@@ -246,7 +247,7 @@ class CherryLotControllerTest {
                         "CH-2026-001",
                         new BigDecimal("20.000"),
                         new BigDecimal("20.000"),
-                        "AVAILABLE",
+                        CherryLotStatus.AVAILABLE,
                         OffsetDateTime.now(),
                         OffsetDateTime.now()
                 );
@@ -303,7 +304,7 @@ class CherryLotControllerTest {
                         lotCode,
                         new BigDecimal("999999999999.999"),
                         new BigDecimal("999999999999.999"),
-                        "AVAILABLE",
+                        CherryLotStatus.AVAILABLE,
                         OffsetDateTime.now(),
                         OffsetDateTime.now()
                 ));
