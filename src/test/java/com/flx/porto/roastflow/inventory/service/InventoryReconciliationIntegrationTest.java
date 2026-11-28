@@ -27,6 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -99,6 +101,26 @@ class InventoryReconciliationIntegrationTest {
         // Ledger says 7 kg left but the lot was never decreased: exactly the drift reconciliation must surface.
         assertThat(mismatch.ledgerBalanceKg()).isEqualByComparingTo("7.000");
         assertThat(mismatch.stockRemainingKg()).isEqualByComparingTo("12.000");
+    }
+
+    @Test
+    void shouldGiveEveryTransactionTypeTheDirectionItsEnumDeclares() {
+
+        Map<InventoryTransactionType, UUID> lotByType = new EnumMap<>(InventoryTransactionType.class);
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            for (InventoryTransactionType type : InventoryTransactionType.values()) {
+                UUID lotId = UUID.randomUUID();
+                lotByType.put(type, lotId);
+                inventoryService.record(lotId, InventoryLotType.GREEN_BEAN, type, new BigDecimal("1.000"), "TEST", UUID.randomUUID());
+            }
+        });
+
+        ReconciliationResponse response = reconciliationService.reconcile();
+
+        // Each lot has a single entry and no owner, so its balance is +1 for inbound types and -1 otherwise.
+        lotByType.forEach((type, lotId) -> assertThat(mismatchFor(response, lotId).orElseThrow().ledgerBalanceKg())
+                .as(type.name())
+                .isEqualByComparingTo(type.isInbound() ? "1.000" : "-1.000"));
     }
 
     private static Optional<LotMismatch> mismatchFor(ReconciliationResponse response, UUID lotId) {

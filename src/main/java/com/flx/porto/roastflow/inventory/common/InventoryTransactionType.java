@@ -1,11 +1,22 @@
 package com.flx.porto.roastflow.inventory.common;
 
+// Names are stored in inventory_transactions: add new ones, never rename. Quantities are always positive; the type gives the direction.
 public enum InventoryTransactionType {
-    IN,
-    OUT_PROCESSING,
-    OUT_ROASTING,
-    ADJUSTMENT,
-    // Append only: names are stored in inventory_transactions.
-    OUT_SORTING,
-    OUT_DISPOSAL
+    IN(true),
+    OUT_PROCESSING(false),
+    OUT_ROASTING(false),
+    OUT_SORTING(false),
+    OUT_DISPOSAL(false),
+    ADJUSTMENT_IN(true),
+    ADJUSTMENT_OUT(false);
+
+    private final boolean inbound;
+
+    InventoryTransactionType(boolean inbound) {
+        this.inbound = inbound;
+    }
+
+    public boolean isInbound() {
+        return inbound;
+    }
 }

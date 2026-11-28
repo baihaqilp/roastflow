@@ -14,10 +14,12 @@ public interface InventoryTransactionRepository
 
     List<InventoryTransaction> findByReferenceId(UUID referenceId);
 
-    // Every type except IN moves stock out; ADJUSTMENT has no direction yet and is not written by any workflow.
+    // The inbound list must match InventoryTransactionType.isInbound(); a test checks every type against it.
     @Query("""
             select t.lotId as lotId, t.lotType as lotType,
-                   sum(case when t.transactionType = com.flx.porto.roastflow.inventory.common.InventoryTransactionType.IN
+                   sum(case when t.transactionType in (
+                                com.flx.porto.roastflow.inventory.common.InventoryTransactionType.IN,
+                                com.flx.porto.roastflow.inventory.common.InventoryTransactionType.ADJUSTMENT_IN)
                             then t.quantityKg else -t.quantityKg end) as balanceKg
             from InventoryTransaction t
             group by t.lotId, t.lotType

@@ -5,7 +5,6 @@ import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
-import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
 import com.flx.porto.roastflow.inventory.repository.InventoryTransactionRepository;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
@@ -114,7 +113,7 @@ class EndToEndWorkflowIntegrationTest {
 
     private void assertLedgerMatches(UUID lotId, BigDecimal remainingWeightKg, String expectedKg) {
         BigDecimal ledgerBalance = inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(lotId).stream()
-                .map(entry -> entry.getTransactionType() == InventoryTransactionType.IN
+                .map(entry -> entry.getTransactionType().isInbound()
                         ? entry.getQuantityKg() : entry.getQuantityKg().negate())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

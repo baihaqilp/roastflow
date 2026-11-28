@@ -12,7 +12,8 @@ class InventoryEnumPersistenceTest {
     @Test
     void shouldKeepPersistedTransactionTypeNames() {
         assertThat(Arrays.stream(InventoryTransactionType.values()).map(Enum::name))
-                .containsExactly("IN", "OUT_PROCESSING", "OUT_ROASTING", "ADJUSTMENT", "OUT_SORTING", "OUT_DISPOSAL");
+                .containsExactlyInAnyOrder("IN", "OUT_PROCESSING", "OUT_ROASTING", "OUT_SORTING", "OUT_DISPOSAL",
+                        "ADJUSTMENT_IN", "ADJUSTMENT_OUT");
     }
 
     @Test
