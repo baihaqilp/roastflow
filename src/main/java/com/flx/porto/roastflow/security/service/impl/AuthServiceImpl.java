@@ -10,6 +10,7 @@ import com.flx.porto.roastflow.security.model.dto.TokenResponse;
 import com.flx.porto.roastflow.security.repository.RefreshTokenRepository;
 import com.flx.porto.roastflow.security.repository.UserAccountRepository;
 import com.flx.porto.roastflow.security.service.AuthService;
+import com.flx.porto.roastflow.security.service.LoginAttemptLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,6 +47,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtEncoder jwtEncoder;
     private final SecurityProperties properties;
     private final Clock clock;
+    private final LoginAttemptLimiter loginAttemptLimiter;
     private final SecureRandom secureRandom = new SecureRandom();
     // Compared against when the username is unknown, so a miss costs as much time as a wrong password.
     private final String timingDummyHash;
@@ -56,8 +58,10 @@ public class AuthServiceImpl implements AuthService {
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
             SecurityProperties properties,
-            Clock clock
+            Clock clock,
+            LoginAttemptLimiter loginAttemptLimiter
     ) {
+        this.loginAttemptLimiter = loginAttemptLimiter;
         this.userAccountRepository = userAccountRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -68,16 +72,20 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public TokenResponse login(LoginRequest request) {
+    public TokenResponse login(LoginRequest request, String clientAddress) {
+
+        loginAttemptLimiter.checkAllowed(request.username(), clientAddress);
 
         Optional<UserAccount> found = userAccountRepository.findByUsernameIgnoreCase(request.username());
         String hash = found.map(UserAccount::getPasswordHash).orElse(timingDummyHash);
         boolean passwordMatches = passwordEncoder.matches(request.password(), hash);
 
         if (found.isEmpty() || !passwordMatches || !found.get().isEnabled()) {
+            loginAttemptLimiter.recordFailure(request.username(), clientAddress);
             throw new AuthenticationFailedException(INVALID_LOGIN);
         }
 
+        loginAttemptLimiter.recordSuccess(request.username(), clientAddress);
         return issueTokens(found.get());
     }
 

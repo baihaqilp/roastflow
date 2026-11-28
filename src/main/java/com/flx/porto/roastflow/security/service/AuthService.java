@@ -6,7 +6,7 @@ import com.flx.porto.roastflow.security.model.dto.TokenResponse;
 
 public interface AuthService {
 
-    TokenResponse login(LoginRequest request);
+    TokenResponse login(LoginRequest request, String clientAddress);
 
     TokenResponse refresh(RefreshTokenRequest request);
 

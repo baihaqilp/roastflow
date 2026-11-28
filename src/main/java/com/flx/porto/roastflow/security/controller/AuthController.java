@@ -4,6 +4,7 @@ import com.flx.porto.roastflow.security.model.dto.LoginRequest;
 import com.flx.porto.roastflow.security.model.dto.RefreshTokenRequest;
 import com.flx.porto.roastflow.security.model.dto.TokenResponse;
 import com.flx.porto.roastflow.security.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,8 +23,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    // Behind a reverse proxy the real client address needs server.forward-headers-strategy (Phase 6 deployment).
+    public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        return authService.login(request, httpRequest.getRemoteAddr());
     }
 
     @PostMapping("/refresh")

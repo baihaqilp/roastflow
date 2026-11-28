@@ -41,6 +41,10 @@ roastflow:
       issuer: roastflow
       access-token-ttl: 15m
       refresh-token-ttl: 14d
+    login-throttle:
+      max-failures-per-account: 5
+      max-failures-per-address: 20
+      window: 15m
     bootstrap-owner:
       username: ${ROASTFLOW_OWNER_USERNAME:}
       password: ${ROASTFLOW_OWNER_PASSWORD:}

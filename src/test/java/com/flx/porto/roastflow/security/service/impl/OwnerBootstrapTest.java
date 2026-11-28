@@ -32,7 +32,8 @@ class OwnerBootstrapTest {
     private OwnerBootstrap bootstrap(String username, String password) {
         SecurityProperties properties = new SecurityProperties(
                 new SecurityProperties.Jwt("unused", "roastflow", Duration.ofMinutes(15), Duration.ofDays(14)),
-                new SecurityProperties.BootstrapOwner(username, password));
+                new SecurityProperties.BootstrapOwner(username, password),
+                new SecurityProperties.LoginThrottle(5, 20, Duration.ofMinutes(15)));
         return new OwnerBootstrap(userAccountRepository, passwordEncoder, properties);
     }
 

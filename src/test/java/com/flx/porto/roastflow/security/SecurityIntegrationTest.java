@@ -168,6 +168,31 @@ class SecurityIntegrationTest {
         refresh(tokens.get("refreshToken").asString(), 401);
     }
 
+    @Test
+    void shouldThrottleRepeatedFailuresEvenWhenThePasswordIsFinallyRight() throws Exception {
+        String username = createUser(Role.OWNER);
+        String attacker = "203.0.113.50";
+
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(from(attacker, loginRequest(username, "guess-" + i))).andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(from(attacker, loginRequest(username, PASSWORD)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.message").value("Too many failed login attempts; try again later"));
+        // The real owner on another machine is not locked out by the attacker.
+        mockMvc.perform(from("198.51.100.7", loginRequest(username, PASSWORD))).andExpect(status().isOk());
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder from(
+            String address, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request) {
+        return request.with(r -> {
+            r.setRemoteAddr(address);
+            return r;
+        });
+    }
+
     private String sign(JwtEncoder encoder, Instant expiresAt) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("roastflow")
@@ -206,7 +231,7 @@ class SecurityIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsString());
     }
 
-    private org.springframework.test.web.servlet.RequestBuilder loginRequest(String username, String password) {
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder loginRequest(String username, String password) {
         return post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}");
     }
