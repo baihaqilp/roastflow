@@ -1,0 +1,126 @@
+# RoastFlow
+
+[![CI](https://github.com/baihaqilp/roastflow/actions/workflows/ci.yml/badge.svg)](https://github.com/baihaqilp/roastflow/actions/workflows/ci.yml)
+
+A backend for a real coffee processing and roasting business: buying cherry or green bean, processing it, resting and sorting the green bean, and roasting it. It is used for the business's own records and is written as a production-style Java portfolio project.
+
+The priority is **correct stock and traceability**, not endpoint count: every stock movement is a ledger entry written in the same transaction, aggregate limits hold under concurrency, and every rule has a test that fails without it.
+
+## Business flow
+
+```mermaid
+flowchart LR
+    P[Purchase<br/>cherry or green bean] --> CL[Cherry lot]
+    CL --> PB[Processing batch<br/>natural · honey · washed · anaerobic]
+    PB -->|steps per method,<br/>drying, hulling| GB[Green bean lot]
+    P -->|direct purchase| GB
+    GB -->|rest ≥ 14 days| S[Sorting]
+    S --> G[GOOD lot]
+    S --> D[DEFECT lot<br/>given away / sold]
+    G --> RB[Roasting batch] --> RC[Roasted coffee lot]
+```
+
+Each arrow that moves weight writes an `IN` or `OUT_*` row to the inventory ledger. Lots can be traced back from a roast to its farm and supplier.
+
+## Highlights
+
+| Concern | How it is handled |
+| --- | --- |
+| Stock integrity | Ledger entry for every movement in the caller's transaction (`Propagation.MANDATORY`); history is never edited, corrections are `ADJUSTMENT_IN/OUT` with a reason ([ADR-004](docs/DECISIONS.md), [ADR-020](docs/DECISIONS.md)) |
+| Concurrency | Pessimistic row locks with a 3 s timeout on the parent of each aggregate limit (purchase allocation, lot consumption); proven by two-thread tests that fail without the lock ([ADR-007](docs/DECISIONS.md)) |
+| Domain rules | Rich entities: processing steps per method in a fixed order, resting before sorting, roasting only from sorted GOOD lots, measured weights only (no assumed yields) |
+| Money and weights | `BigDecimal` everywhere; `NUMERIC(15,3)` kg, `HALF_UP` to 2 decimals for amounts, request precision matched to columns ([ADR-013](docs/DECISIONS.md)) |
+| Reconciliation | `GET /api/v1/inventory/reconciliation` compares ledger balance with lot stock per lot ([ADR-018](docs/DECISIONS.md)) |
+| Traceability | Backward trace from a roasting batch or green bean lot to its batch, steps, cherry lot and purchase ([ADR-019](docs/DECISIONS.md)) |
+| Security | JWT access tokens (15 min) + single-use refresh tokens stored as hashes with replay detection, BCrypt, deny-by-default roles, login throttling keyed by user + address ([ADR-021](docs/DECISIONS.md)) |
+| Audit | `created_by` on every business row and ledger entry via JPA auditing, plus the actor of each batch transition ([ADR-022](docs/DECISIONS.md)) |
+| Operations | Tested backup/verify/restore scripts, Docker Compose behind Caddy HTTPS ([docs/OPERATIONS.md](docs/OPERATIONS.md)) |
+
+## Architecture
+
+A modular monolith. Modules talk through service contracts, never through each other's repositories ([ADR-012](docs/DECISIONS.md)).
+
+```mermaid
+flowchart TB
+    subgraph app[Spring Boot application]
+        procurement --> inventory
+        processing --> procurement
+        processing --> greenbean
+        processing --> inventory
+        greenbean --> procurement
+        greenbean --> processing
+        greenbean --> inventory
+        roasting --> greenbean
+        roasting --> inventory
+        security
+    end
+    app --> db[(PostgreSQL 18<br/>Flyway V1–V18)]
+```
+
+All modules also use `common` (error handling). `processing` and `greenbean` reference each other on purpose: completing a batch creates its green bean lot through `GreenBeanLotService`, and the lot keeps a JPA reference back to its batch for traceability; replacing that reference with a plain id is deferred until it is needed (ADR-012).
+
+Each module is `controller → service interface → service impl → repository`, with entities in `model/`, DTOs as records in `model/dto/`, and enums in `common/`.
+
+## Tech stack
+
+Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) · PostgreSQL 18 · Flyway · Maven · JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers · Docker Compose, Caddy · GitHub Actions
+
+## Testing
+
+369 tests run on every push ([CI](.github/workflows/ci.yml)):
+
+- **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
+- **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
+- **Integration** tests on PostgreSQL 18 via Testcontainers: constraints, rollbacks, concurrency, lock timeouts, security with real tokens, an end-to-end purchase-to-roast flow that checks the ledger against stock, and a backup round-trip through the real verify script.
+- Tests can never reach a developer database: the test configuration blanks the datasource, so a test without the Testcontainers import fails instead.
+- New rules are **mutation-checked** — the rule is removed, the test must fail, then the rule is restored. Results are logged in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+```bash
+./mvnw verify   # needs Docker
+```
+
+## Running locally
+
+```bash
+export ROASTFLOW_JWT_SECRET="$(openssl rand -base64 48)"
+export ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_PASSWORD='choose-12+-chars'
+export DB_PASSWORD=postgres   # PostgreSQL 18 on localhost:5432, database "roastflow"
+./mvnw spring-boot:run
+```
+
+Or the full HTTPS stack:
+
+```bash
+cp .env.example .env   # fill in the secrets
+docker compose up -d --build   # https://localhost:8443
+```
+
+Then log in and call the API with the token:
+
+```bash
+curl -sk https://localhost:8443/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"owner","password":"..."}'
+curl -sk https://localhost:8443/api/v1/purchases -H "Authorization: Bearer <accessToken>"
+```
+
+## API overview
+
+| Area | Endpoints (`/api/v1`) |
+| --- | --- |
+| Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password` |
+| Users (owner) | `POST/GET /users`, `POST /users/{id}/disable · enable · reset-password` |
+| Procurement | `/suppliers`, `/farms`, `/coffee-varieties`, `/purchases`, `/cherry-lots` |
+| Processing | `/processing-batches`, `/{id}/start · steps · start-drying · complete · cancel` |
+| Green bean | `/green-bean-lots`, `/{id}/sortings · dispositions · weighings · traceability` |
+| Roasting | `/roasting-batches`, `/{id}/traceability`, `/roasted-coffee-lots/{id}/weighings` |
+| Inventory | `GET /inventory/reconciliation` |
+
+Errors share one JSON shape (`timestamp, status, error, message, path`): 400 validation, 401/403 security, 404, 409 conflicts and lock timeouts, 422 business rules, 429 login throttling.
+
+## Documentation
+
+- [docs/DOMAIN.md](docs/DOMAIN.md) — business rules and vocabulary (in Indonesian, the owner's language)
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 24 architecture decision records
+- [docs/DATABASE.md](docs/DATABASE.md) — migration history and schema
+- [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, backup, restore, HTTPS
+- [docs/PROGRESS.md](docs/PROGRESS.md) — roadmap and verified test results per task
