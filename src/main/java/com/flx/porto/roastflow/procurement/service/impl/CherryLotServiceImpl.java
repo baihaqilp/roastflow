@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -105,7 +106,7 @@ public class CherryLotServiceImpl implements CherryLotService {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public CherryLot consumeForProcessing(UUID cherryLotId, BigDecimal quantityKg) {
+    public CherryLot consumeForProcessing(UUID cherryLotId, BigDecimal quantityKg, LocalDate processingStartDate) {
 
         CherryLot cherryLot = cherryLotRepository.findByIdForUpdate(cherryLotId)
                 .orElseThrow(() ->
@@ -113,6 +114,8 @@ public class CherryLotServiceImpl implements CherryLotService {
                                 "Cherry lot not found: " + cherryLotId
                         )
                 );
+
+        cherryLot.ensureProcessableOn(processingStartDate);
 
         if (quantityKg.compareTo(cherryLot.getRemainingWeightKg()) > 0) {
             throw new BusinessRuleViolationException(

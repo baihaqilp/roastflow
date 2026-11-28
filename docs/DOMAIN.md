@@ -49,6 +49,7 @@ Kategori: *classic* (natural, honey, washed) dan *experimental* (anaerobic, dan 
 Aturan:
 - Tanggal penjemuran dicatat. Durasi dihitung dari tanggal nyata, **jangan diasumsikan 21 hari**.
 - Tanggal mulai jemur diisi operator (tanggal nyata, bukan tanggal input) dan tidak boleh sebelum tanggal mulai proses: jemur selalu setelah proses.
+- Tanggal mulai proses tidak boleh sebelum tanggal beli cherry. Tanggal mulai proses **boleh** di masa depan (batch `PLANNED`); tanggal beli, mulai jemur, selesai jemur, dan hulling **tidak boleh** di masa depan.
 - Berat **tidak wajib dicatat di setiap tahap**. Yang dicatat: berat input cherry dan **berat green bean setelah jadi**.
 - **Lot splitting didukung**: satu CherryLot boleh dipakai beberapa ProcessingBatch (walau saat ini biasanya 1 kedatangan = 1 batch).
 - Cherry hasil rimbang (reject) tetap dijemur → menjadi **green bean grade rendah** (biasanya dibagikan ke tetangga). Ini berbeda asal-usulnya dengan defect hasil sorting green bean — jangan digabung jadi satu konsep.

@@ -394,6 +394,21 @@ class PurchaseControllerTest {
         verifyNoInteractions(purchaseService);
     }
 
+    @Test
+    void shouldReturnBadRequestWhenPurchaseDateIsInTheFuture() throws Exception {
+
+        String request = purchaseJson("35000", "10.500")
+                .replace("2026-09-30", LocalDate.now().plusDays(1).toString());
+
+        mockMvc.perform(post("/api/v1/purchases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("purchaseDate: Purchase date cannot be in the future"));
+
+        verifyNoInteractions(purchaseService);
+    }
+
     private String purchaseJson(String pricePerKg, String totalWeightKg) {
         return """
                 {

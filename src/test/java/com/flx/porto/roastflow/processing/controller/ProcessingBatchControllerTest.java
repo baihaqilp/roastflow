@@ -425,6 +425,77 @@ class ProcessingBatchControllerTest {
         verifyNoInteractions(processingBatchService);
     }
 
+    @Test
+    void shouldReturn400WhenDryingStartDateIsInTheFuture() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/start-drying", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"dryingStartDate\": \"%s\" }".formatted(LocalDate.now().plusDays(1)))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("dryingStartDate: Drying start date cannot be in the future"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn400WhenDryingEndDateIsInTheFuture() throws Exception {
+        String tomorrow = LocalDate.now().plusDays(1).toString();
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(completeBatchJson("4.000", "GB-2026-0001").replace("2026-10-25", tomorrow))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("dryingEndDate: Drying end date cannot be in the future"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn400WhenHullingDateIsInTheFuture() throws Exception {
+        String tomorrow = LocalDate.now().plusDays(1).toString();
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(completeBatchJson("4.000", "GB-2026-0001").replace("2026-10-27", tomorrow))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("hullingDate: Hulling date cannot be in the future"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldAcceptPlannedBatchWithFutureStartDate() throws Exception {
+        LocalDate nextWeek = LocalDate.now().plusDays(7);
+        when(processingBatchService.create(org.mockito.ArgumentMatchers.any(CreateProcessingBatchRequest.class)))
+                .thenReturn(new ProcessingBatchResponse(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        "PB-2026-PLAN",
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("20.000"),
+                        nextWeek,
+                        null,
+                        null,
+                        null,
+                        ProcessingStatus.PLANNED,
+                        OffsetDateTime.now(),
+                        OffsetDateTime.now()
+                ));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(createBatchJson("PB-2026-PLAN", "20.000").replace("2026-10-01", nextWeek.toString()))
+                )
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startDate").value(nextWeek.toString()));
+    }
+
     private String createBatchJson(String batchCode, String inputWeightKg) {
         return """
                 {

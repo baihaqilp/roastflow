@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,5 +18,5 @@ public interface CherryLotService {
     CherryLotResponse findById(UUID id);
 
     // Locks the lot and decreases its stock; the caller records the inventory ledger entry.
-    CherryLot consumeForProcessing(UUID cherryLotId, BigDecimal quantityKg);
+    CherryLot consumeForProcessing(UUID cherryLotId, BigDecimal quantityKg, LocalDate processingStartDate);
 }

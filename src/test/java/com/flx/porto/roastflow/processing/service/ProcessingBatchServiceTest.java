@@ -88,7 +88,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(false);
 
         when(cherryLotService.consumeForProcessing(
-                eq(cherryLotId), any(BigDecimal.class)))
+                eq(cherryLotId), any(BigDecimal.class), eq(LocalDate.of(2026, 10, 1))))
                 .thenReturn(cherryLot);
 
         ProcessingBatch savedBatch =
@@ -120,7 +120,7 @@ class ProcessingBatchServiceTest {
                 .existsByBatchCodeIgnoreCase("PB-2026-001");
 
         verify(cherryLotService)
-                .consumeForProcessing(cherryLotId, new BigDecimal("20.000"));
+                .consumeForProcessing(cherryLotId, new BigDecimal("20.000"), LocalDate.of(2026, 10, 1));
 
         verify(processingBatchRepository)
                 .save(any(ProcessingBatch.class));
@@ -184,7 +184,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(false);
 
         when(cherryLotService.consumeForProcessing(
-                cherryLotId, new BigDecimal("20.000")))
+                cherryLotId, new BigDecimal("20.000"), LocalDate.of(2026, 10, 1)))
                 .thenThrow(new ResourceNotFoundException(
                         "Cherry lot not found: " + cherryLotId));
 
@@ -219,7 +219,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(false);
 
         when(cherryLotService.consumeForProcessing(
-                cherryLotId, new BigDecimal("60.000")))
+                cherryLotId, new BigDecimal("60.000"), LocalDate.of(2026, 10, 1)))
                 .thenThrow(new BusinessRuleViolationException(
                         "Input weight exceeds remaining cherry lot weight"));
 
@@ -534,7 +534,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(false);
 
         when(cherryLotService.consumeForProcessing(
-                eq(cherryLotId), any(BigDecimal.class)))
+                eq(cherryLotId), any(BigDecimal.class), eq(LocalDate.of(2026, 10, 4))))
                 .thenReturn(cherryLot);
 
         ProcessingBatch savedBatch =
@@ -564,7 +564,7 @@ class ProcessingBatchServiceTest {
         assertThat(response).isNotNull();
 
         verify(cherryLotService)
-                .consumeForProcessing(cherryLotId, new BigDecimal("20.000"));
+                .consumeForProcessing(cherryLotId, new BigDecimal("20.000"), LocalDate.of(2026, 10, 4));
 
         verify(processingBatchRepository)
                 .save(any(ProcessingBatch.class));
@@ -592,7 +592,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(false);
 
         when(cherryLotService.consumeForProcessing(
-                eq(cherryLotId), any(BigDecimal.class)))
+                eq(cherryLotId), any(BigDecimal.class), eq(LocalDate.of(2026, 10, 4))))
                 .thenReturn(cherryLot);
 
         ProcessingBatch savedBatch =
@@ -638,7 +638,7 @@ class ProcessingBatchServiceTest {
                 .thenReturn(false);
 
         when(cherryLotService.consumeForProcessing(
-                cherryLotId, new BigDecimal("60.000")))
+                cherryLotId, new BigDecimal("60.000"), LocalDate.of(2026, 10, 4)))
                 .thenThrow(new BusinessRuleViolationException(
                         "Input weight exceeds remaining cherry lot weight"));
 

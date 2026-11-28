@@ -3,6 +3,7 @@ package com.flx.porto.roastflow.procurement.model.dto;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,6 +21,7 @@ public record CreatePurchaseRequest(
         UUID varietyId,
 
         @NotNull(message = "Purchase date is required")
+        @PastOrPresent(message = "Purchase date cannot be in the future")
         LocalDate purchaseDate,
 
         @NotNull(message = "Price per kg is required")

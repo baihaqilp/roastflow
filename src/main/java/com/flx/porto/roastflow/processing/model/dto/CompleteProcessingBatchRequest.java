@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -20,9 +21,11 @@ public record CompleteProcessingBatchRequest(
         BigDecimal outputGreenBeanKg,
 
         @NotNull
+        @PastOrPresent(message = "Drying end date cannot be in the future")
         LocalDate dryingEndDate,
 
         @NotNull
+        @PastOrPresent(message = "Hulling date cannot be in the future")
         LocalDate hullingDate,
 
         @NotBlank

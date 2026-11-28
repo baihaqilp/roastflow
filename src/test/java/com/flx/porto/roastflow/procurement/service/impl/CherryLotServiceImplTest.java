@@ -327,7 +327,7 @@ class CherryLotServiceImplTest {
         when(cherryLotRepository.save(lot))
                 .thenReturn(lot);
 
-        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("7.500"));
+        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("7.500"), LocalDate.of(2026, 10, 5));
 
         assertThat(consumed.getRemainingWeightKg()).isEqualByComparingTo("12.500");
         verify(cherryLotRepository).findByIdForUpdate(lotId);
@@ -345,7 +345,7 @@ class CherryLotServiceImplTest {
         when(cherryLotRepository.save(lot))
                 .thenReturn(lot);
 
-        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("20.000"));
+        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("20.000"), LocalDate.of(2026, 10, 5));
 
         assertThat(consumed.getRemainingWeightKg()).isEqualByComparingTo("0");
     }
@@ -360,13 +360,48 @@ class CherryLotServiceImplTest {
                 .thenReturn(java.util.Optional.of(lot));
 
         assertThatThrownBy(() ->
-                cherryLotService.consumeForProcessing(lotId, new BigDecimal("20.001"))
+                cherryLotService.consumeForProcessing(lotId, new BigDecimal("20.001"), LocalDate.of(2026, 10, 5))
         )
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("Input weight exceeds remaining cherry lot weight");
 
         assertThat(lot.getRemainingWeightKg()).isEqualByComparingTo("20.000");
         verify(cherryLotRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectProcessingThatStartsBeforePurchaseDate() {
+
+        UUID lotId = UUID.randomUUID();
+        CherryLot lot = new CherryLot(purchase, "CH-2026-014", new BigDecimal("20.000"));
+
+        when(cherryLotRepository.findByIdForUpdate(lotId))
+                .thenReturn(java.util.Optional.of(lot));
+
+        assertThatThrownBy(() ->
+                cherryLotService.consumeForProcessing(lotId, new BigDecimal("5.000"), LocalDate.of(2026, 9, 30))
+        )
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Processing cannot start before the cherry purchase date");
+
+        assertThat(lot.getRemainingWeightKg()).isEqualByComparingTo("20.000");
+        verify(cherryLotRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldAllowProcessingOnThePurchaseDate() {
+
+        UUID lotId = UUID.randomUUID();
+        CherryLot lot = new CherryLot(purchase, "CH-2026-015", new BigDecimal("20.000"));
+
+        when(cherryLotRepository.findByIdForUpdate(lotId))
+                .thenReturn(java.util.Optional.of(lot));
+        when(cherryLotRepository.save(lot))
+                .thenReturn(lot);
+
+        CherryLot consumed = cherryLotService.consumeForProcessing(lotId, new BigDecimal("5.000"), LocalDate.of(2026, 10, 1));
+
+        assertThat(consumed.getRemainingWeightKg()).isEqualByComparingTo("15.000");
     }
 
     @Test
@@ -378,7 +413,7 @@ class CherryLotServiceImplTest {
                 .thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() ->
-                cherryLotService.consumeForProcessing(lotId, new BigDecimal("1.000"))
+                cherryLotService.consumeForProcessing(lotId, new BigDecimal("1.000"), LocalDate.of(2026, 10, 5))
         )
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Cherry lot not found: " + lotId);

@@ -46,6 +46,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -238,6 +239,27 @@ class ProcessingBatchServiceIntegrationTest {
                 .isEqualByComparingTo("4.000");
         assertThat(processingBatchRepository.count()).isEqualTo(1);
         assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(cherryLot.getId())).hasSize(1);
+    }
+
+    @Test
+    void shouldRejectBatchThatStartsBeforeCherryPurchaseDate() {
+
+        CherryLot cherryLot = createCherryLot("CH-EARLY-001", new BigDecimal("20.000"));
+
+        assertThatThrownBy(() -> processingBatchService.create(new CreateProcessingBatchRequest(
+                cherryLot.getId(),
+                "PB-EARLY-001",
+                ProcessingMethod.NATURAL,
+                new BigDecimal("5.000"),
+                LocalDate.of(2026, 10, 4)
+        )))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Processing cannot start before the cherry purchase date");
+
+        assertThat(cherryLotRepository.findById(cherryLot.getId()).orElseThrow().getRemainingWeightKg())
+                .isEqualByComparingTo("20.000");
+        assertThat(processingBatchRepository.count()).isZero();
+        assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(cherryLot.getId())).isEmpty();
     }
 
     @Test

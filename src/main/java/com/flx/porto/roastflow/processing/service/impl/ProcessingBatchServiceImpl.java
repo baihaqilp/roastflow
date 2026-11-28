@@ -57,7 +57,8 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
 
         CherryLot cherryLot = cherryLotService.consumeForProcessing(
                 request.cherryLotId(),
-                request.inputWeightKg()
+                request.inputWeightKg(),
+                request.startDate()
         );
 
         ProcessingBatch batch = new ProcessingBatch(

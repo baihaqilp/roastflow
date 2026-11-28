@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -111,6 +112,13 @@ public class CherryLot {
 
     public OffsetDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void ensureProcessableOn(LocalDate processingStartDate) {
+        if (processingStartDate.isBefore(purchase.getPurchaseDate())) {
+            throw new BusinessRuleViolationException(
+                    "Processing cannot start before the cherry purchase date");
+        }
     }
 
     public void decreaseRemainingWeight(BigDecimal quantity) {
