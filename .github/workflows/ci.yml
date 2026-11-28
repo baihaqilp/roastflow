@@ -32,6 +32,22 @@ jobs:
       - name: Verify (unit, integration, backup round-trip)
         run: ./mvnw -B --no-transfer-progress verify
 
+      # Shows the counts on the run page, so a green check is visibly backed by tests that actually ran.
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          totals = dict(tests=0, failures=0, errors=0, skipped=0)
+          for path in glob.glob("target/surefire-reports/TEST-*.xml"):
+              suite = ET.parse(path).getroot()
+              for key in totals:
+                  totals[key] += int(suite.get(key, 0))
+          print("| Tests | Failures | Errors | Skipped |")
+          print("| --- | --- | --- | --- |")
+          print(f"| {totals['tests']} | {totals['failures']} | {totals['errors']} | {totals['skipped']} |")
+          PY
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

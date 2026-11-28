@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** Phase 6 tersisa CORS (saat frontend dibuat) dan pemantauan; atau mulai Phase 7 (CI, OpenAPI, README) — keputusan pemilik.
+**Task berikutnya:** Phase 7 — README; JaCoCo dan OpenAPI butuh izin perubahan `pom.xml`.
 
 ## Roadmap per phase
 
@@ -73,8 +73,8 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] HTTPS lewat Caddy (`tls internal` untuk LAN, Let's Encrypt untuk domain) — runbook `docs/OPERATIONS.md` §5
 - [ ] CORS untuk frontend web; monitoring; salinan backup otomatis ke luar PC
 
-### Phase 7 — Quality, Documentation & Portfolio
-- [ ] **H4** GitHub Actions CI (`./mvnw verify` + Testcontainers)
+### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
+- [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
 - [ ] Coverage (JaCoCo), dependency scanning
 - [ ] **M2** Perbaiki N+1 di list Purchase; **M3** pagination list endpoint
 - [ ] OpenAPI, README, ERD, diagram arsitektur & workflow, setup lokal yang reproducible
@@ -159,6 +159,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-28 — Phase 7 / CI. Run pertama `ec4aaa6` sukses; durasi ±63 detik dicek terhadap lokal (66 detik) agar hijau bukan karena test dilewati, lalu ditambah ringkasan jumlah test di halaman run.
 - 2026-11-28 — Phase 6 / compose + HTTPS. Uji stack nyata (`roastflow-check`, port 18443/15434, dihapus setelahnya; container lain tidak disentuh): health 200 via HTTPS/HTTP2, 401 + HSTS tanpa token, login + token 200, spoof `X-Forwarded-For` tetap 429, backup DB compose V18 lolos verifikasi (0 selisih). Tanpa perubahan kode Java.
 - 2026-11-28 — Phase 6 / backup & restore. Backup DB dev (read-only) + verifikasi di container `postgres:18` sementara: lolos (V7, 7 tabel berisi). `restore.sh` tidak dijalankan ke server dev (membuat database baru). `backups/` di `.gitignore`. Hasil: `./mvnw clean verify` 369/369, 0 `localhost:5432`.
 - 2026-11-28 — Phase 6 / jejak siapa, migration **V18** (disetujui pemilik). API tidak berubah; data audit tersimpan di DB. Hasil: `./mvnw clean verify` 367/367, 0 `localhost:5432`.
