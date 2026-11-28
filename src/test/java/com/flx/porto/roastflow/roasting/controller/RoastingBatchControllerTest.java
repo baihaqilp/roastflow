@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.roasting.controller;
 
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
+import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -99,5 +101,15 @@ class RoastingBatchControllerTest {
                         .content(roastJson("\"DARK\"")))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message").value("Only GOOD lots can be roasted; sort the lot first"));
+    }
+
+    @Test
+    void shouldReturn404WhenTracingUnknownRoastingBatch() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(roastingBatchService.trace(id)).thenThrow(new ResourceNotFoundException("Roasting batch not found: " + id));
+
+        mockMvc.perform(get("/api/v1/roasting-batches/{id}/traceability", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Roasting batch not found: " + id));
     }
 }

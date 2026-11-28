@@ -7,6 +7,7 @@ import com.flx.porto.roastflow.greenbean.model.GreenBeanSorting;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.repository.GreenBeanDispositionRepository;
 import com.flx.porto.roastflow.greenbean.repository.GreenBeanSortingRepository;
@@ -54,6 +55,15 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
         this.greenBeanLotRepository = greenBeanLotRepository;
         this.purchaseService = purchaseService;
         this.inventoryService = inventoryService;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GreenBeanTraceResponse trace(UUID id) {
+        GreenBeanLot lot = greenBeanLotRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Green bean lot not found: " + id));
+
+        return GreenBeanTraceResponse.of(lot);
     }
 
     @Override

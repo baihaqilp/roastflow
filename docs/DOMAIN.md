@@ -103,7 +103,7 @@ Rekonsiliasi (`GET /api/v1/inventory/reconciliation`): saldo ledger per lot haru
 
 - **Backward:** Roasted Coffee → Green Bean Lot → Processing Batch → Cherry Lot → Purchase → Supplier / Farm / Variety.
 - **Forward:** Farm → Cherry Lot → Processing Batch → Green Bean Lot → Sorting (GOOD/DEFECT) → Roasting.
-- Endpoint target: `GET /api/v1/lots/{id}/traceability`.
+- Endpoint (mundur, ADR-019): `GET /api/v1/roasting-batches/{id}/traceability`, `GET /api/v1/green-bean-lots/{id}/traceability`. Arah maju belum dibuat.
 
 ## 9. Aktor
 

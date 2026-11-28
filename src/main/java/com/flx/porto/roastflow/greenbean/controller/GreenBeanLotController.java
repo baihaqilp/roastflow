@@ -4,6 +4,7 @@ import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
@@ -50,6 +51,11 @@ public class GreenBeanLotController {
     @GetMapping("/{id}")
     public GreenBeanLotResponse findById(@PathVariable UUID id) {
         return greenBeanLotService.findById(id);
+    }
+
+    @GetMapping("/{id}/traceability")
+    public GreenBeanTraceResponse trace(@PathVariable UUID id) {
+        return greenBeanLotService.trace(id);
     }
 
     @PostMapping("/{id}/sortings")

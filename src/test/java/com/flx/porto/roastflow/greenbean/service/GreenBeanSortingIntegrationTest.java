@@ -9,6 +9,7 @@ import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
@@ -126,6 +127,24 @@ class GreenBeanSortingIntegrationTest {
         assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(sorting.defectLotId()))
                 .extracting(InventoryTransaction::getTransactionType)
                 .containsExactly(InventoryTransactionType.IN, InventoryTransactionType.OUT_DISPOSAL);
+    }
+
+    @Test
+    void shouldTraceSortedPurchasedLotBackToItsPurchase() {
+
+        GreenBeanLotResponse source = purchasedLot(new BigDecimal("10.000"));
+        GreenBeanSortingResponse sorting = greenBeanLotService.sort(source.id(), new SortGreenBeanLotRequest(
+                RESTED, new BigDecimal("10.000"), new BigDecimal("9.000"), BigDecimal.ZERO, code("GOOD"), null, null));
+
+        GreenBeanTraceResponse trace = greenBeanLotService.trace(sorting.goodLotId());
+
+        assertThat(trace.lineage()).extracting(GreenBeanTraceResponse.TracedLot::lotId)
+                .containsExactly(sorting.goodLotId(), source.id());
+        assertThat(trace.lineage().getFirst().sortedDate()).isEqualTo(RESTED);
+        assertThat(trace.origin().sourceType()).isEqualTo("PURCHASE");
+        assertThat(trace.origin().processingBatch()).isNull();
+        assertThat(trace.origin().purchase().commodity()).isEqualTo(PurchaseCommodity.GREEN_BEAN);
+        assertThat(trace.origin().purchase().farmOrigin()).isEqualTo("Aceh Tengah");
     }
 
     private GreenBeanLotResponse purchasedLot(BigDecimal weightKg) {

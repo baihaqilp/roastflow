@@ -11,6 +11,7 @@ import com.flx.porto.roastflow.roasting.model.RoastedCoffeeLot;
 import com.flx.porto.roastflow.roasting.model.RoastingBatch;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
+import com.flx.porto.roastflow.roasting.model.dto.RoastingTraceabilityResponse;
 import com.flx.porto.roastflow.roasting.repository.RoastedCoffeeLotRepository;
 import com.flx.porto.roastflow.roasting.repository.RoastingBatchRepository;
 import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
@@ -89,6 +90,15 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
         return roastingBatchRepository.findById(id)
                 .map(this::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Roasting batch not found: " + id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoastingTraceabilityResponse trace(UUID id) {
+        RoastingBatch batch = roastingBatchRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Roasting batch not found: " + id));
+
+        return new RoastingTraceabilityResponse(toResponse(batch), greenBeanLotService.trace(batch.getGreenBeanLot().getId()));
     }
 
     private RoastingBatchResponse toResponse(RoastingBatch batch) {

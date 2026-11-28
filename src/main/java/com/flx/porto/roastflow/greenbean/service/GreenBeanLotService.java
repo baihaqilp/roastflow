@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
@@ -19,6 +20,8 @@ public interface GreenBeanLotService {
     List<GreenBeanLotResponse> findAll();
 
     GreenBeanLotResponse findById(UUID id);
+
+    GreenBeanTraceResponse trace(UUID id);
 
     GreenBeanLotResponse createFromPurchase(CreateGreenBeanLotRequest request);
 

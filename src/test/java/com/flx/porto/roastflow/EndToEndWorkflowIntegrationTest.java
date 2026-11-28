@@ -2,6 +2,7 @@ package com.flx.porto.roastflow;
 
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
@@ -28,6 +29,7 @@ import com.flx.porto.roastflow.procurement.service.SupplierService;
 import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
+import com.flx.porto.roastflow.roasting.model.dto.RoastingTraceabilityResponse;
 import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,6 +93,17 @@ class EndToEndWorkflowIntegrationTest {
         assertThat(roast.greenBeanLotId()).isEqualTo(sorting.goodLotId());
         assertThat(sorting.sourceLotId()).isEqualTo(greenBean.id());
         assertThat(sorting.unaccountedWeightKg()).isEqualByComparingTo("0.200");
+
+        RoastingTraceabilityResponse trace = roastingBatchService.trace(roast.id());
+        assertThat(trace.greenBean().lineage()).extracting(GreenBeanTraceResponse.TracedLot::lotId)
+                .containsExactly(sorting.goodLotId(), greenBean.id());
+        assertThat(trace.greenBean().origin().sourceType()).isEqualTo("PROCESSING_BATCH");
+        assertThat(trace.greenBean().origin().processingBatch().id()).isEqualTo(batchId);
+        assertThat(trace.greenBean().origin().processingBatch().steps()).singleElement()
+                .satisfies(step -> assertThat(step.weightKg()).isEqualByComparingTo("23.500"));
+        assertThat(trace.greenBean().origin().cherryLot().id()).isEqualTo(cherryLot.id());
+        assertThat(trace.greenBean().origin().purchase().id()).isEqualTo(purchase.id());
+        assertThat(trace.greenBean().origin().purchase().supplierName()).isEqualTo("Pak Budi " + run);
 
         assertLedgerMatches(cherryLot.id(), cherryLotService.findById(cherryLot.id()).remainingWeightKg(), "0");
         assertLedgerMatches(greenBean.id(), greenBeanLotService.findById(greenBean.id()).remainingWeightKg(), "0");

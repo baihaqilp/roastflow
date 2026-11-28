@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.roasting.controller;
 
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
+import com.flx.porto.roastflow.roasting.model.dto.RoastingTraceabilityResponse;
 import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -43,5 +44,10 @@ public class RoastingBatchController {
     @GetMapping("/{id}")
     public RoastingBatchResponse findById(@PathVariable UUID id) {
         return roastingBatchService.findById(id);
+    }
+
+    @GetMapping("/{id}/traceability")
+    public RoastingTraceabilityResponse trace(@PathVariable UUID id) {
+        return roastingBatchService.trace(id);
     }
 }
