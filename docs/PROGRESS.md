@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 1 / L8 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 1 / M6 selesai)
 
 ## Posisi sekarang
 
 **Phase 1 — Procurement & Inventory Integrity.** Phase 0 (fondasi & keamanan test) selesai 2026-11-28. Berikutnya: ledger inventory lengkap dan batas alokasi stok.
 
-**Task berikutnya:** M6 — migration V9 keunikan case-insensitive (disetujui pemilik).
+**Task berikutnya:** L9 — migration V10 CHECK `output_green_bean_kg > 0` (disetujui pemilik).
 
 ## Roadmap per phase
 
@@ -30,7 +30,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] **H1** `CherryLotServiceImpl.create` mencatat `IN CHERRY` (reference `PURCHASE` + purchase id) lewat `InventoryService` di transaksi yang sama. `CherryLotServiceIntegrationTest` 2 (baris ledger + rollback bersama). Mutation check: tanpa `record` 2 test gagal; dengan `REQUIRES_NEW` test rollback gagal (ledger yatim). `./mvnw clean verify` 196/196
 - [x] **H2** Total berat awal CherryLot per Purchase ≤ berat purchase: lock baris purchase (`findByIdForUpdate`) + `sumInitialWeightKgByPurchaseId` + `Purchase.ensureCanAllocate` (422 dengan angka sisa). Concurrency test pertama: dua lot 6 kg bersamaan pada purchase 10 kg → tepat 1 lolos; tanpa lock gagal 5/5 run. ADR-007 diperluas. `./mvnw clean verify` 204/204
 - [x] **M5** `totalAmount` dibulatkan di `Purchase` (`HALF_UP`, 2 desimal, ADR-013); `0.00` atau > `NUMERIC(18,2)` → 422 (sebelumnya 409 dari DB). Bug yang tertutup: response create berisi 5 desimal, GET berisi 2. Mutation check: tanpa pembulatan 7 test gagal. `./mvnw clean verify` 211/211
-- [ ] **M6** Keunikan di DB: nama supplier/farm, kode lot/batch case-insensitive (migration baru)
+- [x] **M6** V9: 6 unique index `lower(...)` (supplier/farm/varietas, kode cherry lot/batch/green bean lot). DB dev dicek read-only: 0 duplikat. `CaseInsensitiveUniqueIndexIntegrationTest` 6 (native insert melewati pre-check service); tanpa V9 6/6 gagal. `./mvnw clean verify` 230/230
 - [x] Test concurrency pengurangan stok saat processing: dua batch 6 kg bersamaan pada CherryLot 10 kg → tepat 1 lolos, sisa 4 kg, 1 baris ledger. Mutation check: tanpa `findByIdForUpdate` gagal 5/5 (lost update, 2 batch lolos). `./mvnw clean verify` 212/212
 - [x] **L2** Hint `jakarta.persistence.lock.timeout` 3000 ms di 3 `findByIdForUpdate`; `PessimisticLockingFailureException` → 409 (sebelumnya akan 500, dan request menunggu tanpa batas). Test: transaksi lain memegang lock → `create` gagal dalam 2,5–10 s; mutation check tanpa hint: test gagal. `./mvnw clean verify` 214/214
 - [x] **L7** `CherryLotStatus` (`AVAILABLE`/`DEPLETED`, pola sama dengan `GreenBeanLot`); otomatis `DEPLETED` saat sisa 0. Entity `length = 20` = kolom DB (tanpa migration; DB dev: 1 lot `AVAILABLE` 10/10 kg). JSON response tidak berubah. Mutation check: tanpa transisi 2 test gagal. `./mvnw clean verify` 216/216
@@ -85,9 +85,9 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | Security / CI / docs portfolio | ⬜ Belum | — |
 
 ### Procurement
-- **Supplier** — `/api/v1/suppliers`: nama unik case-insensitive di service (belum di DB, M6) → 409 bila duplikat.
+- **Supplier** — `/api/v1/suppliers`: nama unik case-insensitive di service dan DB (V9) → 409 bila duplikat.
 - **Farm** — `/api/v1/farms`: name, origin.
-- **CoffeeVariety** — `/api/v1/coffee-varieties`: nama unik (DB UNIQUE case-sensitive).
+- **CoffeeVariety** — `/api/v1/coffee-varieties`: nama unik case-insensitive (service + V9).
 - **Purchase** — `/api/v1/purchases`: Supplier + Farm + CoffeeVariety; purchaseDate, pricePerKg, totalWeightKg; `totalAmount` dihitung server, 2 desimal `HALF_UP` (ADR-013).
 - **CherryLot** — `/api/v1/cherry-lots`: dari Purchase; lotCode unik, initialWeightKg, remainingWeightKg, status `CherryLotStatus` (`AVAILABLE` → `DEPLETED` saat sisa 0).
   - Aturan: initial > 0, remaining ≥ 0, remaining ≤ initial, total initial semua lot per purchase ≤ berat purchase (H2, purchase di-lock).
@@ -130,20 +130,21 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah L8 → **224/224 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah M6 → **230/230 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
 | Domain | `PurchaseTest` 10, `CherryLotTest` 4, `ProcessingBatchTest` 13, `GreenBeanLotTest` 12 |
 | Service unit | procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 24, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 9 |
-| Repository integration | procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
+| Repository integration | `CaseInsensitiveUniqueIndexIntegrationTest` 6, procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
 | Service integration | `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 8 (create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-28 — Phase 1 / M6: migration **V9** (disetujui pemilik). Constraint `UNIQUE` lama yang case-sensitive dibiarkan (redundan tapi aman; tidak menghapus apa pun). DB dev masih di V7: V8 dan V9 diterapkan saat aplikasi berikutnya jalan. Hasil: `./mvnw clean verify` 230/230, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / L8: validasi tanggal. **Perubahan contract internal:** `CherryLotService.consumeForProcessing(id, qty, processingStartDate)`. **Perubahan API:** tanggal masa depan pada purchase/start-drying/complete → 400. Hasil: `./mvnw clean verify` 224/224, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / L7: status CherryLot jadi enum dan berubah ke `DEPLETED` saat habis; nama enum yang tersimpan dikunci lewat native query di `CherryLotRepositoryIntegrationTest`. Hasil: `./mvnw clean verify` 216/216, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / L2: lock timeout 3 s. Dibuktikan dulu dengan probe bahwa hint JPA benar-benar diterapkan Hibernate 7.4 di PostgreSQL sebelum dipakai. **Penambahan kontrak error:** lock timeout/deadlock → 409 `"Resource is being modified by another request; retry later"`. Hasil: `./mvnw clean verify` 214/214, 0 `localhost:5432`.

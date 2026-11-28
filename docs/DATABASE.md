@@ -25,14 +25,17 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V6 | `V6__create_inventory_transactions.sql` | inventory_transactions |
 | V7 | `V7__create_processing_batches.sql` | processing_batches |
 | V8 | `V8__create_green_bean_lots.sql` | green_bean_lots |
+| V9 | `V9__add_case_insensitive_unique_indexes.sql` | unique index `lower(...)`: suppliers.name, farms.name, coffee_varieties.name, cherry_lots.lot_code, processing_batches.batch_code, green_bean_lots.lot_code |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
 ## Skema ringkas (sesuai desain; verifikasi dengan file SQL aktual)
 
-**suppliers** — id, name VARCHAR(150) NOT NULL, phone VARCHAR(30), address TEXT, created_at, updated_at · idx name
+Nama dan kode di bawah yang ditandai **unik** juga unik case-insensitive lewat index `uk_<table>_<col>_ci` (V9).
 
-**farms** — id, name VARCHAR(150) NOT NULL, origin VARCHAR(200) NOT NULL, timestamps · idx origin
+**suppliers** — id, name VARCHAR(150) NOT NULL **unik**, phone VARCHAR(30), address TEXT, created_at, updated_at · idx name
+
+**farms** — id, name VARCHAR(150) NOT NULL **unik**, origin VARCHAR(200) NOT NULL, timestamps · idx origin
 
 **coffee_varieties** — id, name VARCHAR(100) NOT NULL **unik**, timestamps
 
