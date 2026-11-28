@@ -124,6 +124,8 @@ Akses (ADR-021, deny-by-default):
 | Green bean: beli, sortir, disposisi, timbang ulang | ✅ | ❌ | ❌ |
 | Roasting batch, roasted coffee lot (termasuk timbang ulang) | ✅ | ❌ | ✅ |
 | Rekonsiliasi inventory | ✅ | ❌ | ❌ |
+| Kelola user (tambah operator, nonaktif, reset password) | ✅ | ❌ | ❌ |
+| Ganti password sendiri | ✅ | ✅ | ✅ |
 
 ## 10. Kandidat entity
 

@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** manajemen user oleh Owner (tambah operator, nonaktifkan, ganti password).
+**Task berikutnya:** catat "siapa" di aksi bisnis (butuh migration) atau backup & restore — keputusan pemilik.
 
 ## Roadmap per phase
 
@@ -65,7 +65,8 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 ### Phase 6 — Security & Production Readiness (🔄 aktif)
 - [x] **C1** Spring Security (V17, ADR-021): login/refresh/logout, JWT 15 menit, refresh token hash + rotasi + deteksi pemakaian ulang, BCrypt, Owner pertama dari env, deny-by-default per peran (`docs/DOMAIN.md` §9). `SecurityIntegrationTest` 12, `OwnerBootstrapTest` 4, `JwtConfigurationTest` 3. Mutation check: tanpa `noRollbackFor` dan dengan aturan longgar, test gagal. `./mvnw clean verify` 351/351
 - [x] Batas percobaan login (ADR-021): 5 gagal per username+IP, 20 per IP, jendela 15 menit → 429 + `Retry-After`; tidak bisa dipakai mengunci Owner dari mesin lain. Mutation check: kunci tanpa IP dan tanpa pengecekan → test gagal. `./mvnw clean verify` 358/358
-- [ ] Manajemen user oleh Owner; kolom "siapa" (created_by) di aksi bisnis
+- [x] Manajemen user (ADR-021): `POST/GET /users`, `/users/{id}/disable|enable|reset-password` (Owner, hanya operator), `POST /auth/change-password` (semua user); sesi dicabut saat nonaktif/reset/ganti; `PasswordPolicy` 12 karakter–72 byte. Mutation check: 3 aturan, satu awalnya lolos lalu test diperkuat. `./mvnw clean verify` 365/365
+- [ ] Kolom "siapa" (created_by) di aksi bisnis
 - [ ] Tinjau actuator, CORS, CSRF, rate limiting, resource ownership (IDOR)
 - [ ] Secrets & konfigurasi per environment; **L5** `compose.yaml` (versi fix, kredensial cocok)
 - [ ] Backup & restore teruji, HTTPS, deployment, monitoring
@@ -142,7 +143,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah batas login → **358/358 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah manajemen user → **365/365 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
@@ -150,12 +151,13 @@ Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 set
 | Service unit | `LoginAttemptLimiterTest` 6, `OwnerBootstrapTest` 4, `JwtConfigurationTest` 3, `StockAdjustmentTest` 3, procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 8, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 10, `GlobalExceptionHandlerTest` 9, `RoastingBatchControllerTest` 5, `InventoryReconciliationControllerTest` 1 |
 | Repository integration | `CaseInsensitiveUniqueIndexIntegrationTest` 6, procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 6, `GreenBeanLotRepositoryIntegrationTest` 7 |
-| Service integration | `SecurityIntegrationTest` 13 (tanpa token, login gagal sama, peran, token palsu/kunci lain/kedaluwarsa, rotasi + replay, logout, throttle login), `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `UserManagementIntegrationTest` 7 (buat operator, tolak OWNER/duplikat/password lemah/80 byte, nonaktif + aktif kembali, owner tak bisa dikelola, reset, ganti sendiri, wajib login), `SecurityIntegrationTest` 13 (tanpa token, login gagal sama, peran, token palsu/kunci lain/kedaluwarsa, rotasi + replay, logout, throttle login), `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-28 — Phase 6 / manajemen user, tanpa migration. Dua temuan: (1) probe BCrypt — password > 72 byte membuat `encode` melempar exception (akan jadi 500), maka batas dalam byte; (2) mutation check "tanpa cabut sesi saat nonaktif" awalnya lolos karena refresh sudah menolak user nonaktif; test diperkuat dengan skenario aktif kembali, dan mutasi itu kini tertangkap. Hasil: `./mvnw clean verify` 365/365, 0 `localhost:5432`.
 - 2026-11-28 — Phase 6 / batas login. **Perubahan API:** login bisa menjawab 429 dengan `Retry-After`. **Perubahan contract internal:** `AuthService.login(request, clientAddress)`. Tanpa migration/dependency. Hasil: `./mvnw clean verify` 358/358, 0 `localhost:5432`.
 - 2026-11-28 — Phase 6 / C1: Spring Security, migration **V17**, dependency baru (`spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server`, `spring-boot-starter-security-test`) — semua disetujui pemilik. **Perubahan perilaku API:** semua endpoint kecuali `/actuator/health` dan `/api/v1/auth/*` → 401 tanpa token; `/actuator/info` tidak lagi terbuka. **Cara menjalankan:** wajib `ROASTFLOW_JWT_SECRET`, dan `ROASTFLOW_OWNER_USERNAME`/`PASSWORD` saat DB belum punya user. Controller slice test memakai `addFilters = false`. Hasil: `./mvnw clean verify` 351/351, 0 `localhost:5432`.
 - 2026-11-28 — Penimbangan ulang stok, migration **V16** (rancangan disetujui pemilik: green bean GOOD sebelum roasting, roasted coffee sesudah roasting, alasan pilihan tetap + catatan). **API baru:** `/green-bean-lots/{id}/weighings`, `/roasted-coffee-lots/{id}/weighings`. Hasil: `./mvnw clean verify` 332/332, 0 `localhost:5432`.

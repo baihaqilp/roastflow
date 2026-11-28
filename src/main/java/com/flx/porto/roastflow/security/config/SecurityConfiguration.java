@@ -43,6 +43,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password").authenticated()
                         .requestMatchers("/api/v1/processing-batches/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/cherry-lots/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
                         .requestMatchers("/api/v1/roasting-batches/**", "/api/v1/roasted-coffee-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)

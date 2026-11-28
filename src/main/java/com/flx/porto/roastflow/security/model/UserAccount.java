@@ -56,6 +56,18 @@ public class UserAccount {
         updatedAt = OffsetDateTime.now();
     }
 
+    public void changePasswordHash(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
+    public void disable() {
+        this.enabled = false;
+    }
+
+    public void enable() {
+        this.enabled = true;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -74,5 +86,9 @@ public class UserAccount {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
     }
 }

@@ -74,6 +74,6 @@ class OwnerBootstrapTest {
 
         assertThatThrownBy(() -> bootstrap("owner", "short").run(null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("ROASTFLOW_OWNER_PASSWORD must be at least 12 characters");
+                .hasMessage("ROASTFLOW_OWNER_PASSWORD is invalid: Password must be at least 12 characters");
     }
 }

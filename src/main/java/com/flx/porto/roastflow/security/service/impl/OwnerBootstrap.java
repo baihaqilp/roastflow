@@ -1,9 +1,11 @@
 package com.flx.porto.roastflow.security.service.impl;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.security.common.Role;
 import com.flx.porto.roastflow.security.config.SecurityProperties;
 import com.flx.porto.roastflow.security.model.UserAccount;
 import com.flx.porto.roastflow.security.repository.UserAccountRepository;
+import com.flx.porto.roastflow.security.service.PasswordPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -17,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class OwnerBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(OwnerBootstrap.class);
-    private static final int MIN_PASSWORD_LENGTH = 12;
 
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
@@ -44,8 +45,10 @@ public class OwnerBootstrap implements ApplicationRunner {
             return;
         }
 
-        if (owner.password().length() < MIN_PASSWORD_LENGTH) {
-            throw new IllegalStateException("ROASTFLOW_OWNER_PASSWORD must be at least " + MIN_PASSWORD_LENGTH + " characters");
+        try {
+            PasswordPolicy.validate(owner.password());
+        } catch (BusinessRuleViolationException e) {
+            throw new IllegalStateException("ROASTFLOW_OWNER_PASSWORD is invalid: " + e.getMessage(), e);
         }
 
         userAccountRepository.save(new UserAccount(owner.username(), passwordEncoder.encode(owner.password()), Role.OWNER));
