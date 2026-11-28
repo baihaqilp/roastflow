@@ -31,6 +31,7 @@ Format singkat: konteks → keputusan → konsekuensi. Tambahkan ADR baru saat a
 ## ADR-007 — Pessimistic lock saat mengurangi stok
 - **Keputusan:** `CherryLotRepository.findByIdForUpdate` dengan `PESSIMISTIC_WRITE` saat membuat ProcessingBatch.
 - **Alasan:** mencegah dua transaksi bersamaan mengambil berat dari lot yang sama melebihi sisa.
+- **Perluasan (H2, 2026-11-28):** pembuatan CherryLot mengunci baris induk lewat `PurchaseRepository.findByIdForUpdate`, lalu menjumlahkan `initial_weight_kg` lot yang sudah ada (`Purchase.ensureCanAllocate`). Batas agregat lintas baris tidak bisa dijaga CHECK constraint; kolom `allocated_weight_kg` butuh migration dan menyimpan nilai turunan; `SERIALIZABLE` memindahkan beban ke retry. Dibuktikan `CherryLotServiceIntegrationTest` (dua lot 6 kg bersamaan pada purchase 10 kg → tepat satu lolos; tanpa lock test gagal 5/5 run).
 - **Alternatif nanti:** optimistic locking (`@Version`) — bisa dibandingkan sebagai bahan belajar.
 
 ## ADR-008 — Struktur package: modul → layer, entity di `model/`

@@ -32,6 +32,7 @@ Dicatat: supplier, kebun (farm/origin), varietas, tanggal beli, harga per kg, to
 Skala: biasanya 5–50 kg per kedatangan.
 
 **Purchase ≠ CherryLot.** Purchase adalah transaksi komersial; CherryLot adalah stok fisik yang bisa dipakai/dibagi.
+Total berat awal semua CherryLot dari satu Purchase tidak boleh melebihi berat Purchase (dihitung dari berat awal, bukan sisa).
 
 ## 4. Metode pengolahan
 

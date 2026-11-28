@@ -1,6 +1,7 @@
 package com.flx.porto.roastflow.procurement.service;
 
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
 import com.flx.porto.roastflow.inventory.model.InventoryTransaction;
@@ -27,8 +28,16 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -95,6 +104,73 @@ class CherryLotServiceIntegrationTest {
 
         assertThat(cherryLotRepository.findById(lotId)).isEmpty();
         assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(lotId)).isEmpty();
+    }
+
+    @Test
+    void shouldRejectLotThatExceedsUnallocatedPurchaseWeight() {
+
+        Purchase purchase = createPurchase(new BigDecimal("25.000"));
+        cherryLotService.create(new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("20.000")));
+
+        assertThatThrownBy(() -> cherryLotService.create(
+                new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("10.000"))
+        ))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Cherry lot weight 10 kg exceeds unallocated purchase weight 5 kg");
+
+        assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("20.000");
+        assertThat(inventoryTransactionRepository.findByReferenceId(purchase.getId())).hasSize(1);
+    }
+
+    @Test
+    void shouldAcceptLotThatExactlyUsesRemainingPurchaseWeight() {
+
+        Purchase purchase = createPurchase(new BigDecimal("25.000"));
+        cherryLotService.create(new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("20.000")));
+        cherryLotService.create(new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("5.000")));
+
+        assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("25.000");
+        assertThat(inventoryTransactionRepository.findByReferenceId(purchase.getId())).hasSize(2);
+    }
+
+    @Test
+    void shouldAllowOnlyOneOfTwoConcurrentLotsThatTogetherExceedPurchaseWeight() throws Exception {
+
+        Purchase purchase = createPurchase(new BigDecimal("10.000"));
+        CountDownLatch start = new CountDownLatch(1);
+        Callable<CherryLotResponse> createSixKgLot = () -> {
+            start.await();
+            return cherryLotService.create(
+                    new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("6.000"))
+            );
+        };
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<CherryLotResponse> first = executor.submit(createSixKgLot);
+            Future<CherryLotResponse> second = executor.submit(createSixKgLot);
+            start.countDown();
+
+            int succeeded = 0;
+            int rejected = 0;
+            for (Future<CherryLotResponse> result : List.of(first, second)) {
+                try {
+                    result.get(30, TimeUnit.SECONDS);
+                    succeeded++;
+                } catch (ExecutionException e) {
+                    assertThat(e.getCause()).isInstanceOf(BusinessRuleViolationException.class);
+                    rejected++;
+                }
+            }
+
+            assertThat(succeeded).isEqualTo(1);
+            assertThat(rejected).isEqualTo(1);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("6.000");
+        assertThat(inventoryTransactionRepository.findByReferenceId(purchase.getId())).hasSize(1);
     }
 
     private Purchase createPurchase(BigDecimal totalWeightKg) {

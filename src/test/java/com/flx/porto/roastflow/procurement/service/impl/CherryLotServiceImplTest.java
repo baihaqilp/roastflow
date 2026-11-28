@@ -89,8 +89,11 @@ class CherryLotServiceImplTest {
         when(cherryLotRepository.existsByLotCodeIgnoreCase("CH-2026-001"))
                 .thenReturn(false);
 
-        when(purchaseRepository.findById(purchaseId))
+        when(purchaseRepository.findByIdForUpdate(purchaseId))
                 .thenReturn(java.util.Optional.of(purchase));
+
+        when(cherryLotRepository.sumInitialWeightKgByPurchaseId(any()))
+                .thenReturn(BigDecimal.ZERO);
 
         when(cherryLotRepository.save(any(CherryLot.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -111,6 +114,7 @@ class CherryLotServiceImplTest {
                 .isEqualTo("AVAILABLE");
 
         verify(cherryLotRepository).save(any(CherryLot.class));
+        verify(purchaseRepository, never()).findById(any());
     }
 
     @Test
@@ -123,8 +127,10 @@ class CherryLotServiceImplTest {
 
         when(cherryLotRepository.existsByLotCodeIgnoreCase("CH-2026-001"))
                 .thenReturn(false);
-        when(purchaseRepository.findById(purchaseId))
+        when(purchaseRepository.findByIdForUpdate(purchaseId))
                 .thenReturn(java.util.Optional.of(persistedPurchase));
+        when(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchaseId))
+                .thenReturn(BigDecimal.ZERO);
         when(cherryLotRepository.save(any(CherryLot.class)))
                 .thenAnswer(invocation -> {
                     CherryLot persistedLot = spy(invocation.getArgument(0, CherryLot.class));
@@ -185,7 +191,7 @@ class CherryLotServiceImplTest {
         when(cherryLotRepository.existsByLotCodeIgnoreCase("CH-2026-001"))
                 .thenReturn(false);
 
-        when(purchaseRepository.findById(purchaseId))
+        when(purchaseRepository.findByIdForUpdate(purchaseId))
                 .thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() ->
@@ -212,14 +218,39 @@ class CherryLotServiceImplTest {
         when(cherryLotRepository.existsByLotCodeIgnoreCase("CH-2026-001"))
                 .thenReturn(false);
 
-        when(purchaseRepository.findById(purchaseId))
+        when(purchaseRepository.findByIdForUpdate(purchaseId))
                 .thenReturn(java.util.Optional.of(purchase));
+
+        when(cherryLotRepository.sumInitialWeightKgByPurchaseId(any()))
+                .thenReturn(BigDecimal.ZERO);
 
         assertThatThrownBy(() ->
                 cherryLotService.create(request)
         )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Cherry lot weight cannot exceed purchase weight");
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Cherry lot weight 60 kg exceeds unallocated purchase weight 50 kg");
+
+        verify(cherryLotRepository, never()).save(any());
+        verifyNoInteractions(inventoryService);
+    }
+
+    @Test
+    void shouldRejectLotWhenExistingLotsLeaveTooLittlePurchaseWeight() {
+
+        UUID purchaseId = UUID.randomUUID();
+
+        when(cherryLotRepository.existsByLotCodeIgnoreCase("CH-2026-002"))
+                .thenReturn(false);
+        when(purchaseRepository.findByIdForUpdate(purchaseId))
+                .thenReturn(java.util.Optional.of(purchase));
+        when(cherryLotRepository.sumInitialWeightKgByPurchaseId(any()))
+                .thenReturn(new BigDecimal("30.000"));
+
+        assertThatThrownBy(() -> cherryLotService.create(
+                new CreateCherryLotRequest(purchaseId, "CH-2026-002", new BigDecimal("25.000"))
+        ))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Cherry lot weight 25 kg exceeds unallocated purchase weight 20 kg");
 
         verify(cherryLotRepository, never()).save(any());
         verifyNoInteractions(inventoryService);

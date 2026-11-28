@@ -48,20 +48,17 @@ public class CherryLotServiceImpl implements CherryLotService {
             );
         }
 
-        Purchase purchase = purchaseRepository.findById(request.purchaseId())
+        Purchase purchase = purchaseRepository.findByIdForUpdate(request.purchaseId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Purchase not found with id: " + request.purchaseId()
                         )
                 );
 
-        if (request.initialWeightKg()
-                .compareTo(purchase.getTotalWeightKg()) > 0) {
-
-            throw new BusinessRuleViolationException(
-                    "Cherry lot weight cannot exceed purchase weight"
-            );
-        }
+        purchase.ensureCanAllocate(
+                cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId()),
+                request.initialWeightKg()
+        );
 
         CherryLot cherryLot = new CherryLot(
                 purchase,

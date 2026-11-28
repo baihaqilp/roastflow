@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.model;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -75,6 +76,19 @@ public class Purchase {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = OffsetDateTime.now();
+    }
+
+    // Cherry lots split the purchased weight; together they may never exceed what was bought.
+    public void ensureCanAllocate(BigDecimal alreadyAllocatedKg, BigDecimal requestedKg) {
+        BigDecimal unallocatedKg = totalWeightKg.subtract(alreadyAllocatedKg);
+
+        if (requestedKg.compareTo(unallocatedKg) > 0) {
+            throw new BusinessRuleViolationException(
+                    "Cherry lot weight " + requestedKg.stripTrailingZeros().toPlainString()
+                            + " kg exceeds unallocated purchase weight "
+                            + unallocatedKg.stripTrailingZeros().toPlainString() + " kg"
+            );
+        }
     }
 
     public UUID getId() {
