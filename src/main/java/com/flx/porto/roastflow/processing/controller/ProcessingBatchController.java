@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.processing.controller;
 
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
+import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
 import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
@@ -104,5 +105,13 @@ public class ProcessingBatchController {
     @GetMapping("/{id}/steps")
     public ResponseEntity<List<ProcessingStepResponse>> findSteps(@PathVariable UUID id) {
         return ResponseEntity.ok(processingBatchService.findSteps(id));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<ProcessingBatchResponse> cancel(
+            @PathVariable UUID id,
+            @Valid @RequestBody CancelProcessingBatchRequest request
+    ) {
+        return ResponseEntity.ok(processingBatchService.cancel(id, request));
     }
 }

@@ -121,6 +121,18 @@ public class CherryLot {
         }
     }
 
+    public void returnUnprocessedWeight(BigDecimal quantity) {
+        BigDecimal restored = remainingWeightKg.add(quantity);
+
+        if (restored.compareTo(initialWeightKg) > 0) {
+            throw new IllegalStateException(
+                    "Returned weight would exceed the lot's initial weight: " + lotCode);
+        }
+
+        this.remainingWeightKg = restored;
+        this.status = CherryLotStatus.AVAILABLE;
+    }
+
     public void decreaseRemainingWeight(BigDecimal quantity) {
 
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {

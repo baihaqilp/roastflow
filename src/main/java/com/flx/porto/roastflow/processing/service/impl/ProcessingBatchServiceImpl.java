@@ -11,6 +11,7 @@ import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.ProcessingStep;
+import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
 import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
@@ -215,5 +216,34 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 .stream()
                 .map(ProcessingStepResponse::from)
                 .toList();
+    }
+
+    @Override
+    public ProcessingBatchResponse cancel(UUID id, CancelProcessingBatchRequest request) {
+
+        ProcessingBatch batch = processingBatchRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Processing batch not found: " + id
+                ));
+
+        boolean returnsCherry = batch.cancel(request.canceledDate(), request.reason());
+
+        if (returnsCherry) {
+            CherryLot cherryLot = cherryLotService.returnFromCanceledProcessing(
+                    batch.getCherryLot().getId(),
+                    batch.getInputWeightKg()
+            );
+
+            inventoryService.record(
+                    cherryLot.getId(),
+                    InventoryLotType.CHERRY,
+                    InventoryTransactionType.IN,
+                    batch.getInputWeightKg(),
+                    "PROCESSING_BATCH_CANCELLATION",
+                    batch.getId()
+            );
+        }
+
+        return ProcessingBatchResponse.from(processingBatchRepository.save(batch));
     }
 }

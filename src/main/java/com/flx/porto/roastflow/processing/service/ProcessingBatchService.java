@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.processing.service;
 
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
+import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
 import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
@@ -30,4 +31,6 @@ public interface ProcessingBatchService {
     ProcessingStepResponse recordStep(UUID id, RecordProcessingStepRequest request);
 
     List<ProcessingStepResponse> findSteps(UUID id);
+
+    ProcessingBatchResponse cancel(UUID id, CancelProcessingBatchRequest request);
 }

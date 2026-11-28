@@ -19,4 +19,7 @@ public interface CherryLotService {
 
     // Locks the lot and decreases its stock; the caller records the inventory ledger entry.
     CherryLot consumeForProcessing(UUID cherryLotId, BigDecimal quantityKg, LocalDate processingStartDate);
+
+    // Reverses consumeForProcessing for a batch canceled before processing began; caller records the ledger entry.
+    CherryLot returnFromCanceledProcessing(UUID cherryLotId, BigDecimal quantityKg);
 }

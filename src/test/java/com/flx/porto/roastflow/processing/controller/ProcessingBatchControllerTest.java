@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
 import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
+import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
@@ -60,6 +61,8 @@ class ProcessingBatchControllerTest {
                 null,
                 null,
                 ProcessingStatus.PROCESSING,
+                        null,
+                        null,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -91,6 +94,8 @@ class ProcessingBatchControllerTest {
                 null,
                 null,
                 ProcessingStatus.DRYING,
+                        null,
+                        null,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -177,6 +182,8 @@ class ProcessingBatchControllerTest {
                 LocalDate.of(2026, 10, 25),
                 new BigDecimal("4.000"),
                 ProcessingStatus.COMPLETED,
+                        null,
+                        null,
                 OffsetDateTime.now(),
                 OffsetDateTime.now()
         );
@@ -382,6 +389,8 @@ class ProcessingBatchControllerTest {
                         null,
                         null,
                         ProcessingStatus.PLANNED,
+                        null,
+                        null,
                         OffsetDateTime.now(),
                         OffsetDateTime.now()
                 ));
@@ -486,6 +495,8 @@ class ProcessingBatchControllerTest {
                         null,
                         null,
                         ProcessingStatus.PLANNED,
+                        null,
+                        null,
                         OffsetDateTime.now(),
                         OffsetDateTime.now()
                 ));
@@ -562,6 +573,35 @@ class ProcessingBatchControllerTest {
                 )
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message").value("Next WASHED step must be DEPULPING, not SORTING"));
+    }
+
+    @Test
+    void shouldReturn400WhenCancellationReasonIsMissing() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/cancel", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"canceledDate\": \"2026-10-05\" }")
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("reason: Cancellation reason is required"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn409WhenCancelingDryingBatch() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(processingBatchService.cancel(org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.any(CancelProcessingBatchRequest.class)))
+                .thenThrow(new InvalidStateTransitionException("Only PLANNED or PROCESSING batches can be canceled"));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/cancel", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"canceledDate\": \"2026-10-05\", \"reason\": \"Rain\" }")
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Only PLANNED or PROCESSING batches can be canceled"));
     }
 
     private String createBatchJson(String batchCode, String inputWeightKg) {

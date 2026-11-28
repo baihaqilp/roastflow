@@ -212,4 +212,18 @@ class ProcessingBatchRepositoryIntegrationTest {
                 .isInstanceOf(PersistenceException.class)
                 .hasStackTraceContaining("uk_processing_steps_batch_sequence");
     }
+
+    @Test
+    void shouldRejectCanceledBatchWithoutDateAndReason() {
+
+        ProcessingBatch saved = processingBatchRepository.saveAndFlush(new ProcessingBatch(
+                cherryLot, "PB-2026-CXL", ProcessingMethod.NATURAL, new BigDecimal("20.000"), LocalDate.of(2026, 10, 1)));
+
+        assertThatThrownBy(() -> entityManager
+                .createNativeQuery("update processing_batches set status = 'CANCELED' where id = :id")
+                .setParameter("id", saved.getId())
+                .executeUpdate())
+                .isInstanceOf(PersistenceException.class)
+                .hasStackTraceContaining("chk_processing_batches_cancellation");
+    }
 }

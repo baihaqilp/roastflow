@@ -28,6 +28,8 @@ import com.flx.porto.roastflow.procurement.repository.FarmRepository;
 import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
+import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import org.junit.jupiter.api.BeforeEach;
@@ -315,6 +317,46 @@ class ProcessingBatchServiceIntegrationTest {
 
         assertThat(processingBatchRepository.findById(batchId).orElseThrow().getStatus())
                 .isEqualTo(ProcessingStatus.PROCESSING);
+    }
+
+    @Test
+    void shouldReturnCherryToLotWhenPlannedBatchIsCanceled() {
+
+        CherryLot cherryLot = createCherryLot("CH-CANCEL-001", new BigDecimal("20.000"));
+        UUID batchId = processingBatchService.create(new CreateProcessingBatchRequest(
+                cherryLot.getId(), "PB-CANCEL-001", ProcessingMethod.NATURAL, new BigDecimal("20.000"),
+                LocalDate.of(2026, 10, 6))).id();
+
+        ProcessingBatchResponse canceled = processingBatchService.cancel(batchId,
+                new CancelProcessingBatchRequest(LocalDate.of(2026, 10, 5), "Cherry rejected at delivery"));
+
+        assertThat(canceled.status()).isEqualTo(ProcessingStatus.CANCELED);
+        assertThat(canceled.cancellationReason()).isEqualTo("Cherry rejected at delivery");
+        CherryLot restored = cherryLotRepository.findById(cherryLot.getId()).orElseThrow();
+        assertThat(restored.getRemainingWeightKg()).isEqualByComparingTo("20.000");
+        assertThat(restored.getStatus()).isEqualTo(CherryLotStatus.AVAILABLE);
+        assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(cherryLot.getId()))
+                .extracting(InventoryTransaction::getTransactionType, InventoryTransaction::getReferenceType)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(InventoryTransactionType.OUT_PROCESSING, "PROCESSING_BATCH"),
+                        org.assertj.core.groups.Tuple.tuple(InventoryTransactionType.IN, "PROCESSING_BATCH_CANCELLATION"));
+    }
+
+    @Test
+    void shouldKeepCherryConsumedWhenBatchIsCanceledDuringProcessing() {
+
+        CherryLot cherryLot = createCherryLot("CH-CANCEL-002", new BigDecimal("20.000"));
+        UUID batchId = processingBatchService.create(new CreateProcessingBatchRequest(
+                cherryLot.getId(), "PB-CANCEL-002", ProcessingMethod.NATURAL, new BigDecimal("12.000"),
+                LocalDate.of(2026, 10, 6))).id();
+        processingBatchService.startProcessing(batchId);
+
+        processingBatchService.cancel(batchId,
+                new CancelProcessingBatchRequest(LocalDate.of(2026, 10, 7), "Mould"));
+
+        assertThat(cherryLotRepository.findById(cherryLot.getId()).orElseThrow().getRemainingWeightKg())
+                .isEqualByComparingTo("8.000");
+        assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(cherryLot.getId())).hasSize(1);
     }
 
     @Test

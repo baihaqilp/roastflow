@@ -29,6 +29,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V10 | `V10__require_positive_processing_output.sql` | processing_batches: `output_green_bean_kg` NULL atau > 0 (sebelumnya ≥ 0) |
 | V11 | `V11__support_direct_green_bean_purchases.sql` | purchases.commodity; green_bean_lots: purchase_id → purchases, processing_method NOT NULL, processing_batch_id & hulling_date nullable, CHECK tepat satu sumber |
 | V12 | `V12__create_processing_steps.sql` | processing_steps |
+| V13 | `V13__add_processing_batch_cancellation.sql` | processing_batches: canceled_date, cancellation_reason, CHECK konsisten dengan status `CANCELED` |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 

@@ -189,8 +189,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V12** (`V12__create_processing_steps.sql`). Migration berikutnya **V13**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V12). Perubahan skema = migration baru.
+- Migration terakhir: **V13** (`V13__add_processing_batch_cancellation.sql`). Migration berikutnya **V14**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V13). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.

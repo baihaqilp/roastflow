@@ -77,6 +77,12 @@ public class ProcessingBatch {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(name = "canceled_date")
+    private LocalDate canceledDate;
+
+    @Column(name = "cancellation_reason", length = 500)
+    private String cancellationReason;
+
     @OneToMany(mappedBy = "processingBatch")
     @OrderBy("sequenceNo")
     private List<ProcessingStep> steps = new ArrayList<>();
@@ -168,6 +174,42 @@ public class ProcessingBatch {
         }
 
         this.status = ProcessingStatus.PROCESSING;
+    }
+
+    public LocalDate getCanceledDate() {
+        return canceledDate;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    // Returns true when no cherry has been touched yet, so the caller must put the input weight back on the lot.
+    public boolean cancel(LocalDate canceledDate, String reason) {
+
+        if (status != ProcessingStatus.PLANNED && status != ProcessingStatus.PROCESSING) {
+            throw new InvalidStateTransitionException(
+                    "Only PLANNED or PROCESSING batches can be canceled"
+            );
+        }
+
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessRuleViolationException("Cancellation reason is required");
+        }
+
+        // Once processing started the cherry is depulped or fermented and cannot return to stock.
+        boolean returnsCherry = status == ProcessingStatus.PLANNED;
+
+        if (!returnsCherry && canceledDate.isBefore(lastKnownDate())) {
+            throw new BusinessRuleViolationException(
+                    "Cancellation date cannot be before " + lastKnownDate()
+            );
+        }
+
+        this.canceledDate = canceledDate;
+        this.cancellationReason = reason;
+        this.status = ProcessingStatus.CANCELED;
+        return returnsCherry;
     }
 
     public List<ProcessingStep> getSteps() {

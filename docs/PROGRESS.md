@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 2 / K2 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 2 selesai)
 
 ## Posisi sekarang
 
-**Phase 2 — Processing Management.** Phase 0 dan Phase 1 selesai 2026-11-28.
+**Phase 3 — Green Bean & Sorting.** Phase 0–2 selesai 2026-11-28.
 
-**Task berikutnya:** aksi `cancel` batch (aturan stok disetujui pemilik).
+**Task berikutnya:** putuskan letak Sorting dan desain hasil sortir GOOD/DEFECT (butuh konfirmasi pemilik).
 
 ## Roadmap per phase
 
@@ -38,9 +38,9 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] **L9** V10: CHECK `output_green_bean_kg IS NULL OR > 0` (DB dev: 0 batch). Test native update ke 0 ditolak; tanpa V10 gagal. `./mvnw clean verify` 231/231
 - [x] **K3** V11 + `POST /green-bean-lots`: purchase `GREEN_BEAN` → GreenBeanLot (ledger `IN GREEN_BEAN` reference `PURCHASE`), batas alokasi dengan lock purchase, hulling penjual opsional (resting dari tanggal beli bila tidak diketahui), commodity salah → 422 di dua arah, CHECK tepat satu sumber. Mutation check: tanpa cek commodity gagal 3/3; tanpa lock concurrency test gagal 2/3 (race tidak deterministik). `./mvnw clean verify` 248/248
 
-### Phase 2 — Processing Management (🔄 aktif)
+### Phase 2 — Processing Management (✅ selesai 2026-11-28)
 - [x] **K2** V12 `processing_steps` + `POST/GET /processing-batches/{id}/steps` (ADR-014): urutan per metode di `ProcessingMethod`, wajib dan berurutan, `start-drying` setelah tahap terakhir, tanggal tidak mundur, berat opsional > 0, catatan ≤ 500. Mutation check: tanpa cek urutan/kelengkapan 3 test gagal. `./mvnw clean verify` 265/265
-- [ ] Aksi `cancel` (status CANCELLED sudah ada di enum) — putuskan perlakuan stok cherry
+- [x] Aksi `cancel` (V13, ADR-015): `PLANNED` → cherry kembali + ledger `IN` reference `PROCESSING_BATCH_CANCELLATION`; `PROCESSING` → cherry susut; `DRYING`+ → 409; tanggal & alasan wajib. Mutation check: tanpa pengembalian 2 test gagal. `./mvnw clean verify` 278/278
 - [x] **K4** Berat setelah rimbang dicatat di tahap `SORTING` (opsional); reject = input − berat itu, angka laporan tanpa stok (ADR-014)
 
 ### Phase 3 — Green Bean & Sorting
@@ -100,7 +100,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - `InventoryService.record(...)` — satu-satunya jalan modul lain mencatat ledger; `Propagation.MANDATORY` (wajib di transaksi pemanggil).
 
 ### Processing — ProcessingBatch
-- Enum (`processing/common`): `ProcessingMethod` = NATURAL, HONEY, WASHED, ANAEROBIC_NATURAL; `ProcessingStatus` = PLANNED, PROCESSING, DRYING, COMPLETED, CANCELLED.
+- Enum (`processing/common`): `ProcessingMethod` = NATURAL, HONEY, WASHED, ANAEROBIC_NATURAL; `ProcessingStatus` = PLANNED, PROCESSING, DRYING, COMPLETED, CANCELED (ejaan US, nama tersimpan).
 - Lifecycle: `PLANNED --start--> PROCESSING --(tahap per metode: /steps)--> --start-drying--> DRYING --complete--> COMPLETED` (ADR-014).
 - Create (satu transaksi): cek batchCode unik → `CherryLotService.consumeForProcessing` (lock, cek mulai ≥ tanggal beli, cek berat ≤ remaining, kurangi) → simpan batch → `InventoryService.record(OUT_PROCESSING)`.
 - Complete (satu transaksi): lock batch → `batch.complete()` → `GreenBeanLotService.createFromProcessingBatch` (cek kode lot unik, buat lot) → `InventoryService.record(IN GREEN_BEAN)` (ADR-010, ADR-012).
@@ -113,6 +113,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | POST | `/api/v1/processing-batches/{id}/start` | Mulai proses |
 | POST | `/api/v1/processing-batches/{id}/steps` | Catat tahap berikutnya (`stepType`, `startDate`, `endDate`?, `weightKg`?, `notes`?) |
 | GET | `/api/v1/processing-batches/{id}/steps` | Daftar tahap berurutan |
+| POST | `/api/v1/processing-batches/{id}/cancel` | Body `canceledDate`, `reason` → batal (ADR-015) |
 | POST | `/api/v1/processing-batches/{id}/start-drying` | Body `dryingStartDate` (wajib, ≥ `startDate`) → mulai jemur |
 | POST | `/api/v1/processing-batches/{id}/complete` | Body `outputGreenBeanKg`, `dryingEndDate`, `hullingDate`, `greenBeanLotCode` → buat GreenBeanLot + `IN GREEN_BEAN` |
 
@@ -133,7 +134,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah K2 → **265/265 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah cancel → **278/278 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
@@ -147,6 +148,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-28 — Phase 2 / cancel: migration **V13**. Ditemukan saat coding: enum tersimpan adalah `CANCELED`, bukan `CANCELLED` seperti di dokumen — kode dipertahankan, dokumen diperbaiki. **Phase 2 selesai.** **Perubahan API:** response batch punya `canceledDate` & `cancellationReason`. Hasil: `./mvnw clean verify` 278/278, 0 `localhost:5432`.
 - 2026-11-28 — Phase 2 / K2: tahap proses per metode, migration **V12** (rancangan disetujui pemilik). **Perubahan perilaku:** `start-drying` sekarang 422 bila tahap metode belum lengkap; batch di-lock saat mulai jemur. Test lama disesuaikan dengan mencatat tahap metode sebelum jemur (tidak ada test yang dihapus). Hasil: `./mvnw clean verify` 265/265, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / K3: pembelian green bean langsung, migration **V11** (disetujui pemilik). **Perubahan API:** `commodity` opsional di request & response purchase, `purchaseId`/`processingMethod` di response green bean lot, `processingBatchId` bisa `null`; pesan alokasi menjadi `"Lot weight X kg exceeds unallocated purchase weight Y kg"`. **Phase 1 selesai.** Hasil: `./mvnw clean verify` 248/248, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / L9: migration **V10** (disetujui pemilik), CHECK output sama dengan domain. Hasil: `./mvnw clean verify` 231/231, 0 `localhost:5432`.

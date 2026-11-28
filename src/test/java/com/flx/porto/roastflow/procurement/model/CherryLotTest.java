@@ -80,4 +80,25 @@ class CherryLotTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Quantity must be greater than zero");
     }
+
+    @Test
+    void shouldRestoreWeightAndAvailabilityWhenUnprocessedCherryReturns() {
+
+        CherryLot cherryLot = new CherryLot(mock(Purchase.class), "CL-2026-014", new BigDecimal("20.000"));
+        cherryLot.decreaseRemainingWeight(new BigDecimal("20.000"));
+
+        cherryLot.returnUnprocessedWeight(new BigDecimal("20.000"));
+
+        assertThat(cherryLot.getRemainingWeightKg()).isEqualByComparingTo("20.000");
+        assertThat(cherryLot.getStatus()).isEqualTo(CherryLotStatus.AVAILABLE);
+    }
+
+    @Test
+    void shouldTreatReturnBeyondInitialWeightAsBug() {
+
+        CherryLot cherryLot = new CherryLot(mock(Purchase.class), "CL-2026-015", new BigDecimal("20.000"));
+
+        assertThatThrownBy(() -> cherryLot.returnUnprocessedWeight(new BigDecimal("0.001")))
+                .isExactlyInstanceOf(IllegalStateException.class);
+    }
 }

@@ -129,4 +129,20 @@ public class CherryLotServiceImpl implements CherryLotService {
 
         return cherryLotRepository.save(cherryLot);
     }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CherryLot returnFromCanceledProcessing(UUID cherryLotId, BigDecimal quantityKg) {
+
+        CherryLot cherryLot = cherryLotRepository.findByIdForUpdate(cherryLotId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Cherry lot not found: " + cherryLotId
+                        )
+                );
+
+        cherryLot.returnUnprocessedWeight(quantityKg);
+
+        return cherryLotRepository.save(cherryLot);
+    }
 }

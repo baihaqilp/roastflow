@@ -20,6 +20,8 @@ public record ProcessingBatchResponse(
         LocalDate dryingEndDate,
         BigDecimal outputGreenBeanKg,
         ProcessingStatus status,
+        LocalDate canceledDate,
+        String cancellationReason,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
@@ -38,6 +40,8 @@ public record ProcessingBatchResponse(
                 batch.getDryingEndDate(),
                 batch.getOutputGreenBeanKg(),
                 batch.getStatus(),
+                batch.getCanceledDate(),
+                batch.getCancellationReason(),
                 batch.getCreatedAt(),
                 batch.getUpdatedAt()
         );
