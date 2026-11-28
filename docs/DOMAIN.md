@@ -28,7 +28,7 @@ Kadang bisnis **membeli green bean langsung** (tanpa cherry) → nanti perlu jal
 
 ## 3. Pembelian cherry
 
-Dicatat: supplier, kebun (farm/origin), varietas, tanggal beli, harga per kg, total berat, total nilai (dihitung = harga/kg × berat).
+Dicatat: supplier, kebun (farm/origin), varietas, tanggal beli, harga per kg, total berat, total nilai (dihitung = harga/kg × berat, dibulatkan 2 desimal `HALF_UP`; hasil 0 setelah dibulatkan ditolak).
 Skala: biasanya 5–50 kg per kedatangan.
 
 **Purchase ≠ CherryLot.** Purchase adalah transaksi komersial; CherryLot adalah stok fisik yang bisa dipakai/dibagi.

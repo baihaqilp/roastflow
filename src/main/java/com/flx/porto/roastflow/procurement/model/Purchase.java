@@ -4,6 +4,7 @@ import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -11,6 +12,10 @@ import java.util.UUID;
 @Entity
 @Table(name = "purchases")
 public class Purchase {
+
+    // NUMERIC(18,2): money keeps 2 decimals and at most 16 integer digits.
+    private static final int AMOUNT_SCALE = 2;
+    private static final BigDecimal MAX_TOTAL_AMOUNT = new BigDecimal("9999999999999999.99");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -63,7 +68,20 @@ public class Purchase {
         this.purchaseDate = purchaseDate;
         this.pricePerKg = pricePerKg;
         this.totalWeightKg = totalWeightKg;
-        this.totalAmount = pricePerKg.multiply(totalWeightKg);
+        this.totalAmount = calculateTotalAmount(pricePerKg, totalWeightKg);
+    }
+
+    // Rounded here, not by PostgreSQL, so the created response equals the stored value (ADR-013).
+    private static BigDecimal calculateTotalAmount(BigDecimal pricePerKg, BigDecimal totalWeightKg) {
+        BigDecimal amount = pricePerKg.multiply(totalWeightKg).setScale(AMOUNT_SCALE, RoundingMode.HALF_UP);
+
+        if (amount.signum() <= 0) {
+            throw new BusinessRuleViolationException("Total amount must be greater than zero after rounding");
+        }
+        if (amount.compareTo(MAX_TOTAL_AMOUNT) > 0) {
+            throw new BusinessRuleViolationException("Total amount exceeds the maximum supported value");
+        }
+        return amount;
     }
 
     @PrePersist

@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 1 / H2 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 1 / M5 selesai)
 
 ## Posisi sekarang
 
 **Phase 1 — Procurement & Inventory Integrity.** Phase 0 (fondasi & keamanan test) selesai 2026-11-28. Berikutnya: ledger inventory lengkap dan batas alokasi stok.
 
-**Task berikutnya:** M5 — aturan skala & rounding `totalAmount` (NUMERIC(18,2)) eksplisit + test.
+**Task berikutnya:** test concurrency pengurangan stok cherry saat processing.
 
 ## Roadmap per phase
 
@@ -29,7 +29,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 ### Phase 1 — Procurement & Inventory Integrity (🔄 aktif)
 - [x] **H1** `CherryLotServiceImpl.create` mencatat `IN CHERRY` (reference `PURCHASE` + purchase id) lewat `InventoryService` di transaksi yang sama. `CherryLotServiceIntegrationTest` 2 (baris ledger + rollback bersama). Mutation check: tanpa `record` 2 test gagal; dengan `REQUIRES_NEW` test rollback gagal (ledger yatim). `./mvnw clean verify` 196/196
 - [x] **H2** Total berat awal CherryLot per Purchase ≤ berat purchase: lock baris purchase (`findByIdForUpdate`) + `sumInitialWeightKgByPurchaseId` + `Purchase.ensureCanAllocate` (422 dengan angka sisa). Concurrency test pertama: dua lot 6 kg bersamaan pada purchase 10 kg → tepat 1 lolos; tanpa lock gagal 5/5 run. ADR-007 diperluas. `./mvnw clean verify` 204/204
-- [ ] **M5** Aturan skala & rounding `totalAmount` (NUMERIC(18,2)) eksplisit + test
+- [x] **M5** `totalAmount` dibulatkan di `Purchase` (`HALF_UP`, 2 desimal, ADR-013); `0.00` atau > `NUMERIC(18,2)` → 422 (sebelumnya 409 dari DB). Bug yang tertutup: response create berisi 5 desimal, GET berisi 2. Mutation check: tanpa pembulatan 7 test gagal. `./mvnw clean verify` 211/211
 - [ ] **M6** Keunikan di DB: nama supplier/farm, kode lot/batch case-insensitive (migration baru)
 - [ ] Test concurrency untuk lock stok saat processing (dua batch bersamaan pada CherryLot yang sama) — pola test dari H2 bisa dipakai ulang
 - [ ] **L2** Timeout untuk pessimistic lock
@@ -87,7 +87,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - **Supplier** — `/api/v1/suppliers`: nama unik case-insensitive di service (belum di DB, M6) → 409 bila duplikat.
 - **Farm** — `/api/v1/farms`: name, origin.
 - **CoffeeVariety** — `/api/v1/coffee-varieties`: nama unik (DB UNIQUE case-sensitive).
-- **Purchase** — `/api/v1/purchases`: Supplier + Farm + CoffeeVariety; purchaseDate, pricePerKg, totalWeightKg; `totalAmount` dihitung server (skala belum eksplisit, M5).
+- **Purchase** — `/api/v1/purchases`: Supplier + Farm + CoffeeVariety; purchaseDate, pricePerKg, totalWeightKg; `totalAmount` dihitung server, 2 desimal `HALF_UP` (ADR-013).
 - **CherryLot** — `/api/v1/cherry-lots`: dari Purchase; lotCode unik, initialWeightKg, remainingWeightKg, status (String).
   - Aturan: initial > 0, remaining ≥ 0, remaining ≤ initial, total initial semua lot per purchase ≤ berat purchase (H2, purchase di-lock).
   - `decreaseRemainingWeight(quantity)`; `findByIdForUpdate(UUID)` pessimistic lock.
@@ -129,20 +129,21 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah H2 → **204/204 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah M5 → **211/211 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
-| Domain | `PurchaseTest` 4, `CherryLotTest` 3, `ProcessingBatchTest` 13, `GreenBeanLotTest` 12 |
+| Domain | `PurchaseTest` 10, `CherryLotTest` 3, `ProcessingBatchTest` 13, `GreenBeanLotTest` 12 |
 | Service unit | procurement 5 class (`CherryLotServiceImplTest` 13), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 13, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 20, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 8 |
-| Repository integration | procurement 4 class, `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
+| Repository integration | procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
 | Service integration | `CherryLotServiceIntegrationTest` 5 (ledger `IN`, rollback bersama, batas alokasi, concurrency), `ProcessingBatchServiceIntegrationTest` 6 (create atomik, rollback, complete + rollback, kode lot duplikat), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test baru untuk alokasi purchase (H2); pengurangan stok processing belum (Phase 1).
 
 ## Log sesi
 
+- 2026-11-28 — Phase 1 / M5: pembulatan uang eksplisit (ADR-013, `HALF_UP` dipilih pemilik). Contoh: 35000.55 × 10.123 = 354310.56765 → 354310.57 baik di response maupun DB. Hasil: `./mvnw clean verify` 211/211, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / H2: batas alokasi purchase. Sebelumnya tiap lot hanya dibandingkan dengan berat purchase, jadi 3 × 20 kg dari purchase 25 kg lolos. Sekarang purchase di-lock dan total lot dijumlah. **Perubahan pesan 422** (disetujui): `"Cherry lot weight X kg exceeds unallocated purchase weight Y kg"`. Mutation check: tanpa lock concurrency test gagal 5/5; dengan lock lulus 3/3. Hasil: `./mvnw clean verify` 204/204, 0 `localhost:5432`.
 - 2026-11-28 — Phase 1 / H1: CherryLot baru mencatat `IN CHERRY` di ledger dalam transaksi yang sama, sehingga saldo ledger cherry tidak lagi minus setelah `OUT_PROCESSING`. Reference `PURCHASE` karena purchase adalah aktivitas bisnis yang memasukkan stok. **Data dev lama:** 1 `cherry_lots` dibuat sebelum H1 tanpa baris `IN` — dibiarkan (keputusan pemilik, data dev); rekonsiliasi Phase 5 akan menandainya. Hasil: `./mvnw clean verify` 196/196, 0 `localhost:5432`.
 - 2026-11-28 — Phase 0 / L3 + L6: `FarmServiceImpl.findById` read-only, placeholder `roasting/model/entity.java` dihapus (tidak direferensikan). **Phase 0 selesai.** Hasil: `./mvnw clean verify` 193/193, 0 `localhost:5432`.

@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.procurement.model.Farm;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.Supplier;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -18,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class PurchaseRepositoryIntegrationTest {
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private PurchaseRepository purchaseRepository;
@@ -122,6 +126,30 @@ class PurchaseRepositoryIntegrationTest {
 
         assertThat(savedPurchase.getTotalAmount())
                 .isEqualByComparingTo("525000");
+    }
+
+    @Test
+    void shouldReturnSameTotalAmountBeforeAndAfterReload() {
+
+        Supplier supplier = supplierRepository.save(new Supplier("Pak Budi", null, "Banjarnegara"));
+        Farm farm = farmRepository.save(new Farm("Kebun Budi", "Banjarnegara"));
+        CoffeeVariety variety = coffeeVarietyRepository.save(new CoffeeVariety("Andungsari"));
+
+        Purchase saved = purchaseRepository.save(new Purchase(
+                supplier,
+                farm,
+                variety,
+                LocalDate.of(2026, 10, 1),
+                new BigDecimal("35000.55"),
+                new BigDecimal("10.123")
+        ));
+        entityManager.flush();
+        entityManager.clear();
+
+        Purchase reloaded = purchaseRepository.findById(saved.getId()).orElseThrow();
+
+        assertThat(saved.getTotalAmount()).isEqualTo(new BigDecimal("354310.57"));
+        assertThat(reloaded.getTotalAmount()).isEqualTo(saved.getTotalAmount());
     }
 
     @Test
