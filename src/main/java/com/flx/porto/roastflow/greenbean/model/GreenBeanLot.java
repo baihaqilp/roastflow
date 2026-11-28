@@ -277,6 +277,24 @@ public class GreenBeanLot {
         return new GreenBeanSorting(this, sortedDate, inputWeightKg, goodWeightKg, defectWeightKg, notes);
     }
 
+    // Sorting is mandatory before roasting, so only GOOD lots can be roasted.
+    public void consumeForRoasting(BigDecimal quantityKg, LocalDate roastDate) {
+        if (grade != GreenBeanGrade.GOOD) {
+            throw new BusinessRuleViolationException("Only GOOD lots can be roasted; sort the lot first");
+        }
+
+        if (!isReadyForRoasting(roastDate)) {
+            throw new BusinessRuleViolationException("Lot is still resting until " + getRestingEndDate());
+        }
+
+        if (roastDate.isBefore(sourceSorting.getSortedDate())) {
+            throw new BusinessRuleViolationException(
+                    "Roast date cannot be before the sorting date " + sourceSorting.getSortedDate());
+        }
+
+        decreaseRemainingWeight(quantityKg);
+    }
+
     public GreenBeanDisposition dispose(
             DispositionType dispositionType,
             LocalDate dispositionDate,

@@ -192,6 +192,15 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
         return GreenBeanDispositionResponse.from(disposition);
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public GreenBeanLot consumeForRoasting(UUID lotId, BigDecimal quantityKg, LocalDate roastDate) {
+
+        GreenBeanLot lot = lockLot(lotId);
+        lot.consumeForRoasting(quantityKg, roastDate);
+        return greenBeanLotRepository.save(lot);
+    }
+
     private GreenBeanLot lockLot(UUID lotId) {
         return greenBeanLotRepository.findByIdForUpdate(lotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Green bean lot not found: " + lotId));

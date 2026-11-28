@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-28 (Phase 3 selesai)
+**Terakhir diperbarui:** 2026-11-28 (Phase 4 selesai)
 
 ## Posisi sekarang
 
-**Phase 4 — Roasting Management.** Phase 0–3 selesai 2026-11-28.
+**Phase 5 — End-to-End Business Workflow.** Phase 0–4 selesai 2026-11-28.
 
-**Task berikutnya:** RoastingBatch dari lot GOOD (tanggal, berat input/output, roast level, catatan profil; satu lot sumber).
+**Task berikutnya:** test end-to-end purchase → roasting, lalu rekonsiliasi saldo ledger dan endpoint traceability.
 
 ## Roadmap per phase
 
@@ -49,10 +49,10 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [ ] **K4** (ditunda) lot green bean dari reject rimbang — saat ini reject hanya angka laporan (ADR-014)
 - [ ] (opsional) Kode lot green bean di-generate server (SEQUENCE)
 
-### Phase 4 — Roasting Management
-- [ ] RoastingBatch: input green bean & output roasted aktual, roasting loss aktual
-- [ ] Validasi resting ≥ 14 hari (`GreenBeanLot.isReadyForRoasting`)
-- [ ] Inventory `OUT_ROASTING` (green bean) + `IN ROASTED_COFFEE`
+### Phase 4 — Roasting Management (✅ selesai 2026-11-28)
+- [x] RoastingBatch (V15, ADR-017): `POST/GET /roasting-batches`, satu lot GOOD, input/output aktual, loss kg & %, roast level, catatan profil; output < input (domain + CHECK). Mutation check: 4 test gagal. `./mvnw clean verify` 313/313
+- [x] Resting ≥ 14 hari dan tanggal roasting ≥ tanggal sorting (`GreenBeanLot.consumeForRoasting`)
+- [x] Inventory `OUT_ROASTING` (green bean) + `IN ROASTED_COFFEE`, reference `ROASTING_BATCH`, satu transaksi
 
 ### Phase 5 — End-to-End Business Workflow
 - [ ] Test end-to-end purchase → cherry → processing → green bean → sorting → roasting
@@ -81,7 +81,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | Processing | ✅ Dasar | ProcessingBatch + lifecycle sementara (K2) + pengurangan stok cherry |
 | Green Bean | ✅ Dasar | GreenBeanLot dari `complete` batch atau dari pembelian langsung (`POST`), endpoint baca |
 | Sorting | ✅ Dasar | Lot anak GOOD/DEFECT, disposisi DEFECT (ADR-016) |
-| Roasting | ⬜ Belum | — |
+| Roasting | ✅ Dasar | RoastingBatch + RoastedCoffeeLot dari lot GOOD (ADR-017) |
 | Security / CI / docs portfolio | ⬜ Belum | — |
 
 ### Procurement
@@ -136,20 +136,21 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah sorting → **295/295 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah roasting → **313/313 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
-| Domain | `PurchaseTest` 10, `CherryLotTest` 4, `ProcessingBatchTest` 13, `ProcessingStepRulesTest` 10, `GreenBeanLotTest` 18, `GreenBeanSortingTest` 10 |
+| Domain | `PurchaseTest` 10, `CherryLotTest` 4, `ProcessingBatchTest` 13, `ProcessingStepRulesTest` 10, `GreenBeanLotTest` 18, `GreenBeanSortingTest` 14, `RoastingBatchTest` 4 |
 | Service unit | procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 8, `InventoryServiceImplTest` 1 |
-| Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 8, `GlobalExceptionHandlerTest` 9 |
+| Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 8, `GlobalExceptionHandlerTest` 9, `RoastingBatchControllerTest` 4 |
 | Repository integration | `CaseInsensitiveUniqueIndexIntegrationTest` 6, procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 6, `GreenBeanLotRepositoryIntegrationTest` 7 |
-| Service integration | `GreenBeanSortingIntegrationTest` 4 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 4 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-28 — Phase 4 / roasting: migration **V15**, modul `roasting` baru (roast level tetap disetujui pemilik). **Phase 4 selesai.** Hasil: `./mvnw clean verify` 313/313, 0 `localhost:5432`.
 - 2026-11-28 — Phase 3 / sorting: migration **V14** (model split lot disetujui pemilik). **Phase 3 selesai.** **Perubahan API:** response green bean lot punya `sourceSortingId` dan `grade`. Hasil: `./mvnw clean verify` 295/295, 0 `localhost:5432`.
 - 2026-11-28 — Phase 2 / cancel: migration **V13**. Ditemukan saat coding: enum tersimpan adalah `CANCELED`, bukan `CANCELLED` seperti di dokumen — kode dipertahankan, dokumen diperbaiki. **Phase 2 selesai.** **Perubahan API:** response batch punya `canceledDate` & `cancellationReason`. Hasil: `./mvnw clean verify` 278/278, 0 `localhost:5432`.
 - 2026-11-28 — Phase 2 / K2: tahap proses per metode, migration **V12** (rancangan disetujui pemilik). **Perubahan perilaku:** `start-drying` sekarang 422 bila tahap metode belum lengkap; batch di-lock saat mulai jemur. Test lama disesuaikan dengan mencatat tahap metode sebelum jemur (tidak ada test yang dihapus). Hasil: `./mvnw clean verify` 265/265, 0 `localhost:5432`.

@@ -9,6 +9,7 @@ import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,9 @@ public interface GreenBeanLotService {
     );
 
     GreenBeanSortingResponse sort(UUID lotId, SortGreenBeanLotRequest request);
+
+    // Locks the GOOD lot and decreases it; the caller records the inventory ledger entry.
+    GreenBeanLot consumeForRoasting(UUID lotId, BigDecimal quantityKg, LocalDate roastDate);
 
     List<GreenBeanSortingResponse> findSortings(UUID lotId);
 

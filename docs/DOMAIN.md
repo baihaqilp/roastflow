@@ -77,6 +77,7 @@ Aturan:
 ## 6. Roasting
 
 - Penyusutan ±20% hanya **estimasi**. Simpan **berat input & output aktual**, hitung loss aktual.
+- Roasting hanya dari lot green bean **GOOD** (sudah disortir), satu lot per batch (belum ada blend). Dicatat: tanggal, berat input/output, roast level (`LIGHT`, `MEDIUM_LIGHT`, `MEDIUM`, `MEDIUM_DARK`, `DARK`), catatan profil. Output harus lebih ringan dari input (ADR-017).
 - Estimasi kebutuhan: `requiredGreenBean = targetRoasted / expectedYield` (mis. 1 kg / 0.8 = 1.25 kg).
 - Dua skenario:
   - Berdasarkan pesanan (biasanya target 1 kg roasted).

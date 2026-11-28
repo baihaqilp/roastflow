@@ -144,4 +144,45 @@ class GreenBeanSortingTest {
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("Disposition date cannot be before the sorting date 2026-10-15");
     }
+
+    @Test
+    void shouldConsumeGoodLotForRoasting() {
+
+        GreenBeanSorting sorting = unsortedLot().sort(RESTED, new BigDecimal("10.000"), new BigDecimal("9.000"), BigDecimal.ZERO, null);
+        GreenBeanLot good = new GreenBeanLot(sorting, "GB-GOOD", new BigDecimal("9.000"), GreenBeanGrade.GOOD);
+
+        good.consumeForRoasting(new BigDecimal("1.250"), RESTED.plusDays(1));
+
+        assertThat(good.getRemainingWeightKg()).isEqualByComparingTo("7.750");
+    }
+
+    @Test
+    void shouldRefuseToRoastUnsortedLot() {
+
+        assertThatThrownBy(() -> unsortedLot().consumeForRoasting(new BigDecimal("1.000"), RESTED))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Only GOOD lots can be roasted; sort the lot first");
+    }
+
+    @Test
+    void shouldRefuseToRoastDefectLot() {
+
+        GreenBeanSorting sorting = unsortedLot().sort(RESTED, new BigDecimal("10.000"), new BigDecimal("7.000"), new BigDecimal("3.000"), null);
+        GreenBeanLot defect = new GreenBeanLot(sorting, "GB-DEF", new BigDecimal("3.000"), GreenBeanGrade.DEFECT);
+
+        assertThatThrownBy(() -> defect.consumeForRoasting(new BigDecimal("1.000"), RESTED))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Only GOOD lots can be roasted; sort the lot first");
+    }
+
+    @Test
+    void shouldRefuseRoastDateBeforeSorting() {
+
+        GreenBeanSorting sorting = unsortedLot().sort(RESTED.plusDays(5), new BigDecimal("10.000"), new BigDecimal("9.000"), BigDecimal.ZERO, null);
+        GreenBeanLot good = new GreenBeanLot(sorting, "GB-GOOD", new BigDecimal("9.000"), GreenBeanGrade.GOOD);
+
+        assertThatThrownBy(() -> good.consumeForRoasting(new BigDecimal("1.000"), RESTED.plusDays(4)))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Roast date cannot be before the sorting date 2026-10-20");
+    }
 }

@@ -1,0 +1,11 @@
+package com.flx.porto.roastflow.roasting.repository;
+
+import com.flx.porto.roastflow.roasting.model.RoastingBatch;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.UUID;
+
+public interface RoastingBatchRepository extends JpaRepository<RoastingBatch, UUID> {
+
+    boolean existsByBatchCodeIgnoreCase(String batchCode);
+}

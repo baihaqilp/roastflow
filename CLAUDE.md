@@ -112,7 +112,7 @@ com.flx.porto.roastflow
 ├── inventory/            # InventoryTransaction
 │   ├── common/           # enum: InventoryLotType, InventoryTransactionType
 │   ├── model/  repository/  service/
-└── roasting/             # belum dikerjakan
+└── roasting/             # RoastingBatch, RoastedCoffeeLot (ADR-017)
 ```
 
 Aturan:
@@ -152,7 +152,7 @@ Aturan:
 ### Repository
 - `JpaRepository<Xxx, UUID>`.
 - Cek duplikat: `existsByNameIgnoreCase`, `existsByLotCodeIgnoreCase`, `existsByBatchCodeIgnoreCase`.
-- Lock untuk pengurangan stok/alokasi: `findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)` + hint `jakarta.persistence.lock.timeout` = 3000 ms (ada di `CherryLotRepository`, `PurchaseRepository`, `ProcessingBatchRepository`). Lock baru wajib ikut pola ini.
+- Lock untuk pengurangan stok/alokasi: `findByIdForUpdate(UUID id)` dengan `@Lock(LockModeType.PESSIMISTIC_WRITE)` + hint `jakarta.persistence.lock.timeout` = 3000 ms (ada di `CherryLotRepository`, `PurchaseRepository`, `ProcessingBatchRepository`, `GreenBeanLotRepository`). Lock baru wajib ikut pola ini.
 - Repository hanya dipakai oleh service **di modulnya sendiri** (lihat bagian 12, K1).
 
 ### Service
@@ -189,8 +189,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V14** (`V14__create_green_bean_sorting.sql`). Migration berikutnya **V15**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V14). Perubahan skema = migration baru.
+- Migration terakhir: **V15** (`V15__create_roasting.sql`). Migration berikutnya **V16**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V15). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.
@@ -261,7 +261,7 @@ Urutan resmi ada di `AGENTS.md` §11. Penomoran yang dipakai di percakapan dan `
 | 6 | Security & Production Readiness |
 | 7 | Quality, Documentation & Portfolio |
 
-**Posisi saat ini: Phase 1** (Phase 0 selesai 2026-11-28; urutan temuan dari audit 2026-11-26).
+**Posisi saat ini: Phase 5** (Phase 0–4 selesai 2026-11-28).
 Jangan mengerjakan beberapa phase sekaligus. Kerjakan satu task yang disetujui sampai selesai dan terverifikasi.
 
 Prinsip:
