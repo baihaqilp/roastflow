@@ -75,7 +75,8 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
 - [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
-- [ ] Coverage (JaCoCo), dependency scanning
+- [x] Coverage JaCoCo 0.8.16 (disetujui pemilik): laporan di `verify`, batas minimum 90% baris / 80% branch (aktual 94,0% / 86,3%), ringkasan + laporan HTML di CI. Mutation check: batas 99% → build gagal. Celah terbesar: endpoint sorting/disposisi/penimbangan belum punya controller test (`GreenBeanLotController`, `RoastedCoffeeLotController`)
+- [ ] Dependency scanning
 - [ ] **M2** Perbaiki N+1 di list Purchase; **M3** pagination list endpoint
 - [x] README (English): alur bisnis + diagram arsitektur (Mermaid), highlight berbasis ADR, testing, cara menjalankan, ringkasan API; dependency modul dicek dari import nyata
 - [ ] OpenAPI, ERD
@@ -146,7 +147,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah backup & restore → **369/369 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah backup & restore → **369/369 lulus** (JDK 21). Coverage JaCoCo 2026-11-29: baris 94,0%, branch 86,3% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -160,6 +161,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Phase 7 / JaCoCo (plugin baru disetujui pemilik). Diukur dulu, lalu batas ditetapkan di bawah angka nyata supaya berfungsi sebagai pengaman penurunan, bukan target. Hasil: `./mvnw clean verify` 369/369, coverage baris 94,0%, branch 86,3%.
 - 2026-11-28 — Phase 7 / README. Klaim dicek terhadap kode: 24 ADR, 369 test, V1–V18, dan dependency modul dari import (menemukan panah `greenbean → processing` yang hampir terlewat; siklus processing ↔ greenbean disebut terbuka).
 - 2026-11-28 — Phase 7 / CI. Run pertama `ec4aaa6` sukses; durasi ±63 detik dicek terhadap lokal (66 detik) agar hijau bukan karena test dilewati, lalu ditambah ringkasan jumlah test di halaman run.
 - 2026-11-28 — Phase 6 / compose + HTTPS. Uji stack nyata (`roastflow-check`, port 18443/15434, dihapus setelahnya; container lain tidak disentuh): health 200 via HTTPS/HTTP2, 401 + HSTS tanpa token, login + token 200, spoof `X-Forwarded-For` tetap 429, backup DB compose V18 lolos verifikasi (0 selisih). Tanpa perubahan kode Java.

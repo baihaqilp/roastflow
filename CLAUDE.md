@@ -73,7 +73,7 @@ Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pen
 | Security | Spring Security 7, JWT HS256 via `spring-boot-starter-oauth2-resource-server` (ADR-021) |
 | Lainnya | Spring Boot Actuator (health), Docker |
 
-Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): OpenAPI/Swagger, Redis, Kafka, CI/CD, cloud.
+Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): OpenAPI/Swagger, Redis, Kafka, cloud. CI (GitHub Actions) dan JaCoCo sudah dipakai.
 
 ## 4. Perintah
 
@@ -84,7 +84,7 @@ ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_P
 ./mvnw -Dtest=ProcessingBatchServiceIntegrationTest test   # satu test class
 ./mvnw -Dtest=ClassA,ClassB test             # beberapa class
 ./mvnw clean test                            # bersihkan lalu test
-./mvnw verify                                # verifikasi penuh sebelum task dinyatakan selesai (AGENTS.md §6)
+./mvnw verify                                # verifikasi penuh + coverage JaCoCo (gagal bila < 90% baris / 80% branch)
 ./scripts/backup.sh                          # backup DB (read-only); uji dengan ./scripts/verify-backup.sh <file> (docs/OPERATIONS.md)
 docker compose up -d --build                 # stack HTTPS: Caddy → app → PostgreSQL 18; secret dari .env (lihat .env.example)
 ```

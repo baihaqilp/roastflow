@@ -48,6 +48,34 @@ jobs:
           print(f"| {totals['tests']} | {totals['failures']} | {totals['errors']} | {totals['skipped']} |")
           PY
 
+      - name: Coverage summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv, os
+          path = "target/site/jacoco/jacoco.csv"
+          if not os.path.exists(path):
+              print("\nNo coverage report (build stopped before verify).")
+              raise SystemExit
+          rows = list(csv.DictReader(open(path)))
+          def ratio(counter):
+              missed = sum(int(r[counter + "_MISSED"]) for r in rows)
+              covered = sum(int(r[counter + "_COVERED"]) for r in rows)
+              return f"{covered / (missed + covered):.1%}"
+          print("\n| Line coverage | Branch coverage | Floor |")
+          print("| --- | --- | --- |")
+          print(f"| {ratio('LINE')} | {ratio('BRANCH')} | 90% line, 80% branch |")
+          PY
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
