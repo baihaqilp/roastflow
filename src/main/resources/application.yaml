@@ -32,3 +32,15 @@ management:
   endpoint:
     health:
       show-details: never
+
+roastflow:
+  security:
+    jwt:
+      # No default on purpose: startup fails until a 32+ byte secret is provided.
+      secret: ${ROASTFLOW_JWT_SECRET:}
+      issuer: roastflow
+      access-token-ttl: 15m
+      refresh-token-ttl: 14d
+    bootstrap-owner:
+      username: ${ROASTFLOW_OWNER_USERNAME:}
+      password: ${ROASTFLOW_OWNER_PASSWORD:}

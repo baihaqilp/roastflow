@@ -7,6 +7,7 @@ import com.flx.porto.roastflow.inventory.model.dto.ReconciliationResponse;
 import com.flx.porto.roastflow.inventory.service.InventoryReconciliationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -22,6 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(InventoryReconciliationController.class)
+// Security rules are tested with real tokens in SecurityIntegrationTest; this slice covers MVC mapping and validation.
+@AutoConfigureMockMvc(addFilters = false)
 @Import(GlobalExceptionHandler.class)
 class InventoryReconciliationControllerTest {
 

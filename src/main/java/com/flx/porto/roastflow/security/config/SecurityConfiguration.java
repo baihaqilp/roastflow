@@ -1,0 +1,85 @@
+package com.flx.porto.roastflow.security.config;
+
+import com.flx.porto.roastflow.common.exception.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+
+@Configuration
+@EnableConfigurationProperties(SecurityProperties.class)
+public class SecurityConfiguration {
+
+    private static final String OWNER = "OWNER";
+    private static final String PROCESSING_OPERATOR = "PROCESSING_OPERATOR";
+    private static final String ROASTING_OPERATOR = "ROASTING_OPERATOR";
+
+    // Deny by default: every route needs a rule below, and anything unlisted is refused.
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            ObjectMapper objectMapper
+    ) throws Exception {
+        http
+                // Bearer tokens in a header are not sent automatically by browsers, so CSRF does not apply.
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        .requestMatchers("/api/v1/processing-batches/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cherry-lots/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
+                        .requestMatchers("/api/v1/roasting-batches/**", "/api/v1/roasted-coffee-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
+                        // Prices, supplier contacts, sorting, weighing and reconciliation stay with the owner.
+                        .requestMatchers("/api/v1/**").hasRole(OWNER)
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                        .authenticationEntryPoint((request, response, exception) ->
+                                writeError(objectMapper, request, response, HttpStatus.UNAUTHORIZED, "Authentication required")))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) ->
+                                writeError(objectMapper, request, response, HttpStatus.UNAUTHORIZED, "Authentication required"))
+                        .accessDeniedHandler((request, response, exception) ->
+                                writeError(objectMapper, request, response, HttpStatus.FORBIDDEN, "Access denied")));
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    private static void writeError(ObjectMapper objectMapper, HttpServletRequest request, HttpServletResponse response,
+                                   HttpStatus status, String message) throws IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        if (status == HttpStatus.UNAUTHORIZED) {
+            response.setHeader("WWW-Authenticate", "Bearer");
+        }
+        objectMapper.writeValue(response.getOutputStream(), new ApiErrorResponse(
+                OffsetDateTime.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI()));
+    }
+}

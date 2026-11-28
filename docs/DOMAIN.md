@@ -112,7 +112,18 @@ Rekonsiliasi (`GET /api/v1/inventory/reconciliation`): saldo ledger per lot haru
 - **Owner** — semua data, laporan, biaya.
 - **Processing operator** — mencatat processing, jemur, hulling.
 - **Roasting operator** — mencatat roasting.
-(Role baru relevan saat Spring Security masuk.)
+
+Akses (ADR-021, deny-by-default):
+
+| Area | OWNER | PROCESSING_OPERATOR | ROASTING_OPERATOR |
+| --- | --- | --- | --- |
+| Supplier, farm, varietas, purchase (harga, kontak) | ✅ | ❌ | ❌ |
+| Cherry lot (baca) | ✅ | ✅ | ❌ |
+| Processing batch (semua aksi) | ✅ | ✅ | ❌ |
+| Green bean lot (baca, termasuk traceability) | ✅ | ❌ | ✅ |
+| Green bean: beli, sortir, disposisi, timbang ulang | ✅ | ❌ | ❌ |
+| Roasting batch, roasted coffee lot (termasuk timbang ulang) | ✅ | ❌ | ✅ |
+| Rekonsiliasi inventory | ✅ | ❌ | ❌ |
 
 ## 10. Kandidat entity
 

@@ -5,3 +5,9 @@ spring:
     url: ""
     username: ""
     password: ""
+
+# Test-only signing key; production reads ROASTFLOW_JWT_SECRET and has no fallback.
+roastflow:
+  security:
+    jwt:
+      secret: test-only-jwt-secret-with-at-least-32-bytes

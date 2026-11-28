@@ -69,14 +69,16 @@ Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pen
 | Migration | Flyway (`src/main/resources/db/migration`) |
 | Validation | Jakarta Validation |
 | Test | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers (PostgreSQL) |
-| Lainnya | Spring Boot Actuator (health, info), Docker |
+| Security | Spring Security 7, JWT HS256 via `spring-boot-starter-oauth2-resource-server` (ADR-021) |
+| Lainnya | Spring Boot Actuator (health), Docker |
 
-Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): Spring Security + JWT, OpenAPI/Swagger, Redis, Kafka, CI/CD, cloud.
+Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): OpenAPI/Swagger, Redis, Kafka, CI/CD, cloud.
 
 ## 4. Perintah
 
 ```bash
-./mvnw spring-boot:run                       # jalankan aplikasi (port 8080)
+ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_PASSWORD=<12+ karakter> \
+  ./mvnw spring-boot:run                     # jalankan aplikasi (port 8080); tanpa secret aplikasi menolak start
 ./mvnw test                                  # semua test
 ./mvnw -Dtest=ProcessingBatchServiceIntegrationTest test   # satu test class
 ./mvnw -Dtest=ClassA,ClassB test             # beberapa class
@@ -112,7 +114,9 @@ com.flx.porto.roastflow
 ├── inventory/            # InventoryTransaction
 │   ├── common/           # enum: InventoryLotType, InventoryTransactionType
 │   ├── model/  repository/  service/
-└── roasting/             # RoastingBatch, RoastedCoffeeLot (ADR-017)
+├── roasting/             # RoastingBatch, RoastedCoffeeLot (ADR-017)
+└── security/             # UserAccount, RefreshToken, login/refresh/logout, SecurityConfiguration (ADR-021)
+    ├── config/           # SecurityConfiguration, JwtConfiguration, SecurityProperties
 ```
 
 Aturan:
@@ -176,6 +180,8 @@ Aturan:
 | Exception | Status |
 | --- | --- |
 | `MethodArgumentNotValidException`, `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException` | 400 |
+| `AuthenticationFailedException`, token tidak ada/tidak valid/kedaluwarsa (filter security) | 401 |
+| Peran tidak berhak (filter security) | 403 |
 | `ResourceNotFoundException`, `NoResourceFoundException`, `NoHandlerFoundException` | 404 |
 | `HttpRequestMethodNotSupportedException` | 405 |
 | `DuplicateResourceException`, `InvalidStateTransitionException`, `DataIntegrityViolationException`, `PessimisticLockingFailureException` (lock timeout 3 s / deadlock) | 409 |
@@ -189,8 +195,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V16** (`V16__create_stock_weighings.sql`). Migration berikutnya **V17**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V16). Perubahan skema = migration baru.
+- Migration terakhir: **V17** (`V17__create_users_and_refresh_tokens.sql`). Migration berikutnya **V18**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V17). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.
@@ -261,7 +267,7 @@ Urutan resmi ada di `AGENTS.md` §11. Penomoran yang dipakai di percakapan dan `
 | 6 | Security & Production Readiness |
 | 7 | Quality, Documentation & Portfolio |
 
-**Posisi saat ini: Phase 5** (Phase 0–4 selesai 2026-11-28).
+**Posisi saat ini: Phase 6** (Phase 0–5 selesai 2026-11-28, traceability maju ditunda).
 Jangan mengerjakan beberapa phase sekaligus. Kerjakan satu task yang disetujui sampai selesai dan terverifikasi.
 
 Prinsip:
