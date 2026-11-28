@@ -24,6 +24,8 @@ import com.flx.porto.roastflow.procurement.repository.FarmRepository;
 import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +37,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -183,6 +192,52 @@ class ProcessingBatchServiceIntegrationTest {
         assertThat(
                 inventoryTransactionRepository.findAll()
         ).isEmpty();
+    }
+
+    @Test
+    void shouldAllowOnlyOneOfTwoConcurrentBatchesThatTogetherExceedCherryLot() throws Exception {
+
+        CherryLot cherryLot = createCherryLot("CH-RACE-001", new BigDecimal("10.000"));
+        CountDownLatch start = new CountDownLatch(1);
+        Callable<ProcessingBatchResponse> consumeSixKg = () -> {
+            start.await();
+            return processingBatchService.create(new CreateProcessingBatchRequest(
+                    cherryLot.getId(),
+                    "PB-RACE-" + UUID.randomUUID().toString().substring(0, 8),
+                    ProcessingMethod.NATURAL,
+                    new BigDecimal("6.000"),
+                    LocalDate.of(2026, 10, 5)
+            ));
+        };
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<ProcessingBatchResponse> first = executor.submit(consumeSixKg);
+            Future<ProcessingBatchResponse> second = executor.submit(consumeSixKg);
+            start.countDown();
+
+            int succeeded = 0;
+            int rejected = 0;
+            for (Future<ProcessingBatchResponse> result : List.of(first, second)) {
+                try {
+                    result.get(30, TimeUnit.SECONDS);
+                    succeeded++;
+                } catch (ExecutionException e) {
+                    assertThat(e.getCause()).isInstanceOf(BusinessRuleViolationException.class);
+                    rejected++;
+                }
+            }
+
+            assertThat(succeeded).isEqualTo(1);
+            assertThat(rejected).isEqualTo(1);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(cherryLotRepository.findById(cherryLot.getId()).orElseThrow().getRemainingWeightKg())
+                .isEqualByComparingTo("4.000");
+        assertThat(processingBatchRepository.count()).isEqualTo(1);
+        assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(cherryLot.getId())).hasSize(1);
     }
 
     @Test
