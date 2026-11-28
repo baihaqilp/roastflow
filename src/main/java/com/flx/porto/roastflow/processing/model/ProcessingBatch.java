@@ -7,6 +7,8 @@ import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "processing_batches",
         uniqueConstraints = {
@@ -31,6 +34,10 @@ public class ProcessingBatch {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cherry_lot_id", nullable = false)
@@ -77,6 +84,18 @@ public class ProcessingBatch {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(name = "started_by")
+    private UUID startedBy;
+
+    @Column(name = "drying_started_by")
+    private UUID dryingStartedBy;
+
+    @Column(name = "completed_by")
+    private UUID completedBy;
+
+    @Column(name = "canceled_by")
+    private UUID canceledBy;
+
     @Column(name = "canceled_date")
     private LocalDate canceledDate;
 
@@ -119,6 +138,10 @@ public class ProcessingBatch {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public CherryLot getCherryLot() {
@@ -174,6 +197,33 @@ public class ProcessingBatch {
         }
 
         this.status = ProcessingStatus.PROCESSING;
+    }
+
+    // Called by the service right after a transition; the status just reached decides which column gets the actor.
+    public void recordTransitionActor(UUID actor) {
+        switch (status) {
+            case PROCESSING -> startedBy = actor;
+            case DRYING -> dryingStartedBy = actor;
+            case COMPLETED -> completedBy = actor;
+            case CANCELED -> canceledBy = actor;
+            case PLANNED -> throw new IllegalStateException("A planned batch has no transition to attribute");
+        }
+    }
+
+    public UUID getStartedBy() {
+        return startedBy;
+    }
+
+    public UUID getDryingStartedBy() {
+        return dryingStartedBy;
+    }
+
+    public UUID getCompletedBy() {
+        return completedBy;
+    }
+
+    public UUID getCanceledBy() {
+        return canceledBy;
     }
 
     public LocalDate getCanceledDate() {

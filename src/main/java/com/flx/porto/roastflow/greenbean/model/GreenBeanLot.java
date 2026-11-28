@@ -12,6 +12,8 @@ import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,6 +21,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "green_bean_lots",
         uniqueConstraints = {
@@ -39,6 +42,10 @@ public class GreenBeanLot {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     // Exactly one of processingBatch, purchase or sourceSorting is set (chk_green_bean_lots_single_source).
     @OneToOne(fetch = FetchType.LAZY)
@@ -185,6 +192,10 @@ public class GreenBeanLot {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public ProcessingBatch getProcessingBatch() {

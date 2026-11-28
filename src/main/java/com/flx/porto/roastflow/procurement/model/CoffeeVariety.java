@@ -1,11 +1,14 @@
 package com.flx.porto.roastflow.procurement.model;
 
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "coffee_varieties")
 public  class CoffeeVariety {
     protected CoffeeVariety() {
@@ -14,6 +17,10 @@ public  class CoffeeVariety {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -42,6 +49,10 @@ public  class CoffeeVariety {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public String getName() {

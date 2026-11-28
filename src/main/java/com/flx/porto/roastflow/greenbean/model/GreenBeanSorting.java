@@ -1,6 +1,8 @@
 package com.flx.porto.roastflow.greenbean.model;
 
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,12 +11,17 @@ import java.util.UUID;
 
 // Created only through GreenBeanLot.sort, which has already validated the weights.
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "green_bean_sortings")
 public class GreenBeanSorting {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "source_lot_id", nullable = false)
@@ -68,6 +75,10 @@ public class GreenBeanSorting {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public GreenBeanLot getSourceLot() {

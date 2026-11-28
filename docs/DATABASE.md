@@ -34,10 +34,13 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V15 | `V15__create_roasting.sql` | roasting_batches, roasted_coffee_lots |
 | V16 | `V16__create_stock_weighings.sql` | green_bean_weighings, roasted_coffee_weighings |
 | V17 | `V17__create_users_and_refresh_tokens.sql` | users, refresh_tokens |
+| V18 | `V18__add_audit_actor_columns.sql` | `created_by` → users di 15 tabel bisnis + `started_by`/`drying_started_by`/`completed_by`/`canceled_by` di processing_batches |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
 ## Skema ringkas (sesuai desain; verifikasi dengan file SQL aktual)
+
+Semua tabel bisnis punya `created_by UUID → users` (V18, nullable; ADR-022).
 
 Nama dan kode di bawah yang ditandai **unik** juga unik case-insensitive lewat index `uk_<table>_<col>_ci` (V9).
 

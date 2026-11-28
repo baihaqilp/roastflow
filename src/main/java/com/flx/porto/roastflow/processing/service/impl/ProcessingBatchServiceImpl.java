@@ -20,6 +20,7 @@ import com.flx.porto.roastflow.processing.repository.ProcessingStepRepository;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.service.CherryLotService;
+import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,14 +37,17 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     private final GreenBeanLotService greenBeanLotService;
     private final InventoryService inventoryService;
     private final ProcessingStepRepository processingStepRepository;
+    private final AuditorAware<UUID> auditorAware;
 
     public ProcessingBatchServiceImpl(
             ProcessingBatchRepository processingBatchRepository,
             CherryLotService cherryLotService,
             GreenBeanLotService greenBeanLotService,
             InventoryService inventoryService,
-            ProcessingStepRepository processingStepRepository
+            ProcessingStepRepository processingStepRepository,
+            AuditorAware<UUID> auditorAware
     ) {
+        this.auditorAware = auditorAware;
         this.processingStepRepository = processingStepRepository;
         this.processingBatchRepository = processingBatchRepository;
         this.cherryLotService = cherryLotService;
@@ -123,6 +127,7 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 ));
 
         batch.startProcessing();
+        batch.recordTransitionActor(currentActor());
 
         ProcessingBatch saved =
                 processingBatchRepository.save(batch);
@@ -140,6 +145,7 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 ));
 
         batch.startDrying(dryingStartDate);
+        batch.recordTransitionActor(currentActor());
 
         ProcessingBatch saved =
                 processingBatchRepository.save(batch);
@@ -162,6 +168,7 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 request.dryingEndDate(),
                 request.outputGreenBeanKg()
         );
+        batch.recordTransitionActor(currentActor());
 
         ProcessingBatch saved =
                 processingBatchRepository.save(batch);
@@ -227,6 +234,7 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 ));
 
         boolean returnsCherry = batch.cancel(request.canceledDate(), request.reason());
+        batch.recordTransitionActor(currentActor());
 
         if (returnsCherry) {
             CherryLot cherryLot = cherryLotService.returnFromCanceledProcessing(
@@ -245,5 +253,9 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
         }
 
         return ProcessingBatchResponse.from(processingBatchRepository.save(batch));
+    }
+
+    private UUID currentActor() {
+        return auditorAware.getCurrentAuditor().orElse(null);
     }
 }

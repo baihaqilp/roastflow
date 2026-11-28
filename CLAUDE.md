@@ -140,6 +140,7 @@ Aturan:
   - Pelanggaran aturan bisnis → `BusinessRuleViolationException` (subclass `IllegalArgumentException`, 422); transisi status tidak valid → `InvalidStateTransitionException` (subclass `IllegalStateException`, 409).
   - `IllegalArgumentException`/`IllegalStateException` polos hanya untuk invariant yang seharusnya mustahil (bug) → tetap 500 dan di-log.
 - `createdAt` / `updatedAt` (`OffsetDateTime`) diisi via `@PrePersist` / `@PreUpdate`.
+- Entity bisnis baru wajib `@EntityListeners(AuditingEntityListener.class)` + `@CreatedBy UUID createdBy` (kolom `created_by → users`, ADR-022). Transisi status di satu baris butuh kolom aktor sendiri.
 - Enum disimpan sebagai `@Enumerated(EnumType.STRING)`.
 - Relasi `@ManyToOne(fetch = FetchType.LAZY, optional = false)`.
 - Nama tabel plural snake_case (`coffee_varieties`, `cherry_lots`), kolom FK singular (`farm_id`, bukan `farms_id`).
@@ -196,8 +197,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V17** (`V17__create_users_and_refresh_tokens.sql`). Migration berikutnya **V18**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V17). Perubahan skema = migration baru.
+- Migration terakhir: **V18** (`V18__add_audit_actor_columns.sql`). Migration berikutnya **V19**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V18). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.

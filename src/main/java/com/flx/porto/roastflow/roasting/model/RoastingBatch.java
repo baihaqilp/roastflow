@@ -4,6 +4,8 @@ import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
 import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -12,12 +14,17 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "roasting_batches")
 public class RoastingBatch {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @Column(name = "batch_code", nullable = false, length = 50)
     private String batchCode;
@@ -104,6 +111,10 @@ public class RoastingBatch {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public String getBatchCode() {

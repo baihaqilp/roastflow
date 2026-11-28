@@ -3,6 +3,8 @@ package com.flx.porto.roastflow.greenbean.model;
 import com.flx.porto.roastflow.inventory.common.AdjustmentReason;
 import com.flx.porto.roastflow.inventory.model.dto.WeighingResponse;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -11,12 +13,17 @@ import java.util.UUID;
 
 // Created only through GreenBeanLot.recordWeighing; keeps what the books said next to what the scale showed.
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "green_bean_weighings")
 public class GreenBeanWeighing {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "green_bean_lot_id", nullable = false)
@@ -61,6 +68,10 @@ public class GreenBeanWeighing {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public GreenBeanLot getLot() {

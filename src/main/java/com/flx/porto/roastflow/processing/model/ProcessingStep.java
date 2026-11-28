@@ -2,6 +2,8 @@ package com.flx.porto.roastflow.processing.model;
 
 import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -10,12 +12,17 @@ import java.util.UUID;
 
 // Recorded once and never edited; created only through ProcessingBatch.recordStep.
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "processing_steps")
 public class ProcessingStep {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "processing_batch_id", nullable = false)
@@ -76,6 +83,10 @@ public class ProcessingStep {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public ProcessingBatch getProcessingBatch() {

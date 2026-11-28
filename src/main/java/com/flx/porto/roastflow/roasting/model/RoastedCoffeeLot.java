@@ -4,6 +4,8 @@ import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.inventory.common.AdjustmentReason;
 import com.flx.porto.roastflow.roasting.common.RoastedCoffeeLotStatus;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,12 +14,17 @@ import java.util.UUID;
 
 // Roasted stock from exactly one roasting batch; sales and allocation to orders come later.
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "roasted_coffee_lots")
 public class RoastedCoffeeLot {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "roasting_batch_id", nullable = false, unique = true)
@@ -81,6 +88,10 @@ public class RoastedCoffeeLot {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
     }
 
     public RoastingBatch getRoastingBatch() {
