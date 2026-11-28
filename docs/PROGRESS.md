@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** `compose.yaml` (L5) dan HTTPS untuk akses LAN; CORS saat frontend mulai.
+**Task berikutnya:** Phase 6 tersisa CORS (saat frontend dibuat) dan pemantauan; atau mulai Phase 7 (CI, OpenAPI, README) — keputusan pemilik.
 
 ## Roadmap per phase
 
@@ -68,9 +68,10 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Manajemen user (ADR-021): `POST/GET /users`, `/users/{id}/disable|enable|reset-password` (Owner, hanya operator), `POST /auth/change-password` (semua user); sesi dicabut saat nonaktif/reset/ganti; `PasswordPolicy` 12 karakter–72 byte. Mutation check: 3 aturan, satu awalnya lolos lalu test diperkuat. `./mvnw clean verify` 365/365
 - [x] Jejak "siapa" (V18, ADR-022): `created_by` otomatis via JPA Auditing di 15 tabel termasuk ledger, + aktor per transisi batch. Mutation check: tanpa `@EnableJpaAuditing` dan tanpa aktor transisi → test gagal. `./mvnw clean verify` 367/367
 - [ ] Tinjau actuator, CORS, CSRF, rate limiting, resource ownership (IDOR)
-- [ ] Secrets & konfigurasi per environment; **L5** `compose.yaml` (versi fix, kredensial cocok)
+- [x] Secrets & konfigurasi per environment; **L5** `compose.yaml` (ADR-024): Caddy HTTPS → app (Dockerfile, non-root) → PostgreSQL 18; `.env` gitignored, `.env.example`; forward headers. Diuji nyata dalam project terpisah lalu dihapus
 - [x] Backup & restore teruji (ADR-023, `docs/OPERATIONS.md`): `scripts/backup.sh`, `verify-backup.sh` (restore di container sementara), `restore.sh` (hanya ke DB baru). Diuji pada DB dev nyata; `BackupRestoreIntegrationTest` 2. Mutation check: "Restore OK" tanpa restore → gagal. `./mvnw clean verify` 369/369
-- [ ] HTTPS, deployment, monitoring
+- [x] HTTPS lewat Caddy (`tls internal` untuk LAN, Let's Encrypt untuk domain) — runbook `docs/OPERATIONS.md` §5
+- [ ] CORS untuk frontend web; monitoring; salinan backup otomatis ke luar PC
 
 ### Phase 7 — Quality, Documentation & Portfolio
 - [ ] **H4** GitHub Actions CI (`./mvnw verify` + Testcontainers)
@@ -158,6 +159,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-28 — Phase 6 / compose + HTTPS. Uji stack nyata (`roastflow-check`, port 18443/15434, dihapus setelahnya; container lain tidak disentuh): health 200 via HTTPS/HTTP2, 401 + HSTS tanpa token, login + token 200, spoof `X-Forwarded-For` tetap 429, backup DB compose V18 lolos verifikasi (0 selisih). Tanpa perubahan kode Java.
 - 2026-11-28 — Phase 6 / backup & restore. Backup DB dev (read-only) + verifikasi di container `postgres:18` sementara: lolos (V7, 7 tabel berisi). `restore.sh` tidak dijalankan ke server dev (membuat database baru). `backups/` di `.gitignore`. Hasil: `./mvnw clean verify` 369/369, 0 `localhost:5432`.
 - 2026-11-28 — Phase 6 / jejak siapa, migration **V18** (disetujui pemilik). API tidak berubah; data audit tersimpan di DB. Hasil: `./mvnw clean verify` 367/367, 0 `localhost:5432`.
 - 2026-11-28 — Phase 6 / manajemen user, tanpa migration. Dua temuan: (1) probe BCrypt — password > 72 byte membuat `encode` melempar exception (akan jadi 500), maka batas dalam byte; (2) mutation check "tanpa cabut sesi saat nonaktif" awalnya lolos karena refresh sudah menolak user nonaktif; test diperkuat dengan skenario aktif kembali, dan mutasi itu kini tertangkap. Hasil: `./mvnw clean verify` 365/365, 0 `localhost:5432`.

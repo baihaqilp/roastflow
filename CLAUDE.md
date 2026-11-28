@@ -86,6 +86,7 @@ ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_P
 ./mvnw clean test                            # bersihkan lalu test
 ./mvnw verify                                # verifikasi penuh sebelum task dinyatakan selesai (AGENTS.md §6)
 ./scripts/backup.sh                          # backup DB (read-only); uji dengan ./scripts/verify-backup.sh <file> (docs/OPERATIONS.md)
+docker compose up -d --build                 # stack HTTPS: Caddy → app → PostgreSQL 18; secret dari .env (lihat .env.example)
 ```
 
 Database development: `jdbc:postgresql://localhost:5432/roastflow` (user `postgres`, password dari env `DB_PASSWORD`, default `postgres`).

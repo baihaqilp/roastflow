@@ -1,0 +1,14 @@
+# The only entry point. "tls internal" makes a local certificate for LAN use; drop it when the site address is a public domain.
+{$ROASTFLOW_SITE_ADDRESS} {
+	tls internal
+
+	reverse_proxy app:8080
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

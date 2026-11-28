@@ -1,0 +1,7 @@
+# Keep business data, secrets and private notes out of the build context.
+backups/
+.env
+.git/
+target/
+docs/
+*.md

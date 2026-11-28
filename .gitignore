@@ -43,3 +43,8 @@ docs/INTERVIEW_NOTES.md
 
 # Database dumps contain business data (supplier contacts, prices).
 /backups/
+
+# Real secrets for compose.yaml; .env.example is the template.
+.env
+# Local CA certificate copied out of Caddy for installing on devices.
+caddy-root.crt
