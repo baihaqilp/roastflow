@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 0 / M4 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 0 / M1 selesai)
 
 ## Posisi sekarang
 
 **Phase 0 — Foundation & Test Safety.** Dasar Procurement, Processing, dan Green Bean Lot sudah ada, tapi audit 2026-11-26 menemukan masalah fondasi yang harus diperbaiki sebelum fitur yang bergantung padanya.
 
-**Task berikutnya:** M1 — Actuator `health.show-details` tidak `always`.
+**Task berikutnya:** kebersihan kecil L3 (`FarmServiceImpl.findById` readOnly) + L6 (`roasting/model/entity.java` kosong).
 
 ## Roadmap per phase
 
@@ -23,7 +23,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] **L1** `start-drying` wajib body `{ "dryingStartDate" }` (`StartDryingRequest`); entity menolak null dan tanggal sebelum `startDate` (422). 0 `LocalDate.now()` di `src/main`. `./mvnw clean verify` 174/174. Validasi tanggal masa depan menyusul di L8
 - [x] **M7** `OUT_DRYING` → `OUT_ROASTING`. DB dev dicek read-only: 0 baris `inventory_transactions`, jadi tanpa migration. `InventoryEnumPersistenceTest` mengunci nama enum yang tersimpan. `./mvnw clean verify` 176/176
 - [x] **M4** `@Size(max = 50)` kode lot/batch, `@Digits(12,3)` semua berat, `@Digits(13,2)` `pricePerKg`, `address` `@Size(max = 500)` (aturan baru, kolom `TEXT`, disetujui pemilik). Desimal berlebih → 400, bukan dibulatkan diam-diam oleh DB. +16 controller test; mutation check: tanpa constraint 12 test gagal. `./mvnw clean verify` 192/192
-- [ ] **M1** Actuator `health.show-details` tidak `always`
+- [x] **M1** `health.show-details: never` (bukan `when-authorized`; akses detail diputuskan di Phase 6 bersama Security). `ActuatorHealthIntegrationTest` memastikan `/actuator/health` hanya `{"status":"UP"}`; mutation check: dengan `always` test gagal dan menampilkan vendor DB + path disk. `./mvnw clean verify` 193/193
 - [ ] Kebersihan kecil: **L3** `FarmServiceImpl.findById` readOnly, **L6** `roasting/model/entity.java` kosong (I4 typo "charactees" sudah diperbaiki di M4)
 
 ### Phase 1 — Procurement & Inventory Integrity
@@ -129,7 +129,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah M4 → **192/192 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah M1 → **193/193 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
@@ -137,12 +137,13 @@ Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 set
 | Service unit | procurement 5 class (`CherryLotServiceImplTest` 11), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 5, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 13, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 20, `GreenBeanLotControllerTest` 3, `GlobalExceptionHandlerTest` 8 |
 | Repository integration | procurement 4 class, `ProcessingBatchRepositoryIntegrationTest` 4, `GreenBeanLotRepositoryIntegrationTest` 5 |
-| Service integration | `ProcessingBatchServiceIntegrationTest` 6 (create atomik, rollback, complete + rollback, kode lot duplikat), `InventoryServiceIntegrationTest` 1 (`MANDATORY`) |
+| Service integration | `ProcessingBatchServiceIntegrationTest` 6 (create atomik, rollback, complete + rollback, kode lot duplikat), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Belum ada test concurrency (lihat Phase 1).
 
 ## Log sesi
 
+- 2026-11-28 — Phase 0 / M1: actuator health tidak lagi membocorkan detail (`db` vendor, validation query, `diskSpace` path). Test baru butuh context MockMvc sendiri, jadi container per run 2 → 3. Hasil: `./mvnw clean verify` 193/193, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / M4: validasi request DTO sesuai kolom. Sebelumnya berat `1.2345` kg dibulatkan diam-diam oleh PostgreSQL menjadi `1.235`, dan kode > 50 karakter menjadi 409 generik dari DB; sekarang keduanya 400 dengan pesan field. Catatan: Hibernate Validator 9.1 memeriksa `scale()` `BigDecimal` apa adanya, jadi `10.5000` (nol di belakang) juga ditolak; dikunci test. `totalAmount` (overflow/skala hasil kali) tetap di M5. Hasil: `./mvnw clean verify` 192/192, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / M7: `OUT_DRYING` → `OUT_ROASTING`. Query read-only ke DB dev (`default_transaction_read_only=on`): `inventory_transactions` 0 baris, Flyway dev di V7 (V8 akan diterapkan saat app jalan). Tidak perlu migration. Hasil: `./mvnw clean verify` 176/176, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / L1: tanggal mulai jemur dari operator. **Perubahan kontrak API:** `POST /processing-batches/{id}/start-drying` sekarang wajib body `{ "dryingStartDate": "YYYY-MM-DD" }` (tanpa body → 400). Aturan baru (disetujui pemilik): `dryingStartDate ≥ startDate` → 422. Hasil: `./mvnw clean verify` 174/174, 0 `localhost:5432`.
