@@ -4,5 +4,8 @@ public enum InventoryTransactionType {
     IN,
     OUT_PROCESSING,
     OUT_ROASTING,
-    ADJUSTMENT
+    ADJUSTMENT,
+    // Append only: names are stored in inventory_transactions.
+    OUT_SORTING,
+    OUT_DISPOSAL
 }

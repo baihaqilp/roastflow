@@ -2,6 +2,10 @@ package com.flx.porto.roastflow.greenbean.service;
 
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
 import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 
@@ -23,5 +27,10 @@ public interface GreenBeanLotService {
             String lotCode,
             LocalDate hullingDate
     );
-}
 
+    GreenBeanSortingResponse sort(UUID lotId, SortGreenBeanLotRequest request);
+
+    List<GreenBeanSortingResponse> findSortings(UUID lotId);
+
+    GreenBeanDispositionResponse dispose(UUID lotId, DisposeGreenBeanRequest request);
+}

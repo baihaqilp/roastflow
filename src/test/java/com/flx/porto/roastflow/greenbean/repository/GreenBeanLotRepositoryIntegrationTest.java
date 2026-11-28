@@ -212,4 +212,18 @@ class GreenBeanLotRepositoryIntegrationTest {
                 .isInstanceOf(PersistenceException.class)
                 .hasStackTraceContaining("chk_green_bean_lots_single_source");
     }
+
+    @Test
+    void shouldRejectSortingWhoseOutputsExceedItsInput() {
+
+        GreenBeanLot lot = greenBeanLotRepository.saveAndFlush(new GreenBeanLot(saveCompletedBatch("PB-2026-RECON"), "GB-2026-RECON", LocalDate.of(2026, 9, 3)));
+
+        assertThatThrownBy(() -> entityManager.createNativeQuery("""
+                        insert into green_bean_sortings (source_lot_id, sorted_date, input_weight_kg, good_weight_kg, defect_weight_kg)
+                        values (:id, date '2026-10-01', 1, 0.8, 0.3)""")
+                .setParameter("id", lot.getId())
+                .executeUpdate())
+                .isInstanceOf(PersistenceException.class)
+                .hasStackTraceContaining("chk_green_bean_sortings_reconciliation");
+    }
 }

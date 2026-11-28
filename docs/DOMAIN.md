@@ -64,6 +64,7 @@ Aturan:
   Contoh kode lot: `GB-2026-0001`.
 - **Resting minimal 14 hari** sebelum boleh di-roast, dihitung dari tanggal hulling; untuk green bean beli tanpa tanggal hulling penjual, dari tanggal beli. Ini **validasi domain** (di entity/service), bukan sekadar validasi controller.
   - Contoh: hulling 1 Sep, hari ini 10 Sep → umur 9 hari → ❌ tidak boleh roast.
+- **Sorting** dilakukan setelah resting 14 hari, boleh sebagian lot, dan wajib sebelum roasting (roasting hanya dari lot GOOD). Hasilnya lot anak GOOD/DEFECT (ADR-016). DEFECT yang dibagikan atau dijual dicatat (`dispositions`).
 - **Sorting V1** hanya 2 kategori:
   - `GOOD` — warna bagus, tidak hitam, tidak terlalu putih, tidak pecah.
   - `DEFECT` (low grade) — sisanya.

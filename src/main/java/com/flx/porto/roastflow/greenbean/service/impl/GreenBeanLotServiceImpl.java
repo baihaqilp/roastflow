@@ -1,5 +1,15 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
+import com.flx.porto.roastflow.greenbean.model.GreenBeanDisposition;
+import com.flx.porto.roastflow.greenbean.model.GreenBeanSorting;
+import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
+import com.flx.porto.roastflow.greenbean.repository.GreenBeanDispositionRepository;
+import com.flx.porto.roastflow.greenbean.repository.GreenBeanSortingRepository;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
@@ -17,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -28,12 +39,18 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
     private final GreenBeanLotRepository greenBeanLotRepository;
     private final PurchaseService purchaseService;
     private final InventoryService inventoryService;
+    private final GreenBeanSortingRepository greenBeanSortingRepository;
+    private final GreenBeanDispositionRepository greenBeanDispositionRepository;
 
     public GreenBeanLotServiceImpl(
             GreenBeanLotRepository greenBeanLotRepository,
             PurchaseService purchaseService,
-            InventoryService inventoryService
+            InventoryService inventoryService,
+            GreenBeanSortingRepository greenBeanSortingRepository,
+            GreenBeanDispositionRepository greenBeanDispositionRepository
     ) {
+        this.greenBeanSortingRepository = greenBeanSortingRepository;
+        this.greenBeanDispositionRepository = greenBeanDispositionRepository;
         this.greenBeanLotRepository = greenBeanLotRepository;
         this.purchaseService = purchaseService;
         this.inventoryService = inventoryService;
@@ -111,5 +128,100 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
         return greenBeanLotRepository.save(
                 new GreenBeanLot(completedBatch, lotCode, hullingDate)
         );
+    }
+
+    @Override
+    public GreenBeanSortingResponse sort(UUID lotId, SortGreenBeanLotRequest request) {
+
+        String goodLotCode = requireCodeWhenWeighed("GOOD", request.goodWeightKg(), request.goodLotCode());
+        String defectLotCode = requireCodeWhenWeighed("DEFECT", request.defectWeightKg(), request.defectLotCode());
+        if (goodLotCode != null && goodLotCode.equalsIgnoreCase(defectLotCode)) {
+            throw new BusinessRuleViolationException("GOOD and DEFECT lots need different lot codes");
+        }
+
+        GreenBeanLot source = lockLot(lotId);
+        GreenBeanSorting sorting = greenBeanSortingRepository.save(source.sort(
+                request.sortedDate(),
+                request.inputWeightKg(),
+                request.goodWeightKg(),
+                request.defectWeightKg(),
+                request.notes()
+        ));
+
+        inventoryService.record(source.getId(), InventoryLotType.GREEN_BEAN, InventoryTransactionType.OUT_SORTING,
+                sorting.getInputWeightKg(), "GREEN_BEAN_SORTING", sorting.getId());
+
+        UUID goodLotId = createSortedLot(sorting, goodLotCode, sorting.getGoodWeightKg(), GreenBeanGrade.GOOD);
+        UUID defectLotId = createSortedLot(sorting, defectLotCode, sorting.getDefectWeightKg(), GreenBeanGrade.DEFECT);
+
+        return GreenBeanSortingResponse.from(sorting, goodLotId, defectLotId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GreenBeanSortingResponse> findSortings(UUID lotId) {
+
+        if (!greenBeanLotRepository.existsById(lotId)) {
+            throw new ResourceNotFoundException("Green bean lot not found: " + lotId);
+        }
+
+        return greenBeanSortingRepository.findBySourceLotIdOrderBySortedDateAscCreatedAtAsc(lotId)
+                .stream()
+                .map(sorting -> {
+                    List<GreenBeanLot> outputs = greenBeanLotRepository.findBySourceSortingId(sorting.getId());
+                    return GreenBeanSortingResponse.from(sorting, outputLotId(outputs, GreenBeanGrade.GOOD),
+                            outputLotId(outputs, GreenBeanGrade.DEFECT));
+                })
+                .toList();
+    }
+
+    @Override
+    public GreenBeanDispositionResponse dispose(UUID lotId, DisposeGreenBeanRequest request) {
+
+        GreenBeanLot lot = lockLot(lotId);
+        GreenBeanDisposition disposition = greenBeanDispositionRepository.save(lot.dispose(
+                request.dispositionType(),
+                request.dispositionDate(),
+                request.weightKg(),
+                request.notes()
+        ));
+
+        inventoryService.record(lot.getId(), InventoryLotType.GREEN_BEAN, InventoryTransactionType.OUT_DISPOSAL,
+                disposition.getWeightKg(), "GREEN_BEAN_DISPOSITION", disposition.getId());
+
+        return GreenBeanDispositionResponse.from(disposition);
+    }
+
+    private GreenBeanLot lockLot(UUID lotId) {
+        return greenBeanLotRepository.findByIdForUpdate(lotId)
+                .orElseThrow(() -> new ResourceNotFoundException("Green bean lot not found: " + lotId));
+    }
+
+    private String requireCodeWhenWeighed(String grade, BigDecimal weightKg, String lotCode) {
+        if (weightKg.signum() <= 0) {
+            return null;
+        }
+        if (lotCode == null || lotCode.isBlank()) {
+            throw new BusinessRuleViolationException(grade + " lot code is required when " + grade + " weight is above zero");
+        }
+        if (greenBeanLotRepository.existsByLotCodeIgnoreCase(lotCode)) {
+            throw new DuplicateResourceException("Green bean lot already exists: " + lotCode);
+        }
+        return lotCode;
+    }
+
+    private UUID createSortedLot(GreenBeanSorting sorting, String lotCode, BigDecimal weightKg, GreenBeanGrade grade) {
+        if (lotCode == null) {
+            return null;
+        }
+
+        GreenBeanLot lot = greenBeanLotRepository.save(new GreenBeanLot(sorting, lotCode, weightKg, grade));
+        inventoryService.record(lot.getId(), InventoryLotType.GREEN_BEAN, InventoryTransactionType.IN,
+                weightKg, "GREEN_BEAN_SORTING", sorting.getId());
+        return lot.getId();
+    }
+
+    private static UUID outputLotId(List<GreenBeanLot> outputs, GreenBeanGrade grade) {
+        return outputs.stream().filter(lot -> lot.getGrade() == grade).map(GreenBeanLot::getId).findFirst().orElse(null);
     }
 }

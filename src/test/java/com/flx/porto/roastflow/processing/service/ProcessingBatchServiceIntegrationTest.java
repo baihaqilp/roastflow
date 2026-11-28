@@ -15,7 +15,6 @@ import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingStepResponse;
 import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 import com.flx.porto.roastflow.processing.repository.ProcessingBatchRepository;
-import com.flx.porto.roastflow.processing.repository.ProcessingStepRepository;
 import com.flx.porto.roastflow.processing.service.impl.ProcessingBatchServiceImpl;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
@@ -37,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -65,9 +65,6 @@ class ProcessingBatchServiceIntegrationTest {
     private ProcessingBatchRepository processingBatchRepository;
 
     @Autowired
-    private ProcessingStepRepository processingStepRepository;
-
-    @Autowired
     private CherryLotRepository cherryLotRepository;
 
     @Autowired
@@ -88,17 +85,16 @@ class ProcessingBatchServiceIntegrationTest {
     @Autowired
     private GreenBeanLotRepository greenBeanLotRepository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    // Container database only (datasource guard); CASCADE because sorted lots and sortings reference each other.
     @BeforeEach
     void cleanDatabase() {
-        greenBeanLotRepository.deleteAll();
-        inventoryTransactionRepository.deleteAll();
-        processingStepRepository.deleteAll();
-        processingBatchRepository.deleteAll();
-        cherryLotRepository.deleteAll();
-        purchaseRepository.deleteAll();
-        supplierRepository.deleteAll();
-        farmRepository.deleteAll();
-        coffeeVarietyRepository.deleteAll();
+        jdbcTemplate.execute("""
+                truncate table green_bean_dispositions, green_bean_sortings, green_bean_lots, inventory_transactions,
+                    processing_steps, processing_batches, cherry_lots, purchases, suppliers, farms, coffee_varieties
+                cascade""");
     }
 
     @Test

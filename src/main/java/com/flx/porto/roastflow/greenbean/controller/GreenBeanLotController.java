@@ -1,6 +1,10 @@
 package com.flx.porto.roastflow.greenbean.controller;
 
 import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
 import jakarta.validation.Valid;
@@ -46,5 +50,34 @@ public class GreenBeanLotController {
     @GetMapping("/{id}")
     public GreenBeanLotResponse findById(@PathVariable UUID id) {
         return greenBeanLotService.findById(id);
+    }
+
+    @PostMapping("/{id}/sortings")
+    public ResponseEntity<GreenBeanSortingResponse> sort(
+            @PathVariable UUID id,
+            @Valid @RequestBody SortGreenBeanLotRequest request
+    ) {
+        GreenBeanSortingResponse response = greenBeanLotService.sort(id, request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/green-bean-lots/" + id + "/sortings"))
+                .body(response);
+    }
+
+    @GetMapping("/{id}/sortings")
+    public List<GreenBeanSortingResponse> findSortings(@PathVariable UUID id) {
+        return greenBeanLotService.findSortings(id);
+    }
+
+    @PostMapping("/{id}/dispositions")
+    public ResponseEntity<GreenBeanDispositionResponse> dispose(
+            @PathVariable UUID id,
+            @Valid @RequestBody DisposeGreenBeanRequest request
+    ) {
+        GreenBeanDispositionResponse response = greenBeanLotService.dispose(id, request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/green-bean-lots/" + id + "/dispositions"))
+                .body(response);
     }
 }

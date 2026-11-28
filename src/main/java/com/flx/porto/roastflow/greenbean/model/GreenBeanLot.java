@@ -2,6 +2,8 @@ package com.flx.porto.roastflow.greenbean.model;
 
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
+import com.flx.porto.roastflow.greenbean.common.DispositionType;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
@@ -37,7 +39,7 @@ public class GreenBeanLot {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Exactly one of processingBatch or purchase is set (chk_green_bean_lots_single_source).
+    // Exactly one of processingBatch, purchase or sourceSorting is set (chk_green_bean_lots_single_source).
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "processing_batch_id")
     private ProcessingBatch processingBatch;
@@ -46,9 +48,17 @@ public class GreenBeanLot {
     @JoinColumn(name = "purchase_id")
     private Purchase purchase;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "source_sorting_id")
+    private GreenBeanSorting sourceSorting;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "processing_method", nullable = false, length = 30)
     private ProcessingMethod processingMethod;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private GreenBeanGrade grade = GreenBeanGrade.UNSORTED;
 
     @Column(name = "lot_code", nullable = false, length = 50)
     private String lotCode;
@@ -143,6 +153,23 @@ public class GreenBeanLot {
         this.status = GreenBeanLotStatus.AVAILABLE;
     }
 
+    // GOOD or DEFECT part of a sorting; inherits method and resting from the sorted lot.
+    public GreenBeanLot(GreenBeanSorting sourceSorting, String lotCode, BigDecimal weightKg, GreenBeanGrade grade) {
+        if (grade == GreenBeanGrade.UNSORTED) {
+            throw new IllegalArgumentException("A sorted lot must be GOOD or DEFECT");
+        }
+
+        GreenBeanLot source = sourceSorting.getSourceLot();
+        this.sourceSorting = sourceSorting;
+        this.lotCode = lotCode;
+        this.initialWeightKg = weightKg;
+        this.remainingWeightKg = weightKg;
+        this.processingMethod = source.getProcessingMethod();
+        this.hullingDate = source.getHullingDate();
+        this.grade = grade;
+        this.status = GreenBeanLotStatus.AVAILABLE;
+    }
+
     @PrePersist
     protected void onCreate() {
         OffsetDateTime now = OffsetDateTime.now();
@@ -165,6 +192,14 @@ public class GreenBeanLot {
 
     public Purchase getPurchase() {
         return purchase;
+    }
+
+    public GreenBeanSorting getSourceSorting() {
+        return sourceSorting;
+    }
+
+    public GreenBeanGrade getGrade() {
+        return grade;
     }
 
     public ProcessingMethod getProcessingMethod() {
@@ -201,7 +236,64 @@ public class GreenBeanLot {
 
     // Without a known hulling date, resting is counted from the day the bean was bought.
     public LocalDate getRestingStartDate() {
+        if (sourceSorting != null) {
+            return sourceSorting.getSourceLot().getRestingStartDate();
+        }
         return hullingDate != null ? hullingDate : purchase.getPurchaseDate();
+    }
+
+    // Sorting is done on rested bean only and may take part of the lot; the rest stays unsorted.
+    public GreenBeanSorting sort(
+            LocalDate sortedDate,
+            BigDecimal inputWeightKg,
+            BigDecimal goodWeightKg,
+            BigDecimal defectWeightKg,
+            String notes
+    ) {
+        if (grade != GreenBeanGrade.UNSORTED) {
+            throw new BusinessRuleViolationException("Only unsorted lots can be sorted");
+        }
+
+        if (!isReadyForRoasting(sortedDate)) {
+            throw new BusinessRuleViolationException(
+                    "Lot is still resting until " + getRestingEndDate());
+        }
+
+        if (goodWeightKg.signum() < 0 || defectWeightKg.signum() < 0) {
+            throw new BusinessRuleViolationException("Sorted weights cannot be negative");
+        }
+
+        BigDecimal sortedKg = goodWeightKg.add(defectWeightKg);
+        if (sortedKg.signum() == 0) {
+            throw new BusinessRuleViolationException("Sorting must produce GOOD or DEFECT weight");
+        }
+
+        if (sortedKg.compareTo(inputWeightKg) > 0) {
+            throw new BusinessRuleViolationException(
+                    "GOOD + DEFECT weight cannot exceed sorted input weight");
+        }
+
+        decreaseRemainingWeight(inputWeightKg);
+        return new GreenBeanSorting(this, sortedDate, inputWeightKg, goodWeightKg, defectWeightKg, notes);
+    }
+
+    public GreenBeanDisposition dispose(
+            DispositionType dispositionType,
+            LocalDate dispositionDate,
+            BigDecimal weightKg,
+            String notes
+    ) {
+        if (grade != GreenBeanGrade.DEFECT) {
+            throw new BusinessRuleViolationException("Only DEFECT lots can be given away or sold here");
+        }
+
+        if (dispositionDate.isBefore(sourceSorting.getSortedDate())) {
+            throw new BusinessRuleViolationException(
+                    "Disposition date cannot be before the sorting date " + sourceSorting.getSortedDate());
+        }
+
+        decreaseRemainingWeight(weightKg);
+        return new GreenBeanDisposition(this, dispositionType, dispositionDate, weightKg, notes);
     }
 
     public LocalDate getRestingEndDate() {

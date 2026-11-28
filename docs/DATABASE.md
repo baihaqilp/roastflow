@@ -30,6 +30,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V11 | `V11__support_direct_green_bean_purchases.sql` | purchases.commodity; green_bean_lots: purchase_id → purchases, processing_method NOT NULL, processing_batch_id & hulling_date nullable, CHECK tepat satu sumber |
 | V12 | `V12__create_processing_steps.sql` | processing_steps |
 | V13 | `V13__add_processing_batch_cancellation.sql` | processing_batches: canceled_date, cancellation_reason, CHECK konsisten dengan status `CANCELED` |
+| V14 | `V14__create_green_bean_sorting.sql` | green_bean_sortings, green_bean_dispositions; green_bean_lots.grade & source_sorting_id; CHECK sumber diperluas (batch / purchase / sorting) |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -54,6 +55,10 @@ Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum
 **processing_batches** — id, cherry_lot_id → cherry_lots, batch_code VARCHAR(50) **unik**, processing_method VARCHAR(30), input_weight_kg > 0, start_date DATE, drying_start_date, drying_end_date, output_green_bean_kg (NULL atau > 0, V10), status VARCHAR(30), timestamps · idx cherry_lot_id, status, processing_method, start_date
 
 **processing_steps** — id, processing_batch_id → processing_batches, step_type VARCHAR(30), sequence_no > 0, start_date DATE NOT NULL, end_date (NULL atau ≥ start_date), weight_kg (NULL atau > 0), notes VARCHAR(500), created_at · **unik** (batch, sequence_no) dan (batch, step_type)
+
+**green_bean_sortings** — id, source_lot_id → green_bean_lots, sorted_date, input_weight_kg > 0, good_weight_kg ≥ 0, defect_weight_kg ≥ 0, GOOD + DEFECT > 0 dan ≤ input, notes, created_at
+
+**green_bean_dispositions** — id, green_bean_lot_id → green_bean_lots, disposition_type `GIVEN_AWAY`/`SOLD`, disposition_date, weight_kg > 0, notes, created_at
 
 **green_bean_lots** — id, processing_batch_id → processing_batches (nullable, **unik**: 1 batch = 1 lot), purchase_id → purchases (nullable; tepat satu sumber, V11), processing_method VARCHAR(30) NOT NULL, lot_code VARCHAR(50) **unik**, initial_weight_kg > 0, remaining_weight_kg ≥ 0 dan ≤ initial, hulling_date DATE (wajib untuk lot dari batch), status VARCHAR(30) (`AVAILABLE`/`DEPLETED`), timestamps · idx status, hulling_date (processing_batch_id sudah ter-index oleh UNIQUE)
 - Dibuat otomatis saat `POST /processing-batches/{id}/complete`, dalam transaksi yang sama dengan inventory `IN GREEN_BEAN`.

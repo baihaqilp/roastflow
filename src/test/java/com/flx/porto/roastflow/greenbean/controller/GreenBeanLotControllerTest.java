@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.greenbean.controller;
 
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
@@ -45,7 +46,9 @@ class GreenBeanLotControllerTest {
                 id,
                 UUID.randomUUID(),
                 null,
+                null,
                 ProcessingMethod.NATURAL,
+                GreenBeanGrade.UNSORTED,
                 lotCode,
                 new BigDecimal("4.000"),
                 new BigDecimal("4.000"),
@@ -146,6 +149,32 @@ class GreenBeanLotControllerTest {
                         .content(purchasedLotJson("\"NATURAL\"", "\"" + LocalDate.now().plusDays(1) + "\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("hullingDate: Hulling date cannot be in the future"));
+
+        verifyNoInteractions(greenBeanLotService);
+    }
+
+    @Test
+    void shouldReturn400WhenSortingHasNoGoodWeight() throws Exception {
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/sortings", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "sortedDate": "2026-10-15", "inputWeightKg": 10.000, "defectWeightKg": 1.000 }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("goodWeightKg: GOOD weight is required"));
+
+        verifyNoInteractions(greenBeanLotService);
+    }
+
+    @Test
+    void shouldReturn400WhenDispositionTypeIsMissing() throws Exception {
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/dispositions", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "dispositionDate": "2026-10-20", "weightKg": 1.000 }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("dispositionType: Disposition type is required"));
 
         verifyNoInteractions(greenBeanLotService);
     }

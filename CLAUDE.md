@@ -122,7 +122,7 @@ Aturan:
 - Enum modul di `<modul>/common/` (bukan package `enum` — itu keyword Java).
 - Service selalu **interface + `service/impl/XxxServiceImpl`**.
 - Test mengikuti package yang sama di `src/test/java`.
-- Letak Sorting (di `greenbean/` atau modul sendiri) **belum diputuskan** — putuskan berdasarkan domain model, bukan simetri nama (`AGENTS.md` §3).
+- Sorting ada di `greenbean/` (ADR-016): sorting mengubah stok green bean, modul pemiliknya.
 
 ## 6. Konvensi kode
 
@@ -189,8 +189,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V13** (`V13__add_processing_batch_cancellation.sql`). Migration berikutnya **V14**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V13). Perubahan skema = migration baru.
+- Migration terakhir: **V14** (`V14__create_green_bean_sorting.sql`). Migration berikutnya **V15**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V14). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.
