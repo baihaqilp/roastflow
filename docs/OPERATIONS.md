@@ -14,6 +14,7 @@ export ROASTFLOW_OWNER_PASSWORD='<≥ 12 karakter>'
 ```
 
 - Tanpa `ROASTFLOW_JWT_SECRET` aplikasi menolak start. Mengganti secret membuat semua access token lama tidak berlaku (semua user login ulang).
+- Dokumentasi API (Swagger UI) mati secara default. Untuk development: `ROASTFLOW_API_DOCS_ENABLED=true`, lalu buka `http://localhost:8080/swagger-ui.html`; login dulu, lalu tempel `accessToken` di tombol *Authorize*. Jangan nyalakan di LAN tempat usaha atau server (ADR-025).
 - Database lain (mis. hasil restore) bisa dipakai tanpa mengubah file: `SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/<nama_db>`.
 
 ## 2. Backup

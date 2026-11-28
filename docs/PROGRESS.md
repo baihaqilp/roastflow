@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** Phase 7 — JaCoCo dan OpenAPI (butuh izin perubahan `pom.xml`).
+**Task berikutnya:** Phase 7 — controller test untuk sorting/disposisi/penimbangan (celah coverage terbesar), lalu ERD.
 
 ## Roadmap per phase
 
@@ -79,7 +79,8 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [ ] Dependency scanning
 - [ ] **M2** Perbaiki N+1 di list Purchase; **M3** pagination list endpoint
 - [x] README (English): alur bisnis + diagram arsitektur (Mermaid), highlight berbasis ADR, testing, cara menjalankan, ringkasan API; dependency modul dicek dari import nyata
-- [ ] OpenAPI, ERD
+- [x] OpenAPI (ADR-025, springdoc 3.2.0 disetujui pemilik): spec + Swagger UI dari controller yang ada, skema bearer JWT, mati secara default (`ROASTFLOW_API_DOCS_ENABLED`); saat mati → 401. `ApiDocsDisabledIntegrationTest` 1, `ApiDocsEnabledIntegrationTest` 4. Mutation check: 2 test gagal. `./mvnw clean verify` 374/374
+- [ ] ERD
 - [ ] **L4** Konsistensi gaya controller (`ResponseEntity`/`Location`)
 
 ## Ringkasan per modul (kondisi kode saat ini)
@@ -147,7 +148,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah backup & restore → **369/369 lulus** (JDK 21). Coverage JaCoCo 2026-11-29: baris 94,0%, branch 86,3% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah OpenAPI → **374/374 lulus** (JDK 21). Coverage JaCoCo: baris 94,1%, branch 86,5% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -155,12 +156,13 @@ Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 set
 | Service unit | `LoginAttemptLimiterTest` 6, `OwnerBootstrapTest` 4, `JwtConfigurationTest` 3, `StockAdjustmentTest` 3, procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 8, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 10, `GlobalExceptionHandlerTest` 9, `RoastingBatchControllerTest` 5, `InventoryReconciliationControllerTest` 1 |
 | Repository integration | `CaseInsensitiveUniqueIndexIntegrationTest` 6, procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 6, `GreenBeanLotRepositoryIntegrationTest` 7 |
-| Service integration | `BackupRestoreIntegrationTest` 2 (dump V1–V18 → `verify-backup.sh`; dump palsu ditolak), `AuditIntegrationTest` 2 (pelaku tiap baris, transisi, dan ledger lewat HTTP; tanpa login → null), `UserManagementIntegrationTest` 7 (buat operator, tolak OWNER/duplikat/password lemah/80 byte, nonaktif + aktif kembali, owner tak bisa dikelola, reset, ganti sendiri, wajib login), `SecurityIntegrationTest` 13 (tanpa token, login gagal sama, peran, token palsu/kunci lain/kedaluwarsa, rotasi + replay, logout, throttle login), `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `ApiDocsEnabledIntegrationTest` 4 + `ApiDocsDisabledIntegrationTest` 1 (spec, bearer, endpoint publik, mati → 401), `BackupRestoreIntegrationTest` 2 (dump V1–V18 → `verify-backup.sh`; dump palsu ditolak), `AuditIntegrationTest` 2 (pelaku tiap baris, transisi, dan ledger lewat HTTP; tanpa login → null), `UserManagementIntegrationTest` 7 (buat operator, tolak OWNER/duplikat/password lemah/80 byte, nonaktif + aktif kembali, owner tak bisa dikelola, reset, ganti sendiri, wajib login), `SecurityIntegrationTest` 13 (tanpa token, login gagal sama, peran, token palsu/kunci lain/kedaluwarsa, rotasi + replay, logout, throttle login), `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-29 — Phase 7 / OpenAPI, dependency baru springdoc 3.2.0 (disetujui pemilik), tanpa migration. **Perubahan konfigurasi:** env `ROASTFLOW_API_DOCS_ENABLED` (default `false`). Aplikasi tidak dijalankan ke DB dev karena akan memigrasikannya dari V7 ke V18; perilaku dibuktikan lewat integration test. Container test per run 3 → 4 (context dengan docs aktif). Hasil: `./mvnw clean verify` 374/374, coverage baris 94,1% / branch 86,5%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / JaCoCo (plugin baru disetujui pemilik). Diukur dulu, lalu batas ditetapkan di bawah angka nyata supaya berfungsi sebagai pengaman penurunan, bukan target. Hasil: `./mvnw clean verify` 369/369, coverage baris 94,0%, branch 86,3%.
 - 2026-11-28 — Phase 7 / README. Klaim dicek terhadap kode: 24 ADR, 369 test, V1–V18, dan dependency modul dari import (menemukan panah `greenbean → processing` yang hampir terlewat; siklus processing ↔ greenbean disebut terbuka).
 - 2026-11-28 — Phase 7 / CI. Run pertama `ec4aaa6` sukses; durasi ±63 detik dicek terhadap lokal (66 detik) agar hijau bukan karena test dilewati, lalu ditambah ringkasan jumlah test di halaman run.

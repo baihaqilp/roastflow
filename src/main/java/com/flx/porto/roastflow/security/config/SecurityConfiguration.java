@@ -3,6 +3,7 @@ package com.flx.porto.roastflow.security.config;
 import com.flx.porto.roastflow.common.exception.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,23 +35,30 @@ public class SecurityConfiguration {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled
     ) throws Exception {
         http
                 // Bearer tokens in a header are not sent automatically by browsers, so CSRF does not apply.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password").authenticated()
-                        .requestMatchers("/api/v1/processing-batches/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/cherry-lots/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
-                        .requestMatchers("/api/v1/roasting-batches/**", "/api/v1/roasted-coffee-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
-                        // Prices, supplier contacts, sorting, weighing and reconciliation stay with the owner.
-                        .requestMatchers("/api/v1/**").hasRole(OWNER)
-                        .anyRequest().denyAll())
+                .authorizeHttpRequests(auth -> {
+                    // A browser cannot attach a bearer token when opening Swagger UI, so the docs are public while enabled.
+                    if (apiDocsEnabled) {
+                        auth.requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
+                    }
+                    auth
+                                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password").authenticated()
+                                .requestMatchers("/api/v1/processing-batches/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
+                                .requestMatchers(HttpMethod.GET, "/api/v1/cherry-lots/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
+                                .requestMatchers("/api/v1/roasting-batches/**", "/api/v1/roasted-coffee-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
+                                .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
+                                // Prices, supplier contacts, sorting, weighing and reconciliation stay with the owner.
+                                .requestMatchers("/api/v1/**").hasRole(OWNER)
+                                .anyRequest().denyAll();
+                })
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint((request, response, exception) ->

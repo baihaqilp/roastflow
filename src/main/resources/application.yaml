@@ -33,6 +33,13 @@ management:
     health:
       show-details: never
 
+# Off unless asked for: the API map is useful in development but not something to publish from the business PC.
+springdoc:
+  api-docs:
+    enabled: ${ROASTFLOW_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${ROASTFLOW_API_DOCS_ENABLED:false}
+
 roastflow:
   security:
     jwt:

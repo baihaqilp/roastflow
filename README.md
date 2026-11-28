@@ -63,11 +63,11 @@ Each module is `controller → service interface → service impl → repository
 
 ## Tech stack
 
-Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) · PostgreSQL 18 · Flyway · Maven · JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers · Docker Compose, Caddy · GitHub Actions
+Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) · PostgreSQL 18 · Flyway · Maven · springdoc-openapi · JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo · Docker Compose, Caddy · GitHub Actions
 
 ## Testing
 
-369 tests run on every push ([CI](.github/workflows/ci.yml)):
+374 tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -106,6 +106,8 @@ curl -sk https://localhost:8443/api/v1/purchases -H "Authorization: Bearer <acce
 
 ## API overview
 
+Interactive docs (Swagger UI) are generated from the controllers and validation annotations. They are off by default and meant for development: run with `ROASTFLOW_API_DOCS_ENABLED=true` and open `http://localhost:8080/swagger-ui.html` (spec at `/v3/api-docs`), then log in and paste the access token into *Authorize* ([ADR-025](docs/DECISIONS.md)).
+
 | Area | Endpoints (`/api/v1`) |
 | --- | --- |
 | Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password` |
@@ -121,7 +123,7 @@ Errors share one JSON shape (`timestamp, status, error, message, path`): 400 val
 ## Documentation
 
 - [docs/DOMAIN.md](docs/DOMAIN.md) — business rules and vocabulary (in Indonesian, the owner's language)
-- [docs/DECISIONS.md](docs/DECISIONS.md) — 24 architecture decision records
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 25 architecture decision records
 - [docs/DATABASE.md](docs/DATABASE.md) — migration history and schema
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, backup, restore, HTTPS
 - [docs/PROGRESS.md](docs/PROGRESS.md) — roadmap and verified test results per task

@@ -71,9 +71,9 @@ Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pen
 | Validation | Jakarta Validation |
 | Test | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers (PostgreSQL) |
 | Security | Spring Security 7, JWT HS256 via `spring-boot-starter-oauth2-resource-server` (ADR-021) |
-| Lainnya | Spring Boot Actuator (health), Docker |
+| Lainnya | Spring Boot Actuator (health), Docker, springdoc-openapi 3.2.0 (mati default, ADR-025), JaCoCo |
 
-Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): OpenAPI/Swagger, Redis, Kafka, cloud. CI (GitHub Actions) dan JaCoCo sudah dipakai.
+Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): Redis, Kafka, cloud. CI (GitHub Actions), JaCoCo, dan OpenAPI sudah dipakai.
 
 ## 4. Perintah
 
