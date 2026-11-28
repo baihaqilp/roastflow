@@ -178,4 +178,29 @@ class GreenBeanLotControllerTest {
 
         verifyNoInteractions(greenBeanLotService);
     }
+
+    @Test
+    void shouldReturn400WhenWeighingHasNoReason() throws Exception {
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/weighings", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "weighedDate": "2026-10-20", "measuredWeightKg": 9.600 }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("reason: Reason is required"));
+
+        verifyNoInteractions(greenBeanLotService);
+    }
+
+    @Test
+    void shouldReturn400WhenWeighingReasonIsUnknown() throws Exception {
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/weighings", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "weighedDate": "2026-10-20", "measuredWeightKg": 9.600, "reason": "THEFT" }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(greenBeanLotService);
+    }
 }

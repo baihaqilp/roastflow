@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import com.flx.porto.roastflow.greenbean.common.DispositionType;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
+import com.flx.porto.roastflow.inventory.common.AdjustmentReason;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
@@ -293,6 +294,32 @@ public class GreenBeanLot {
         }
 
         decreaseRemainingWeight(quantityKg);
+    }
+
+    // The scale reading becomes the remaining weight; the caller records the matching ledger adjustment.
+    public GreenBeanWeighing recordWeighing(LocalDate weighedDate, BigDecimal measuredWeightKg,
+                                            AdjustmentReason reason, String notes) {
+        if (weighedDate.isBefore(inStockSince())) {
+            throw new BusinessRuleViolationException("Weighed date cannot be before " + inStockSince());
+        }
+
+        // remaining_weight_kg <= initial_weight_kg is a database invariant; a heavier reading means the lot was entered wrong.
+        if (measuredWeightKg.compareTo(initialWeightKg) > 0) {
+            throw new BusinessRuleViolationException(
+                    "Measured weight cannot exceed the lot's initial weight " + initialWeightKg.stripTrailingZeros().toPlainString() + " kg");
+        }
+
+        GreenBeanWeighing weighing = new GreenBeanWeighing(this, weighedDate, remainingWeightKg, measuredWeightKg, reason, notes);
+        this.remainingWeightKg = measuredWeightKg;
+        this.status = measuredWeightKg.signum() == 0 ? GreenBeanLotStatus.DEPLETED : GreenBeanLotStatus.AVAILABLE;
+        return weighing;
+    }
+
+    private LocalDate inStockSince() {
+        if (sourceSorting != null) {
+            return sourceSorting.getSortedDate();
+        }
+        return processingBatch != null ? hullingDate : purchase.getPurchaseDate();
     }
 
     public GreenBeanDisposition dispose(

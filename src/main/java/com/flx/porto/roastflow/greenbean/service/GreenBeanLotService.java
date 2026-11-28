@@ -7,6 +7,8 @@ import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
+import com.flx.porto.roastflow.inventory.model.dto.RecordWeighingRequest;
+import com.flx.porto.roastflow.inventory.model.dto.WeighingResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 
@@ -40,4 +42,8 @@ public interface GreenBeanLotService {
     List<GreenBeanSortingResponse> findSortings(UUID lotId);
 
     GreenBeanDispositionResponse dispose(UUID lotId, DisposeGreenBeanRequest request);
+
+    WeighingResponse recordWeighing(UUID lotId, RecordWeighingRequest request);
+
+    List<WeighingResponse> findWeighings(UUID lotId);
 }

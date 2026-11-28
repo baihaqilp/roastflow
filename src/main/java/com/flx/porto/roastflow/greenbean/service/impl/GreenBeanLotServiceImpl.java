@@ -4,6 +4,11 @@ import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanDisposition;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanSorting;
+import com.flx.porto.roastflow.greenbean.model.GreenBeanWeighing;
+import com.flx.porto.roastflow.greenbean.repository.GreenBeanWeighingRepository;
+import com.flx.porto.roastflow.inventory.model.dto.RecordWeighingRequest;
+import com.flx.porto.roastflow.inventory.model.dto.WeighingResponse;
+import com.flx.porto.roastflow.inventory.service.StockAdjustment;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
@@ -42,14 +47,17 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
     private final InventoryService inventoryService;
     private final GreenBeanSortingRepository greenBeanSortingRepository;
     private final GreenBeanDispositionRepository greenBeanDispositionRepository;
+    private final GreenBeanWeighingRepository greenBeanWeighingRepository;
 
     public GreenBeanLotServiceImpl(
             GreenBeanLotRepository greenBeanLotRepository,
             PurchaseService purchaseService,
             InventoryService inventoryService,
             GreenBeanSortingRepository greenBeanSortingRepository,
-            GreenBeanDispositionRepository greenBeanDispositionRepository
+            GreenBeanDispositionRepository greenBeanDispositionRepository,
+            GreenBeanWeighingRepository greenBeanWeighingRepository
     ) {
+        this.greenBeanWeighingRepository = greenBeanWeighingRepository;
         this.greenBeanSortingRepository = greenBeanSortingRepository;
         this.greenBeanDispositionRepository = greenBeanDispositionRepository;
         this.greenBeanLotRepository = greenBeanLotRepository;
@@ -209,6 +217,34 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
         GreenBeanLot lot = lockLot(lotId);
         lot.consumeForRoasting(quantityKg, roastDate);
         return greenBeanLotRepository.save(lot);
+    }
+
+    @Override
+    public WeighingResponse recordWeighing(UUID lotId, RecordWeighingRequest request) {
+
+        GreenBeanLot lot = lockLot(lotId);
+        GreenBeanWeighing weighing = greenBeanWeighingRepository.save(
+                lot.recordWeighing(request.weighedDate(), request.measuredWeightKg(), request.reason(), request.notes()));
+
+        StockAdjustment.typeFor(weighing.getRecordedWeightKg(), weighing.getMeasuredWeightKg())
+                .ifPresent(type -> inventoryService.record(lot.getId(), InventoryLotType.GREEN_BEAN, type,
+                        weighing.getDifferenceKg().abs(), "GREEN_BEAN_WEIGHING", weighing.getId()));
+
+        return weighing.toResponse();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<WeighingResponse> findWeighings(UUID lotId) {
+
+        if (!greenBeanLotRepository.existsById(lotId)) {
+            throw new ResourceNotFoundException("Green bean lot not found: " + lotId);
+        }
+
+        return greenBeanWeighingRepository.findByLotIdOrderByWeighedDateAscCreatedAtAsc(lotId)
+                .stream()
+                .map(GreenBeanWeighing::toResponse)
+                .toList();
     }
 
     private GreenBeanLot lockLot(UUID lotId) {

@@ -9,7 +9,7 @@
 
 **Phase 5 — End-to-End Business Workflow.** Phase 0–4 selesai 2026-11-28.
 
-**Task berikutnya:** workflow penimbangan ulang (stock adjustment) sebelum dan sesudah roasting — rancangan menunggu konfirmasi pemilik; setelah itu Phase 6.
+**Task berikutnya:** Phase 6 (Security) atau traceability maju — keputusan pemilik.
 
 ## Roadmap per phase
 
@@ -60,7 +60,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Traceability mundur (ADR-019): `GET /roasting-batches/{id}/traceability`, `GET /green-bean-lots/{id}/traceability` (lineage lot + origin batch/tahap/cherry/purchase atau purchase langsung). Mutation check: 2 test gagal. `./mvnw clean verify` 321/321
 - [ ] Traceability maju (farm/purchase → semua roasting) — ditunda
 - [x] Tipe ledger berarah: `ADJUSTMENT` → `ADJUSTMENT_IN`/`ADJUSTMENT_OUT` + `isInbound()` (ADR-018). Test arah semua tipe; mutation check: tanpa `ADJUSTMENT_IN` di query test gagal. `./mvnw clean verify` 322/322
-- [ ] Workflow penimbangan ulang stok dengan alasan (green bean sebelum roasting, roasted sesudah roasting)
+- [x] Penimbangan ulang (V16, ADR-020): `POST/GET /green-bean-lots/{id}/weighings`, `POST/GET /roasted-coffee-lots/{id}/weighings`; selisih → `ADJUSTMENT_IN`/`OUT`, rekonsiliasi tetap cocok; berat timbang ≤ berat awal. Mutation check: 2 test gagal. `./mvnw clean verify` 332/332
 
 ### Phase 6 — Security & Production Readiness
 - [ ] **C1** Spring Security + autentikasi + otorisasi deny-by-default sesuai aktor (`docs/DOMAIN.md` §9)
@@ -80,7 +80,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | Modul | Status | Isi |
 | --- | --- | --- |
 | Procurement | ✅ Scope awal | Supplier, Farm, CoffeeVariety, Purchase, CherryLot (create, list, detail) |
-| Inventory | ✅ Ledger + rekonsiliasi | Ledger untuk semua perpindahan stok (cherry, green bean, sorting, disposisi, roasting); `GET /inventory/reconciliation` (ADR-018) |
+| Inventory | ✅ Ledger + rekonsiliasi + penimbangan ulang | Ledger untuk semua perpindahan stok (cherry, green bean, sorting, disposisi, roasting); `GET /inventory/reconciliation` (ADR-018) |
 | Processing | ✅ Dasar | ProcessingBatch + lifecycle sementara (K2) + pengurangan stok cherry |
 | Green Bean | ✅ Dasar | GreenBeanLot dari `complete` batch atau dari pembelian langsung (`POST`), endpoint baca |
 | Sorting | ✅ Dasar | Lot anak GOOD/DEFECT, disposisi DEFECT (ADR-016) |
@@ -139,20 +139,21 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah tipe ledger berarah → **322/322 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-26 setelah penimbangan ulang → **332/332 lulus** (JDK 21). Coverage belum diukur (belum ada JaCoCo).
 
 | Area | Test |
 | --- | --- |
 | Domain | `PurchaseTest` 10, `CherryLotTest` 4, `ProcessingBatchTest` 13, `ProcessingStepRulesTest` 10, `GreenBeanLotTest` 18, `GreenBeanSortingTest` 14, `RoastingBatchTest` 4 |
-| Service unit | procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 8, `InventoryServiceImplTest` 1 |
-| Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 8, `GlobalExceptionHandlerTest` 9, `RoastingBatchControllerTest` 5, `InventoryReconciliationControllerTest` 1 |
+| Service unit | `StockAdjustmentTest` 3, procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 8, `InventoryServiceImplTest` 1 |
+| Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 10, `GlobalExceptionHandlerTest` 9, `RoastingBatchControllerTest` 5, `InventoryReconciliationControllerTest` 1 |
 | Repository integration | `CaseInsensitiveUniqueIndexIntegrationTest` 6, procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 6, `GreenBeanLotRepositoryIntegrationTest` 7 |
-| Service integration | `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 6 (roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-28 — Penimbangan ulang stok, migration **V16** (rancangan disetujui pemilik: green bean GOOD sebelum roasting, roasted coffee sesudah roasting, alasan pilihan tetap + catatan). **API baru:** `/green-bean-lots/{id}/weighings`, `/roasted-coffee-lots/{id}/weighings`. Hasil: `./mvnw clean verify` 332/332, 0 `localhost:5432`.
 - 2026-11-28 — Tipe ledger berarah (opsi A disetujui pemilik). DB dev dicek read-only: 0 baris `ADJUSTMENT` (0 baris ledger). Tanpa migration (kolom VARCHAR). Hasil: `./mvnw clean verify` 322/322, 0 `localhost:5432`.
 - 2026-11-28 — Phase 5 / traceability mundur (rancangan disetujui pemilik, tanpa migration). Catatan mutation check: mutasi pertama (`if (true) break`) membuat kode tak terjangkau sehingga gagal compile — bukan bukti; diulang dengan mutasi yang compile, 2 test gagal di assertion. Hasil: `./mvnw clean verify` 321/321, 0 `localhost:5432`.
 - 2026-11-28 — Phase 5 / rekonsiliasi (rancangan disetujui pemilik, tanpa migration). Di DB dev, endpoint ini akan langsung melaporkan CherryLot lama yang dibuat sebelum H1. Hasil: `./mvnw clean verify` 319/319, 0 `localhost:5432`.

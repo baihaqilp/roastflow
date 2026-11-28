@@ -1,9 +1,12 @@
 package com.flx.porto.roastflow.roasting.model;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.inventory.common.AdjustmentReason;
 import com.flx.porto.roastflow.roasting.common.RoastedCoffeeLotStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -56,6 +59,24 @@ public class RoastedCoffeeLot {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = OffsetDateTime.now();
+    }
+
+    // Re-weighed after cooling, degassing or packing; the caller records the matching ledger adjustment.
+    public RoastedCoffeeWeighing recordWeighing(LocalDate weighedDate, BigDecimal measuredWeightKg,
+                                                AdjustmentReason reason, String notes) {
+        if (weighedDate.isBefore(roastingBatch.getRoastDate())) {
+            throw new BusinessRuleViolationException("Weighed date cannot be before the roast date " + roastingBatch.getRoastDate());
+        }
+
+        if (measuredWeightKg.compareTo(initialWeightKg) > 0) {
+            throw new BusinessRuleViolationException(
+                    "Measured weight cannot exceed the lot's initial weight " + initialWeightKg.stripTrailingZeros().toPlainString() + " kg");
+        }
+
+        RoastedCoffeeWeighing weighing = new RoastedCoffeeWeighing(this, weighedDate, remainingWeightKg, measuredWeightKg, reason, notes);
+        this.remainingWeightKg = measuredWeightKg;
+        this.status = measuredWeightKg.signum() == 0 ? RoastedCoffeeLotStatus.DEPLETED : RoastedCoffeeLotStatus.AVAILABLE;
+        return weighing;
     }
 
     public UUID getId() {

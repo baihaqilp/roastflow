@@ -32,6 +32,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V13 | `V13__add_processing_batch_cancellation.sql` | processing_batches: canceled_date, cancellation_reason, CHECK konsisten dengan status `CANCELED` |
 | V14 | `V14__create_green_bean_sorting.sql` | green_bean_sortings, green_bean_dispositions; green_bean_lots.grade & source_sorting_id; CHECK sumber diperluas (batch / purchase / sorting) |
 | V15 | `V15__create_roasting.sql` | roasting_batches, roasted_coffee_lots |
+| V16 | `V16__create_stock_weighings.sql` | green_bean_weighings, roasted_coffee_weighings |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -56,6 +57,8 @@ Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum
 **processing_batches** — id, cherry_lot_id → cherry_lots, batch_code VARCHAR(50) **unik**, processing_method VARCHAR(30), input_weight_kg > 0, start_date DATE, drying_start_date, drying_end_date, output_green_bean_kg (NULL atau > 0, V10), status VARCHAR(30), timestamps · idx cherry_lot_id, status, processing_method, start_date
 
 **processing_steps** — id, processing_batch_id → processing_batches, step_type VARCHAR(30), sequence_no > 0, start_date DATE NOT NULL, end_date (NULL atau ≥ start_date), weight_kg (NULL atau > 0), notes VARCHAR(500), created_at · **unik** (batch, sequence_no) dan (batch, step_type)
+
+**green_bean_weighings** / **roasted_coffee_weighings** — id, lot → green_bean_lots / roasted_coffee_lots, weighed_date, recorded_weight_kg ≥ 0, measured_weight_kg ≥ 0, reason `MOISTURE_LOSS`/`SPILLAGE`/`INPUT_ERROR`/`OTHER`, notes VARCHAR(500), created_at
 
 **roasting_batches** — id, batch_code VARCHAR(50) **unik** (juga case-insensitive), green_bean_lot_id → green_bean_lots, roast_date, input_weight_kg > 0, output_weight_kg > 0 dan < input, roast_level VARCHAR(20), profile_notes VARCHAR(500), timestamps
 

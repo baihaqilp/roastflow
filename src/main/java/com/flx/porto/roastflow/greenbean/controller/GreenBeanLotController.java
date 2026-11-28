@@ -8,6 +8,8 @@ import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
+import com.flx.porto.roastflow.inventory.model.dto.RecordWeighingRequest;
+import com.flx.porto.roastflow.inventory.model.dto.WeighingResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -85,5 +87,22 @@ public class GreenBeanLotController {
         return ResponseEntity
                 .created(URI.create("/api/v1/green-bean-lots/" + id + "/dispositions"))
                 .body(response);
+    }
+
+    @PostMapping("/{id}/weighings")
+    public ResponseEntity<WeighingResponse> recordWeighing(
+            @PathVariable UUID id,
+            @Valid @RequestBody RecordWeighingRequest request
+    ) {
+        WeighingResponse response = greenBeanLotService.recordWeighing(id, request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/green-bean-lots/" + id + "/weighings"))
+                .body(response);
+    }
+
+    @GetMapping("/{id}/weighings")
+    public List<WeighingResponse> findWeighings(@PathVariable UUID id) {
+        return greenBeanLotService.findWeighings(id);
     }
 }
