@@ -261,7 +261,7 @@ Urutan resmi ada di `AGENTS.md` §11. Penomoran yang dipakai di percakapan dan `
 | 6 | Security & Production Readiness |
 | 7 | Quality, Documentation & Portfolio |
 
-**Posisi saat ini: Phase 0**, berdasarkan audit 2026-11-26.
+**Posisi saat ini: Phase 1** (Phase 0 selesai 2026-11-28; urutan temuan dari audit 2026-11-26).
 Jangan mengerjakan beberapa phase sekaligus. Kerjakan satu task yang disetujui sampai selesai dan terverifikasi.
 
 Prinsip:

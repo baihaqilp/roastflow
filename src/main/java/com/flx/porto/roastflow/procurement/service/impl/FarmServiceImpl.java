@@ -53,6 +53,7 @@ public class FarmServiceImpl implements FarmService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public FarmResponse findById(UUID id) {
 
         Farm farm = farmRepository.findById(id)

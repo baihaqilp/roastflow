@@ -3,19 +3,19 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-26 (Phase 0 / M1 selesai)
+**Terakhir diperbarui:** 2026-11-26 (Phase 0 selesai; Phase 1 dimulai)
 
 ## Posisi sekarang
 
-**Phase 0 — Foundation & Test Safety.** Dasar Procurement, Processing, dan Green Bean Lot sudah ada, tapi audit 2026-11-26 menemukan masalah fondasi yang harus diperbaiki sebelum fitur yang bergantung padanya.
+**Phase 1 — Procurement & Inventory Integrity.** Phase 0 (fondasi & keamanan test) selesai 2026-11-28. Berikutnya: ledger inventory lengkap dan batas alokasi stok.
 
-**Task berikutnya:** kebersihan kecil L3 (`FarmServiceImpl.findById` readOnly) + L6 (`roasting/model/entity.java` kosong).
+**Task berikutnya:** H1 — pembuatan CherryLot mencatat `IN CHERRY` di `InventoryTransaction` dalam transaksi yang sama.
 
 ## Roadmap per phase
 
 Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 merujuk ke keputusan di `CLAUDE.md` §12.
 
-### Phase 0 — Foundation & Test Safety (🔄 aktif)
+### Phase 0 — Foundation & Test Safety (✅ selesai 2026-11-28)
 - [x] Instruksi agent: `AGENTS.md` + `CLAUDE.md` (hierarki, roadmap, keputusan K1–K6)
 - [x] **H3** Isolasi datasource test: `src/test/resources/config/application.yaml` mengosongkan datasource; `TestDatasourceIsolationTest` 2/2 (mutation check: tanpa guard kedua test gagal). `./mvnw clean verify` 159/159
 - [x] **M8** Satu konfigurasi Testcontainers bersama: `TestcontainersConfiguration` (`postgres:18`) di-`@Import` 7 integration test; `@Container`/`@DynamicPropertySource`/`@ActiveProfiles("test")` dihapus. Container per run 8 → 2. Mutation check: tanpa `@Import` test gagal, 0 koneksi `localhost:5432`. `./mvnw clean verify` 159/159
@@ -24,9 +24,9 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] **M7** `OUT_DRYING` → `OUT_ROASTING`. DB dev dicek read-only: 0 baris `inventory_transactions`, jadi tanpa migration. `InventoryEnumPersistenceTest` mengunci nama enum yang tersimpan. `./mvnw clean verify` 176/176
 - [x] **M4** `@Size(max = 50)` kode lot/batch, `@Digits(12,3)` semua berat, `@Digits(13,2)` `pricePerKg`, `address` `@Size(max = 500)` (aturan baru, kolom `TEXT`, disetujui pemilik). Desimal berlebih → 400, bukan dibulatkan diam-diam oleh DB. +16 controller test; mutation check: tanpa constraint 12 test gagal. `./mvnw clean verify` 192/192
 - [x] **M1** `health.show-details: never` (bukan `when-authorized`; akses detail diputuskan di Phase 6 bersama Security). `ActuatorHealthIntegrationTest` memastikan `/actuator/health` hanya `{"status":"UP"}`; mutation check: dengan `always` test gagal dan menampilkan vendor DB + path disk. `./mvnw clean verify` 193/193
-- [ ] Kebersihan kecil: **L3** `FarmServiceImpl.findById` readOnly, **L6** `roasting/model/entity.java` kosong (I4 typo "charactees" sudah diperbaiki di M4)
+- [x] Kebersihan kecil: **L3** `FarmServiceImpl.findById` `readOnly = true` (sama dengan method baca lain), **L6** placeholder kosong `roasting/model/entity.java` dihapus, **I4** typo diperbaiki di M4. `./mvnw clean verify` 193/193
 
-### Phase 1 — Procurement & Inventory Integrity
+### Phase 1 — Procurement & Inventory Integrity (🔄 aktif)
 - [ ] **H1** Pembuatan CherryLot mencatat `IN CHERRY` dalam transaksi yang sama
 - [ ] **H2** Total CherryLot per Purchase ≤ berat purchase (dengan lock, bukan hanya cek per lot)
 - [ ] **M5** Aturan skala & rounding `totalAmount` (NUMERIC(18,2)) eksplisit + test
@@ -143,6 +143,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-28 — Phase 0 / L3 + L6: `FarmServiceImpl.findById` read-only, placeholder `roasting/model/entity.java` dihapus (tidak direferensikan). **Phase 0 selesai.** Hasil: `./mvnw clean verify` 193/193, 0 `localhost:5432`.
 - 2026-11-28 — Phase 0 / M1: actuator health tidak lagi membocorkan detail (`db` vendor, validation query, `diskSpace` path). Test baru butuh context MockMvc sendiri, jadi container per run 2 → 3. Hasil: `./mvnw clean verify` 193/193, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / M4: validasi request DTO sesuai kolom. Sebelumnya berat `1.2345` kg dibulatkan diam-diam oleh PostgreSQL menjadi `1.235`, dan kode > 50 karakter menjadi 409 generik dari DB; sekarang keduanya 400 dengan pesan field. Catatan: Hibernate Validator 9.1 memeriksa `scale()` `BigDecimal` apa adanya, jadi `10.5000` (nol di belakang) juga ditolak; dikunci test. `totalAmount` (overflow/skala hasil kali) tetap di M5. Hasil: `./mvnw clean verify` 192/192, 0 `localhost:5432`.
 - 2026-11-26 — Phase 0 / M7: `OUT_DRYING` → `OUT_ROASTING`. Query read-only ke DB dev (`default_transaction_read_only=on`): `inventory_transactions` 0 baris, Flyway dev di V7 (V8 akan diterapkan saat app jalan). Tidak perlu migration. Hasil: `./mvnw clean verify` 176/176, 0 `localhost:5432`.
