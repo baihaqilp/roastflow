@@ -118,3 +118,10 @@ Format singkat: konteks → keputusan → konsekuensi. Tambahkan ADR baru saat a
 - **Kenapa UUID, bukan relasi ke `UserAccount`:** modul bisnis cukup tahu "id pelaku" dan tidak bergantung pada modul security; integritas tetap dijaga FK di DB. Kolom nullable: baris sebelum V18 dan pekerjaan tanpa user login (startup, pemanggilan service langsung) memang tidak punya pelaku.
 - **Konfigurasi:** `@EnableJpaAuditing` ada di `AuditingConfiguration`, bukan di kelas aplikasi, agar `@WebMvcTest` tidak butuh context JPA.
 - **Belum:** pelaku belum ditampilkan di response API maupun traceability.
+
+## ADR-023 — Backup dengan `pg_dump`, dibuktikan dengan restore di container sementara
+- **Keputusan:** tool resmi PostgreSQL, bukan kode aplikasi. `scripts/backup.sh` (format custom, file sementara lalu rename agar dump gagal tidak terlihat valid, SHA-256, simpan 14), `scripts/verify-backup.sh` (restore ke `postgres:18` sementara via Docker: checksum, Flyway, jumlah baris pasti, selisih ledger vs stok), `scripts/restore.sh` (hanya ke database **baru**; menimpa database asli adalah langkah manual yang disengaja). Runbook di `docs/OPERATIONS.md`.
+- **Kenapa verifikasi di container:** backup baru terbukti bila bisa di-restore, dan pengujian itu tidak boleh menyentuh server yang menyimpan data asli.
+- **Test:** `BackupRestoreIntegrationTest` membuat dump dari skema V1–V18 di Testcontainers lalu menjalankan `verify-backup.sh` yang sama; dump palsu ditolak. Mutation: script yang mencetak "Restore OK" tanpa restore → test gagal.
+- **Uji nyata 2026-11-28:** backup DB dev (V7, 8 MB) berhasil dan lolos verifikasi.
+- **Belum:** salinan otomatis ke luar PC, enkripsi file backup, point-in-time recovery (WAL archiving) — dipertimbangkan saat pindah ke server/cloud.

@@ -39,6 +39,7 @@ Dokumen pendukung:
 - `docs/DOMAIN.md` — proses bisnis, istilah, business rules
 - `docs/DATABASE.md` — riwayat migration & skema tabel
 - `docs/DECISIONS.md` — keputusan arsitektur (ADR)
+- `docs/OPERATIONS.md` — runbook: menjalankan aplikasi, backup, uji restore, pemulihan
 - `AGENTS.md` — engineering guideline & urutan roadmap resmi (§11)
 - `docs/ROADMAP.md` — target karier pribadi (di-gitignore; **bukan** acuan urutan pengembangan)
 
@@ -84,6 +85,7 @@ ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_P
 ./mvnw -Dtest=ClassA,ClassB test             # beberapa class
 ./mvnw clean test                            # bersihkan lalu test
 ./mvnw verify                                # verifikasi penuh sebelum task dinyatakan selesai (AGENTS.md §6)
+./scripts/backup.sh                          # backup DB (read-only); uji dengan ./scripts/verify-backup.sh <file> (docs/OPERATIONS.md)
 ```
 
 Database development: `jdbc:postgresql://localhost:5432/roastflow` (user `postgres`, password dari env `DB_PASSWORD`, default `postgres`).

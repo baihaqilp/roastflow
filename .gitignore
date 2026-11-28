@@ -40,3 +40,6 @@ Java Backend Karier APAC.md
 SKILL.md
 docs/ROADMAP.md
 docs/INTERVIEW_NOTES.md
+
+# Database dumps contain business data (supplier contacts, prices).
+/backups/
