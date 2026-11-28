@@ -26,6 +26,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V7 | `V7__create_processing_batches.sql` | processing_batches |
 | V8 | `V8__create_green_bean_lots.sql` | green_bean_lots |
 | V9 | `V9__add_case_insensitive_unique_indexes.sql` | unique index `lower(...)`: suppliers.name, farms.name, coffee_varieties.name, cherry_lots.lot_code, processing_batches.batch_code, green_bean_lots.lot_code |
+| V10 | `V10__require_positive_processing_output.sql` | processing_batches: `output_green_bean_kg` NULL atau > 0 (sebelumnya ≥ 0) |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -47,7 +48,7 @@ Status awal yang dirancang: AVAILABLE, PROCESSING, PROCESSED, DEPLETED (cek enum
 **inventory_transactions** — id, lot_id UUID, lot_type VARCHAR(30), transaction_type VARCHAR(30), quantity_kg NUMERIC(15,3) > 0, reference_type VARCHAR(50), reference_id UUID, created_at · idx lot_id, (reference_type, reference_id), created_at
 (Tidak ada FK di `lot_id` karena bisa menunjuk ke beberapa jenis lot — polimorfik via `lot_type`.)
 
-**processing_batches** — id, cherry_lot_id → cherry_lots, batch_code VARCHAR(50) **unik**, processing_method VARCHAR(30), input_weight_kg > 0, start_date DATE, drying_start_date, drying_end_date, output_green_bean_kg (NULL atau ≥ 0), status VARCHAR(30), timestamps · idx cherry_lot_id, status, processing_method, start_date
+**processing_batches** — id, cherry_lot_id → cherry_lots, batch_code VARCHAR(50) **unik**, processing_method VARCHAR(30), input_weight_kg > 0, start_date DATE, drying_start_date, drying_end_date, output_green_bean_kg (NULL atau > 0, V10), status VARCHAR(30), timestamps · idx cherry_lot_id, status, processing_method, start_date
 
 **green_bean_lots** — id, processing_batch_id → processing_batches (NOT NULL, **unik**: 1 batch = 1 lot), lot_code VARCHAR(50) **unik**, initial_weight_kg > 0, remaining_weight_kg ≥ 0 dan ≤ initial, hulling_date DATE NOT NULL, status VARCHAR(30) (`AVAILABLE`/`DEPLETED`), timestamps · idx status, hulling_date (processing_batch_id sudah ter-index oleh UNIQUE)
 - Dibuat otomatis saat `POST /processing-batches/{id}/complete`, dalam transaksi yang sama dengan inventory `IN GREEN_BEAN`.

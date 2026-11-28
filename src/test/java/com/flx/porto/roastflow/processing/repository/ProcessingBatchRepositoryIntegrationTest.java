@@ -13,6 +13,8 @@ import com.flx.porto.roastflow.procurement.repository.PurchaseRepository;
 import com.flx.porto.roastflow.procurement.repository.SupplierRepository;
 import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,10 +25,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class ProcessingBatchRepositoryIntegrationTest {
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private ProcessingBatchRepository processingBatchRepository;
@@ -90,6 +96,26 @@ class ProcessingBatchRepositoryIntegrationTest {
                         new BigDecimal("50.000")
                 )
         );
+    }
+
+    @Test
+    void shouldRejectZeroOutputWeightAtDatabaseLevel() {
+
+        ProcessingBatch saved = processingBatchRepository.saveAndFlush(new ProcessingBatch(
+                cherryLot,
+                "PB-2026-ZERO",
+                ProcessingMethod.NATURAL,
+                new BigDecimal("20.000"),
+                LocalDate.of(2026, 10, 1)
+        ));
+
+        // Bypasses the entity so only the V10 CHECK can reject it.
+        assertThatThrownBy(() -> entityManager
+                .createNativeQuery("update processing_batches set output_green_bean_kg = 0 where id = :id")
+                .setParameter("id", saved.getId())
+                .executeUpdate())
+                .isInstanceOf(PersistenceException.class)
+                .hasStackTraceContaining("chk_processing_batches_output_weight");
     }
 
     @Test
