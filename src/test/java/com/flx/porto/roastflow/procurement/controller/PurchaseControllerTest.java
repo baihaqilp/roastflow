@@ -8,6 +8,7 @@ import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 import com.flx.porto.roastflow.procurement.service.PurchaseService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -22,6 +23,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -320,5 +322,107 @@ class PurchaseControllerTest {
                 .andExpect(jsonPath("$[1].supplierName").value("Pak Joko"));
 
         verify(purchaseService).findAll();
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPricePerKgHasMoreThanTwoDecimals() throws Exception {
+
+        mockMvc.perform(post("/api/v1/purchases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchaseJson("35000.555", "10.500")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "pricePerKg: Price per kg must have at most 13 integer digits and 2 decimal places"));
+
+        verifyNoInteractions(purchaseService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTotalWeightHasMoreThanThreeDecimals() throws Exception {
+
+        mockMvc.perform(post("/api/v1/purchases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchaseJson("35000", "10.5005")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "totalWeightKg: Total weight must have at most 12 integer digits and 3 decimal places"));
+
+        verifyNoInteractions(purchaseService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTotalWeightExceedsColumnPrecision() throws Exception {
+
+        mockMvc.perform(post("/api/v1/purchases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchaseJson("35000", "1000000000000")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "totalWeightKg: Total weight must have at most 12 integer digits and 3 decimal places"));
+
+        verifyNoInteractions(purchaseService);
+    }
+
+    @Test
+    void shouldPassValuesAtColumnPrecisionLimitToService() throws Exception {
+
+        when(purchaseService.create(any(CreatePurchaseRequest.class)))
+                .thenReturn(purchaseResponse());
+
+        mockMvc.perform(post("/api/v1/purchases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchaseJson("9999999999999.99", "999999999999.999")))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<CreatePurchaseRequest> captor = ArgumentCaptor.forClass(CreatePurchaseRequest.class);
+        verify(purchaseService).create(captor.capture());
+        assertThat(captor.getValue().pricePerKg()).isEqualByComparingTo("9999999999999.99");
+        assertThat(captor.getValue().totalWeightKg()).isEqualByComparingTo("999999999999.999");
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTrailingZerosExceedColumnScale() throws Exception {
+
+        // Hibernate Validator checks a BigDecimal's own scale without stripping trailing zeros.
+        mockMvc.perform(post("/api/v1/purchases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(purchaseJson("35000", "10.5000")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "totalWeightKg: Total weight must have at most 12 integer digits and 3 decimal places"));
+
+        verifyNoInteractions(purchaseService);
+    }
+
+    private String purchaseJson(String pricePerKg, String totalWeightKg) {
+        return """
+                {
+                    "supplierId": "%s",
+                    "farmId": "%s",
+                    "varietyId": "%s",
+                    "purchaseDate": "2026-09-30",
+                    "pricePerKg": %s,
+                    "totalWeightKg": %s
+                }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), pricePerKg, totalWeightKg);
+    }
+
+    private PurchaseResponse purchaseResponse() {
+        return new PurchaseResponse(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "Pak Budi",
+                UUID.randomUUID(),
+                "Kebun Pak Budi",
+                "Banjarnegara, Jawa Tengah",
+                UUID.randomUUID(),
+                "Sigarar Utang",
+                LocalDate.of(2026, 9, 30),
+                new BigDecimal("35000"),
+                new BigDecimal("10.500"),
+                new BigDecimal("367500"),
+                OffsetDateTime.now(),
+                OffsetDateTime.now()
+        );
     }
 }

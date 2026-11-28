@@ -25,6 +25,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -246,5 +247,62 @@ class SupplierControllerTest {
                                 .value("Pak Budi"))
                         .andExpect(jsonPath("$[1].name")
                                 .value("Pak Joko"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPhoneIsLongerThanColumnLength() throws Exception {
+
+        CreateSupplierRequest request = new CreateSupplierRequest("Pak Budi", "0".repeat(31), "Banjarnegara");
+
+        mockMvc.perform(
+                        post("/api/v1/suppliers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("phone: Phone must not exceed 30 characters"));
+
+        verifyNoInteractions(supplierService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAddressIsLongerThan500Characters() throws Exception {
+
+        CreateSupplierRequest request = new CreateSupplierRequest("Pak Budi", "081234567890", "a".repeat(501));
+
+        mockMvc.perform(
+                        post("/api/v1/suppliers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("address: Address must not exceed 500 characters"));
+
+        verifyNoInteractions(supplierService);
+    }
+
+    @Test
+    void shouldCreateSupplierWhenAddressIsExactly500Characters() throws Exception {
+
+        String address = "a".repeat(500);
+        CreateSupplierRequest request = new CreateSupplierRequest("Pak Budi", "0".repeat(30), address);
+
+        when(supplierService.create(any(CreateSupplierRequest.class)))
+                .thenReturn(new SupplierResponse(
+                        UUID.randomUUID(),
+                        "Pak Budi",
+                        "0".repeat(30),
+                        address,
+                        OffsetDateTime.now(),
+                        OffsetDateTime.now()
+                ));
+
+        mockMvc.perform(
+                        post("/api/v1/suppliers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.address").value(address));
     }
 }

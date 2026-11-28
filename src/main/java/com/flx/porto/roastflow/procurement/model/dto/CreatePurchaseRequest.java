@@ -1,6 +1,7 @@
 package com.flx.porto.roastflow.procurement.model.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -26,6 +27,7 @@ public record CreatePurchaseRequest(
                 value = "0.01",
                 message = "Price per kg must be greater than zero"
         )
+        @Digits(integer = 13, fraction = 2, message = "Price per kg must have at most 13 integer digits and 2 decimal places")
         BigDecimal pricePerKg,
 
         @NotNull(message = "Total weight is required")
@@ -33,6 +35,7 @@ public record CreatePurchaseRequest(
                 value = "0.001",
                 message = "Total weight must be greater than zero"
         )
+        @Digits(integer = 12, fraction = 3, message = "Total weight must have at most 12 integer digits and 3 decimal places")
         BigDecimal totalWeightKg
 
 ) {

@@ -3,12 +3,14 @@ package com.flx.porto.roastflow.processing.controller;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.processing.common.ProcessingStatus;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
+import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchResponse;
 import com.flx.porto.roastflow.processing.service.ProcessingBatchService;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -21,6 +23,8 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -331,5 +335,116 @@ class ProcessingBatchControllerTest {
     void shouldReturn405WhenHttpMethodIsNotSupported() throws Exception {
         mockMvc.perform(delete("/api/v1/processing-batches"))
                 .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void shouldReturn400WhenBatchCodeIsLongerThanColumnLength() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(createBatchJson("P".repeat(51), "20.000"))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("batchCode: Batch code must not exceed 50 characters"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn400WhenInputWeightHasMoreThanThreeDecimals() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(createBatchJson("PB-2026-001", "20.0005"))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "inputWeightKg: Input weight must have at most 12 integer digits and 3 decimal places"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldPassBatchCodeAndWeightAtColumnLimitToService() throws Exception {
+        String batchCode = "P".repeat(50);
+        when(processingBatchService.create(org.mockito.ArgumentMatchers.any(CreateProcessingBatchRequest.class)))
+                .thenReturn(new ProcessingBatchResponse(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        batchCode,
+                        ProcessingMethod.NATURAL,
+                        new BigDecimal("999999999999.999"),
+                        LocalDate.of(2026, 10, 1),
+                        null,
+                        null,
+                        null,
+                        ProcessingStatus.PLANNED,
+                        OffsetDateTime.now(),
+                        OffsetDateTime.now()
+                ));
+
+        mockMvc.perform(
+                        post("/api/v1/processing-batches")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(createBatchJson(batchCode, "999999999999.999"))
+                )
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<CreateProcessingBatchRequest> captor =
+                ArgumentCaptor.forClass(CreateProcessingBatchRequest.class);
+        verify(processingBatchService).create(captor.capture());
+        assertThat(captor.getValue().batchCode()).isEqualTo(batchCode);
+        assertThat(captor.getValue().inputWeightKg()).isEqualByComparingTo("999999999999.999");
+    }
+
+    @Test
+    void shouldReturn400WhenOutputWeightHasMoreThanThreeDecimals() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(completeBatchJson("4.0005", "GB-2026-0001"))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "outputGreenBeanKg: Output green bean weight must have at most 12 integer digits and 3 decimal places"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    @Test
+    void shouldReturn400WhenGreenBeanLotCodeIsLongerThanColumnLength() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/processing-batches/{id}/complete", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(completeBatchJson("4.000", "G".repeat(51)))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "greenBeanLotCode: Green bean lot code must not exceed 50 characters"));
+
+        verifyNoInteractions(processingBatchService);
+    }
+
+    private String createBatchJson(String batchCode, String inputWeightKg) {
+        return """
+                {
+                  "cherryLotId": "%s",
+                  "batchCode": "%s",
+                  "processingMethod": "NATURAL",
+                  "inputWeightKg": %s,
+                  "startDate": "2026-10-01"
+                }
+                """.formatted(UUID.randomUUID(), batchCode, inputWeightKg);
+    }
+
+    private String completeBatchJson(String outputGreenBeanKg, String greenBeanLotCode) {
+        return """
+                {
+                  "outputGreenBeanKg": %s,
+                  "dryingEndDate": "2026-10-25",
+                  "hullingDate": "2026-10-27",
+                  "greenBeanLotCode": "%s"
+                }
+                """.formatted(outputGreenBeanKg, greenBeanLotCode);
     }
 }

@@ -7,6 +7,7 @@ import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
 import com.flx.porto.roastflow.procurement.service.CherryLotService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -20,6 +21,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -257,5 +261,73 @@ class CherryLotControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].lotCode")
                         .value("CH-2026-001"));
+    }
+
+    @Test
+    void shouldRejectLotCodeLongerThanColumnLength() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/cherry-lots")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(cherryLotJson("C".repeat(51), "20.000"))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("lotCode: Lot code must not exceed 50 characters"));
+
+        verifyNoInteractions(cherryLotService);
+    }
+
+    @Test
+    void shouldRejectInitialWeightWithMoreThanThreeDecimals() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/cherry-lots")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(cherryLotJson("CH-2026-001", "20.0005"))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "initialWeightKg: Initial weight must have at most 12 integer digits and 3 decimal places"));
+
+        verifyNoInteractions(cherryLotService);
+    }
+
+    @Test
+    void shouldPassLotCodeAndWeightAtColumnLimitToService() throws Exception {
+
+        String lotCode = "C".repeat(50);
+        when(cherryLotService.create(any()))
+                .thenReturn(new CherryLotResponse(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        lotCode,
+                        new BigDecimal("999999999999.999"),
+                        new BigDecimal("999999999999.999"),
+                        "AVAILABLE",
+                        OffsetDateTime.now(),
+                        OffsetDateTime.now()
+                ));
+
+        mockMvc.perform(
+                        post("/api/v1/cherry-lots")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(cherryLotJson(lotCode, "999999999999.999"))
+                )
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<CreateCherryLotRequest> captor = ArgumentCaptor.forClass(CreateCherryLotRequest.class);
+        verify(cherryLotService).create(captor.capture());
+        assertThat(captor.getValue().lotCode()).isEqualTo(lotCode);
+        assertThat(captor.getValue().initialWeightKg()).isEqualByComparingTo("999999999999.999");
+    }
+
+    private String cherryLotJson(String lotCode, String initialWeightKg) {
+        return """
+                {
+                    "purchaseId": "%s",
+                    "lotCode": "%s",
+                    "initialWeightKg": %s
+                }
+                """.formatted(UUID.randomUUID(), lotCode, initialWeightKg);
     }
 }
