@@ -50,7 +50,17 @@ public class CoffeeVarietyServiceImpl implements CoffeeVarietyService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<CoffeeVarietyResponse> findAll(PageQuery query) {
-        return PageResponse.of(coffeeVarietyRepository.findAll(query.toPageable(LIST_ORDER)), CoffeeVarietyResponse::from);
+        return findAll(query, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<CoffeeVarietyResponse> findAll(PageQuery query, String nameContains) {
+        var pageable = query.toPageable(LIST_ORDER);
+        var page = nameContains == null || nameContains.isBlank()
+                ? coffeeVarietyRepository.findAll(pageable)
+                : coffeeVarietyRepository.findByNameContainingIgnoreCase(nameContains.trim(), pageable);
+        return PageResponse.of(page, CoffeeVarietyResponse::from);
     }
 
     @Override

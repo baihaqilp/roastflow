@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.http.ResponseEntity;
 import java.net.URI;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 
 @RestController
@@ -34,8 +35,8 @@ public class FarmController {
     }
 
     @GetMapping
-    public PageResponse<FarmResponse> findAll(@Valid PageQuery query) {
-        return farmService.findAll(query);
+    public PageResponse<FarmResponse> findAll(@Valid PageQuery query, @RequestParam(required = false) String q) {
+        return farmService.findAll(query, q);
     }
 
     @GetMapping("/{id}")

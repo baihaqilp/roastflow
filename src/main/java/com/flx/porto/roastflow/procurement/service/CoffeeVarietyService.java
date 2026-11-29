@@ -12,5 +12,8 @@ public interface CoffeeVarietyService {
 
     PageResponse<CoffeeVarietyResponse> findAll(PageQuery query);
 
+    // Blank search means no filter; used by the pickers so they are not limited to one page.
+    PageResponse<CoffeeVarietyResponse> findAll(PageQuery query, String nameContains);
+
     CoffeeVarietyResponse findById(UUID id);
 }

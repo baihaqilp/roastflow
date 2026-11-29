@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -265,7 +266,7 @@ class FarmControllerTest {
                 OffsetDateTime.now()
         );
 
-        when(farmService.findAll(any(PageQuery.class)))
+        when(farmService.findAll(any(PageQuery.class), isNull()))
                 .thenReturn(page(farm1, farm2));
 
         mockMvc.perform(

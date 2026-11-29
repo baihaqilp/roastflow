@@ -49,7 +49,17 @@ public class FarmServiceImpl implements FarmService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<FarmResponse> findAll(PageQuery query) {
-        return PageResponse.of(farmRepository.findAll(query.toPageable(LIST_ORDER)), FarmResponse::from);
+        return findAll(query, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<FarmResponse> findAll(PageQuery query, String nameContains) {
+        var pageable = query.toPageable(LIST_ORDER);
+        var page = nameContains == null || nameContains.isBlank()
+                ? farmRepository.findAll(pageable)
+                : farmRepository.findByNameContainingIgnoreCase(nameContains.trim(), pageable);
+        return PageResponse.of(page, FarmResponse::from);
     }
 
     @Override

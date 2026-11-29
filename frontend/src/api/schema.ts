@@ -1424,6 +1424,7 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -1996,6 +1997,7 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -2042,6 +2044,7 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+                q?: string;
             };
             header?: never;
             path?: never;

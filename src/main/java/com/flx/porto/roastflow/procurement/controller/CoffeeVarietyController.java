@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.http.ResponseEntity;
 import java.net.URI;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 
 @RestController
@@ -36,8 +37,8 @@ public class CoffeeVarietyController {
     }
 
     @GetMapping
-    public PageResponse<CoffeeVarietyResponse> findAll(@Valid PageQuery query) {
-        return coffeeVarietyService.findAll(query);
+    public PageResponse<CoffeeVarietyResponse> findAll(@Valid PageQuery query, @RequestParam(required = false) String q) {
+        return coffeeVarietyService.findAll(query, q);
     }
 
     @GetMapping("/{id}")

@@ -13,5 +13,8 @@ public interface FarmService {
 
     PageResponse<FarmResponse> findAll(PageQuery query);
 
+    // Blank search means no filter; used by the pickers so they are not limited to one page.
+    PageResponse<FarmResponse> findAll(PageQuery query, String nameContains);
+
     FarmResponse findById(UUID id);
 }

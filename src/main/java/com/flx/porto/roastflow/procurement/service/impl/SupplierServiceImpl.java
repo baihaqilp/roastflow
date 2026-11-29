@@ -49,7 +49,17 @@ public class SupplierServiceImpl implements SupplierService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<SupplierResponse> findAll(PageQuery query) {
-        return PageResponse.of(supplierRepository.findAll(query.toPageable(LIST_ORDER)), SupplierResponse::from);
+        return findAll(query, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<SupplierResponse> findAll(PageQuery query, String nameContains) {
+        var pageable = query.toPageable(LIST_ORDER);
+        var page = nameContains == null || nameContains.isBlank()
+                ? supplierRepository.findAll(pageable)
+                : supplierRepository.findByNameContainingIgnoreCase(nameContains.trim(), pageable);
+        return PageResponse.of(page, SupplierResponse::from);
     }
 
     @Override

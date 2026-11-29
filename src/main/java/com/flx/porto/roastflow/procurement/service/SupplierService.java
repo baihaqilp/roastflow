@@ -13,5 +13,8 @@ public interface SupplierService {
 
     PageResponse<SupplierResponse> findAll(PageQuery query);
 
+    // Blank search means no filter; used by the pickers so they are not limited to one page.
+    PageResponse<SupplierResponse> findAll(PageQuery query, String nameContains);
+
     SupplierResponse findById(UUID id);
 }

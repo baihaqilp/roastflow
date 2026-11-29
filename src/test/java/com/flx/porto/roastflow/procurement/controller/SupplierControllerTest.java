@@ -30,6 +30,9 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -248,7 +251,7 @@ class SupplierControllerTest {
                         OffsetDateTime.now()
                 );
 
-        when(supplierService.findAll(any(PageQuery.class)))
+        when(supplierService.findAll(any(PageQuery.class), isNull()))
                 .thenReturn(page(supplier1, supplier2));
 
         mockMvc.perform(
@@ -260,6 +263,13 @@ class SupplierControllerTest {
                                 .value("Pak Budi"))
                         .andExpect(jsonPath("$.content[1].name")
                                 .value("Pak Joko"));
+    }
+
+    @Test
+    void shouldPassNameSearchToService() throws Exception {
+        mockMvc.perform(get("/api/v1/suppliers").param("q", "budi"));
+
+        verify(supplierService).findAll(any(PageQuery.class), eq("budi"));
     }
 
     @Test
