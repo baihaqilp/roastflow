@@ -83,7 +83,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ### POS — perluasan scope (ADR-031, rencana disetujui 2026-11-29)
 - [x] Tahap 1: peran `CASHIER`, produk kemasan (harga per pcs), harga curah per kg per lot (V20); layar Owner "Produk & harga"; kasir dibuat dari layar Pengguna. Mutation check 2 → test gagal. `./mvnw clean verify` 481/481
-- [ ] Tahap 2: pengemasan roasted lot → pcs produk (V21), ledger `OUT_PACKAGING` + `PACKAGED_COFFEE`
+- [x] Tahap 2: pengemasan roasted lot → pcs produk (V21), ledger `OUT_PACKAGING` + `IN PACKAGED_COFFEE`, susut kemasan dilaporkan, layar Pengemasan (Owner + operator roasting). Mutation check 2 → test gagal (tanpa lock 3/3). `./mvnw clean verify` 495/495
 - [ ] Tahap 3: penjualan langsung + nota + batal Owner (V22), FIFO kemasan, concurrency stok terakhir
 - [ ] Tahap 4: pesanan online/WA (Dipesan → Dibayar → Selesai)
 
@@ -165,7 +165,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah POS tahap 1 → **481/481 lulus** (JDK 21); frontend 47/47 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,9%, branch 88,8% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah POS tahap 2 → **495/495 lulus** (JDK 21); frontend 53/53 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 89,1% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -179,6 +179,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — POS tahap 2 (ADR-031), migration **V21**. **API baru (OWNER, ROASTING_OPERATOR):** `/packaging-runs`, `/packaging-runs/products` (tanpa harga). **Aturan peran:** `/packaging-runs/**` ditambahkan ke aturan roasting. **Contract baru:** `RoastedCoffeeLotService.consumeForPackaging` (`MANDATORY`, lock), `findSummaries` (satu query dengan batch); `RoastedCoffeeLotSummary` kini memuat tanggal roasting. **Ledger:** jenis lot `PACKAGED_COFFEE`, tipe `OUT_PACKAGING` (nama dikunci `InventoryEnumPersistenceTest`). Hasil: `./mvnw clean verify` 495/495, coverage baris 95,8% / branch 89,1%, frontend 53/53, E2E 2/2 (pengemasan + axe, rekonsiliasi tetap "Semua cocok"), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 1 (ADR-031), migration **V20**, modul baru `sales`, peran baru `CASHIER` (semua disetujui lewat plan mode). **API baru (OWNER):** `/products`, `/bulk-prices`. **Contract baru (read):** `RoastedCoffeeLotService.findSummary`. Kasir belum punya layar selain Ganti password (layar Kasir di tahap 3). `BackupRestoreIntegrationTest` kini membaca nomor migration terakhir dari folder migration, bukan angka tetap. Batas yang diketahui: layar harga curah memuat 100 lot/harga pertama. Hasil: `./mvnw clean verify` 481/481, coverage baris 95,9% / branch 88,8%, frontend 47/47, E2E 2/2 (produk + harga curah + axe), 0 `localhost:5432`.
 - 2026-11-29 — Kode lot/batch otomatis, migration **V19** dan modul baru `codeformat` (disetujui pemilik lewat plan mode: semua kode, layar Owner, boleh diganti manual, mulai lagi tiap tahun). **API (aditif):** field kode di 7 request opsional; `GET/PUT /code-formats`, `POST /code-formats/{type}/preview` (OWNER). **Perubahan aturan:** sortir tanpa kode untuk output berberat tidak lagi 422, kodenya dibuat. Test lama yang menguji kode wajib diganti dengan test perilaku baru (tidak ada yang dihapus tanpa pengganti); `BackupRestoreIntegrationTest` kini mengharapkan Flyway 19. Hasil: `./mvnw clean verify` 467/467, coverage baris 96,1% / branch 88,3%, frontend 44/44, E2E 2/2 (cherry lot dan batch tanpa kode, axe di Format kode), 0 `localhost:5432`.
 - 2026-11-29 — Operasional di PC ini (pilihan pemilik: stack compose untuk data sungguhan, salinan luar PC ditunda). `.env` dengan secret acak (izin 600, gitignored), alamat `192.168.1.16:8443`; DB compose V18, Owner pertama dibuat. **Bug ditemukan:** akses lewat IP gagal handshake TLS karena client tidak mengirim SNI untuk IP; E2E tidak menangkapnya karena memakai `localhost`. Diperbaiki dengan `default_sni` di `deploy/Caddyfile`; E2E 2/2 tetap lulus. Backup pertama ke `backups/production/` lolos `verify-backup.sh` (selisih 0); timer backup (21:00) dan healthcheck (15 menit) aktif, healthcheck OK. **Belum:** Telegram, linger (`sudo`), port firewall untuk LAN, reservasi IP di router, salinan luar PC.

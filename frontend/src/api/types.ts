@@ -80,3 +80,6 @@ export type Grind = NonNullable<Product['grind']>;
 export type CreateProductRequest = Schemas['CreateProductRequest'];
 export type BulkPrice = Schemas['BulkPriceResponse'];
 export type BulkLotType = NonNullable<BulkPrice['lotType']>;
+export type PackagingRun = Schemas['PackagingRunResponse'];
+export type PackableProduct = Schemas['PackableProductResponse'];
+export type CreatePackagingRunRequest = Schemas['CreatePackagingRunRequest'];

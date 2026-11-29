@@ -125,7 +125,7 @@ com.flx.porto.roastflow
 ├── roasting/             # RoastingBatch, RoastedCoffeeLot (ADR-017)
 ├── traceability/         # read-only, tanpa tabel: traceability maju purchase/farm → roasting (ADR-028)
 ├── codeformat/           # format kode lot/batch + nomor urut (ADR-030); dipakai procurement/processing/greenbean/roasting
-├── sales/                # POS (ADR-031): produk, harga curah per lot; pengemasan dan penjualan menyusul
+├── sales/                # POS (ADR-031): produk, harga curah per lot, pengemasan; penjualan menyusul
 └── security/             # UserAccount, RefreshToken, login/refresh/logout, SecurityConfiguration (ADR-021)
     ├── config/           # SecurityConfiguration, JwtConfiguration, SecurityProperties
 ```
@@ -211,8 +211,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V20** (`V20__create_cashier_role_products_and_bulk_prices.sql`). Migration berikutnya **V21**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V20). Perubahan skema = migration baru.
+- Migration terakhir: **V21** (`V21__create_packaging_runs.sql`). Migration berikutnya **V22**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V21). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.

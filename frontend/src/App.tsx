@@ -19,6 +19,7 @@ import { RoastableLotsPage } from './roasting/RoastableLotsPage';
 import { RoastingBatchDetailPage } from './roasting/RoastingBatchDetailPage';
 import { RoastingBatchesPage } from './roasting/RoastingBatchesPage';
 import { FarmTracePage, PurchaseTracePage } from './traceability/ForwardTracePage';
+import { PackagingPage } from './sales/PackagingPage';
 import { ProductsPage } from './sales/ProductsPage';
 import { UsersPage } from './users/UsersPage';
 
@@ -55,6 +56,7 @@ const router = createBrowserRouter([
           { path: 'users', element: <UsersPage /> },
           { path: 'code-formats', element: <CodeFormatsPage /> },
           { path: 'products', element: <ProductsPage /> },
+          { path: 'packaging-runs', element: <PackagingPage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },
           { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },

@@ -4,5 +4,6 @@ public enum InventoryLotType {
 
     CHERRY,
     GREEN_BEAN,
-    ROASTED_COFFEE
+    ROASTED_COFFEE,
+    PACKAGED_COFFEE
 }

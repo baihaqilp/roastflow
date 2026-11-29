@@ -139,6 +139,18 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.locator('.mantine-Card-root', { hasText: `Roasted ${roast}` })).toContainText('320.000 per kg');
   await expectAccessible(page, 'bulk prices');
 
+  await goTo(page, 'Pengemasan');
+  await page.getByRole('button', { name: 'Kemas' }).click();
+  await pick(page, 'Roasted coffee', new RegExp(roast));
+  await pick(page, 'Produk', new RegExp(`Natural ${run} 250 g`));
+  await page.getByLabel(/Jumlah/).fill('2');
+  await page.getByLabel(/diambil dari lot/).fill('0.52');
+  await expect(page.getByText('Perkiraan susut kemasan 0.02 kg')).toBeVisible();
+  await expectAccessible(page, 'packaging form');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText(/^sisa 2 \/ 2 pcs$/)).toBeVisible();
+  await expectAccessible(page, 'packaging list');
+
   await goTo(page, 'Purchase');
   await page.locator('.mantine-Card-root', { hasText: supplier }).getByRole('link', { name: 'Lacak' }).click();
   await expect(page.getByRole('link', { name: `Roasting ${roast}` })).toBeVisible();

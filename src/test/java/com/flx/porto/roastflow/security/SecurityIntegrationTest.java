@@ -129,6 +129,20 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void shouldLetRoastingOperatorPackWithoutSeeingSalePrices() throws Exception {
+        String roaster = accessToken(createUser(Role.ROASTING_OPERATOR));
+
+        mockMvc.perform(get("/api/v1/packaging-runs").header("Authorization", "Bearer " + roaster)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/packaging-runs/products").header("Authorization", "Bearer " + roaster)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/products").header("Authorization", "Bearer " + roaster)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/bulk-prices").header("Authorization", "Bearer " + roaster)).andExpect(status().isForbidden());
+        for (Role role : new Role[]{Role.CASHIER, Role.PROCESSING_OPERATOR}) {
+            mockMvc.perform(get("/api/v1/packaging-runs").header("Authorization", "Bearer " + accessToken(createUser(role))))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
     void shouldLimitProcessingOperatorToProcessingAndCherryLots() throws Exception {
         String token = accessToken(createUser(Role.PROCESSING_OPERATOR));
 

@@ -26,6 +26,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/processing-batches', label: 'Processing batch', roles: ['OWNER', 'PROCESSING_OPERATOR'] },
       { to: '/roastable-lots', label: 'Siap roasting', roles: ['OWNER', 'ROASTING_OPERATOR'] },
       { to: '/roasting-batches', label: 'Roasting batch', roles: ['OWNER', 'ROASTING_OPERATOR'] },
+      { to: '/packaging-runs', label: 'Pengemasan', roles: ['OWNER', 'ROASTING_OPERATOR'] },
     ],
   },
   {

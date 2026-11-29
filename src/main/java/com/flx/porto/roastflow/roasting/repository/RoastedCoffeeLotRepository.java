@@ -20,6 +20,10 @@ public interface RoastedCoffeeLotRepository extends JpaRepository<RoastedCoffeeL
 
     List<RoastedCoffeeLot> findByRoastingBatchIdIn(Collection<UUID> roastingBatchIds);
 
+    // One query with the batch, so summaries for a page of packaging runs do not load batches one by one.
+    @Query("select r from RoastedCoffeeLot r join fetch r.roastingBatch where r.id in :ids")
+    List<RoastedCoffeeLot> findAllWithBatchByIdIn(@Param("ids") Collection<UUID> ids);
+
     // Fail after 3 s instead of waiting indefinitely; surfaced as 409 so the client can retry.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))

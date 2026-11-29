@@ -10,6 +10,7 @@ const LOT_TYPE_LABELS: Record<NonNullable<LotMismatch['lotType']>, string> = {
   CHERRY: 'Cherry',
   GREEN_BEAN: 'Green bean',
   ROASTED_COFFEE: 'Roasted coffee',
+  PACKAGED_COFFEE: 'Kemasan',
 };
 
 export function ReconciliationPage() {

@@ -4,8 +4,8 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 
 ## Aturan
 
-1. Migration yang sudah diterapkan (**V1–V20**) **tidak boleh diedit**. Perubahan = migration baru.
-2. Migration berikutnya: **V21**. Cek folder migration dulu untuk memastikan nomor terakhir.
+1. Migration yang sudah diterapkan (**V1–V21**) **tidak boleh diedit**. Perubahan = migration baru.
+2. Migration berikutnya: **V22**. Cek folder migration dulu untuk memastikan nomor terakhir.
 3. Jangan `flyway repair` tanpa persetujuan pemilik.
 4. Tabel plural snake_case; FK singular `<entity>_id`; `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` (extension `pgcrypto` dibuat di V1).
 5. Timestamp: `created_at` / `updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`.
@@ -37,6 +37,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V18 | `V18__add_audit_actor_columns.sql` | `created_by` → users di 15 tabel bisnis + `started_by`/`drying_started_by`/`completed_by`/`canceled_by` di processing_batches |
 | V19 | `V19__create_code_formats_and_counters.sql` | code_formats (6 format awal, `updated_by` → users), code_counters (PK jenis + lingkup, `last_value > 0`) — kode otomatis (ADR-030) |
 | V20 | `V20__create_cashier_role_products_and_bulk_prices.sql` | peran `CASHIER` di CHECK users.role; products (nama unik case-insensitive, berat bersih g, gilingan, harga per pcs); bulk_prices (tepat satu lot GOOD/roasted, unik per lot, harga per kg); code_formats + `PACKAGING_RUN`, `SALE` (ADR-031) |
+| V21 | `V21__create_packaging_runs.sql` | packaging_runs: produk + roasted lot, pcs/sisa pcs, `packed_weight_kg`, `roasted_used_kg ≥ packed_weight_kg`, kode unik case-insensitive (ADR-031) |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -201,6 +202,20 @@ erDiagram
         varchar token_hash UK "SHA-256"
         timestamptz expires_at
         timestamptz revoked_at
+    }
+    products ||--o{ packaging_runs : "packed as"
+    roasted_coffee_lots ||--o{ packaging_runs : "packed from"
+    packaging_runs {
+        uuid id PK
+        varchar code UK "case-insensitive"
+        uuid product_id FK
+        uuid roasted_coffee_lot_id FK
+        date packed_date
+        integer pcs "> 0"
+        integer remaining_pcs "0..pcs"
+        numeric packed_weight_kg "pcs x net weight"
+        numeric roasted_used_kg ">= packed"
+        varchar status
     }
     green_bean_lots |o--o| bulk_prices : "priced"
     roasted_coffee_lots |o--o| bulk_prices : "priced"

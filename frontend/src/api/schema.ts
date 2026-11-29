@@ -292,7 +292,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/green-bean-lots": {
+    "/api/v1/packaging-runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -300,6 +300,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["findAll_6"];
+        put?: never;
+        post: operations["create_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/green-bean-lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findAll_7"];
         put?: never;
         post: operations["createFromPurchase"];
         delete?: never;
@@ -363,9 +379,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_7"];
+        get: operations["findAll_8"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -379,9 +395,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_8"];
+        get: operations["findAll_9"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -411,9 +427,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_9"];
+        get: operations["findAll_10"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -612,6 +628,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/packaging-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findById_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packaging-runs/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findPackableProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/reconciliation": {
         parameters: {
             query?: never;
@@ -635,7 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_5"];
+        get: operations["findById_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -667,7 +715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_6"];
+        get: operations["findById_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -683,7 +731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_7"];
+        get: operations["findById_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -699,7 +747,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_10"];
+        get: operations["findAll_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -715,7 +763,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_8"];
+        get: operations["findById_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -731,7 +779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_11"];
+        get: operations["findAll_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1001,6 +1049,46 @@ export interface components {
             /** Format: date */
             canceledDate: string;
             reason: string;
+        };
+        CreatePackagingRunRequest: {
+            code?: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            roastedCoffeeLotId: string;
+            /** Format: date */
+            packedDate: string;
+            /** Format: int32 */
+            pcs: number;
+            roastedUsedKg: number;
+        };
+        PackagingRunResponse: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string;
+            /** Format: int32 */
+            netWeightG?: number;
+            /** @enum {string} */
+            grind?: "BEAN" | "GROUND";
+            /** Format: uuid */
+            roastedCoffeeLotId?: string;
+            roastingBatchCode?: string;
+            /** Format: date */
+            packedDate?: string;
+            /** Format: int32 */
+            pcs?: number;
+            /** Format: int32 */
+            remainingPcs?: number;
+            packedWeightKg?: number;
+            roastedUsedKg?: number;
+            packagingLossKg?: number;
+            /** @enum {string} */
+            status?: "AVAILABLE" | "DEPLETED";
+            /** Format: date-time */
+            createdAt?: string;
         };
         CreateGreenBeanLotRequest: {
             /** Format: uuid */
@@ -1411,11 +1499,31 @@ export interface components {
             method?: "NATURAL" | "HONEY" | "WASHED" | "ANAEROBIC_NATURAL";
             stepsBeforeDrying?: ("DEPULPING" | "SORTING" | "WASHING" | "SOAKING" | "FERMENTATION")[];
         };
+        PageResponsePackagingRunResponse: {
+            content?: components["schemas"]["PackagingRunResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PackableProductResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            netWeightG?: number;
+            /** @enum {string} */
+            grind?: "BEAN" | "GROUND";
+        };
         LotMismatch: {
             /** Format: uuid */
             lotId?: string;
             /** @enum {string} */
-            lotType?: "CHERRY" | "GREEN_BEAN" | "ROASTED_COFFEE";
+            lotType?: "CHERRY" | "GREEN_BEAN" | "ROASTED_COFFEE" | "PACKAGED_COFFEE";
             lotCode?: string;
             stockRemainingKg?: number;
             ledgerBalanceKg?: number;
@@ -2159,6 +2267,52 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePackagingRunResponse"];
+                };
+            };
+        };
+    };
+    create_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePackagingRunRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PackagingRunResponse"];
+                };
+            };
+        };
+    };
+    findAll_7: {
+        parameters: {
+            query: {
+                query: components["schemas"]["PageQuery"];
                 grade?: "UNSORTED" | "GOOD" | "DEFECT";
                 status?: "AVAILABLE" | "DEPLETED";
             };
@@ -2347,7 +2501,7 @@ export interface operations {
             };
         };
     };
-    findAll_7: {
+    findAll_8: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2370,7 +2524,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -2394,7 +2548,7 @@ export interface operations {
             };
         };
     };
-    findAll_8: {
+    findAll_9: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2417,7 +2571,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -2467,7 +2621,7 @@ export interface operations {
             };
         };
     };
-    findAll_9: {
+    findAll_10: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2490,7 +2644,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -2786,6 +2940,48 @@ export interface operations {
             };
         };
     };
+    findById_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PackagingRunResponse"];
+                };
+            };
+        };
+    };
+    findPackableProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PackableProductResponse"][];
+                };
+            };
+        };
+    };
     reconcile: {
         parameters: {
             query?: never;
@@ -2806,7 +3002,7 @@ export interface operations {
             };
         };
     };
-    findById_5: {
+    findById_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2850,7 +3046,7 @@ export interface operations {
             };
         };
     };
-    findById_6: {
+    findById_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -2872,7 +3068,7 @@ export interface operations {
             };
         };
     };
-    findById_7: {
+    findById_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -2894,7 +3090,7 @@ export interface operations {
             };
         };
     };
-    findAll_10: {
+    findAll_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -2914,7 +3110,7 @@ export interface operations {
             };
         };
     };
-    findById_8: {
+    findById_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -2936,7 +3132,7 @@ export interface operations {
             };
         };
     };
-    findAll_11: {
+    findAll_12: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];

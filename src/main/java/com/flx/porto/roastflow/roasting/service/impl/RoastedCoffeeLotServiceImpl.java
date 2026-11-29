@@ -15,6 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.flx.porto.roastflow.roasting.model.dto.RoastedCoffeeLotSummary;
+import org.springframework.transaction.annotation.Propagation;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -71,5 +75,23 @@ public class RoastedCoffeeLotServiceImpl implements RoastedCoffeeLotService {
         return roastedCoffeeLotRepository.findById(lotId)
                 .map(RoastedCoffeeLotSummary::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Roasted coffee lot not found: " + lotId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoastedCoffeeLotSummary> findSummaries(Collection<UUID> lotIds) {
+        if (lotIds.isEmpty()) {
+            return List.of();
+        }
+        return roastedCoffeeLotRepository.findAllWithBatchByIdIn(lotIds).stream().map(RoastedCoffeeLotSummary::from).toList();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public RoastedCoffeeLotSummary consumeForPackaging(UUID lotId, BigDecimal quantityKg, LocalDate packedDate) {
+        RoastedCoffeeLot lot = roastedCoffeeLotRepository.findByIdForUpdate(lotId)
+                .orElseThrow(() -> new ResourceNotFoundException("Roasted coffee lot not found: " + lotId));
+        lot.consumeForPackaging(quantityKg, packedDate);
+        return RoastedCoffeeLotSummary.from(lot);
     }
 }

@@ -68,6 +68,22 @@ public class RoastedCoffeeLot {
         updatedAt = OffsetDateTime.now();
     }
 
+    // Roasted coffee taken out to be packed; the caller records the ledger entry and the packed pieces.
+    public void consumeForPackaging(BigDecimal quantityKg, LocalDate packedDate) {
+        if (packedDate.isBefore(roastingBatch.getRoastDate())) {
+            throw new BusinessRuleViolationException("Packed date cannot be before the roast date " + roastingBatch.getRoastDate());
+        }
+        if (quantityKg.signum() <= 0) {
+            throw new BusinessRuleViolationException("Packed quantity must be greater than zero");
+        }
+        if (quantityKg.compareTo(remainingWeightKg) > 0) {
+            throw new BusinessRuleViolationException("Not enough roasted coffee: " + remainingWeightKg.stripTrailingZeros().toPlainString()
+                    + " kg left, " + quantityKg.stripTrailingZeros().toPlainString() + " kg requested");
+        }
+        remainingWeightKg = remainingWeightKg.subtract(quantityKg);
+        status = remainingWeightKg.signum() == 0 ? RoastedCoffeeLotStatus.DEPLETED : RoastedCoffeeLotStatus.AVAILABLE;
+    }
+
     // Re-weighed after cooling, degassing or packing; the caller records the matching ledger adjustment.
     public RoastedCoffeeWeighing recordWeighing(LocalDate weighedDate, BigDecimal measuredWeightKg,
                                                 AdjustmentReason reason, String notes) {
