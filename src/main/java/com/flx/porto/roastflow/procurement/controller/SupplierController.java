@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.dto.CreateSupplierRequest;
 import com.flx.porto.roastflow.procurement.model.dto.SupplierResponse;
 import com.flx.porto.roastflow.procurement.service.SupplierService;
@@ -7,7 +9,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -29,8 +30,8 @@ public class SupplierController {
     }
 
     @GetMapping
-    public List<SupplierResponse> findAll() {
-        return supplierService.findAll();
+    public PageResponse<SupplierResponse> findAll(@Valid PageQuery query) {
+        return supplierService.findAll(query);
     }
 
     @GetMapping("/{id}")

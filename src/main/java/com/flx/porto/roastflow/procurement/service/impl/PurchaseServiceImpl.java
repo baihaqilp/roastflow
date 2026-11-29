@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
@@ -17,12 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class PurchaseServiceImpl implements PurchaseService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("purchaseDate"), Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
     private final PurchaseRepository purchaseRepository;
     private final SupplierRepository supplierRepository;
@@ -85,12 +89,8 @@ public class PurchaseServiceImpl implements PurchaseService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<PurchaseResponse> findAll() {
-
-        return purchaseRepository.findAllWithDetails()
-                .stream()
-                .map(PurchaseResponse::from)
-                .toList();
+    public PageResponse<PurchaseResponse> findAll(PageQuery query) {
+        return PageResponse.of(purchaseRepository.findAllWithDetails(query.toPageable(LIST_ORDER)), PurchaseResponse::from);
     }
 
     @Override

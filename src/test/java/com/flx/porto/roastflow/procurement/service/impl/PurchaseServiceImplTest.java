@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
 import com.flx.porto.roastflow.procurement.model.Farm;
@@ -267,10 +270,10 @@ class PurchaseServiceImplTest {
                 new BigDecimal("15.000")
         );
 
-        when(purchaseRepository.findAllWithDetails())
-                .thenReturn(List.of(purchase1, purchase2));
+        when(purchaseRepository.findAllWithDetails(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(purchase1, purchase2)));
 
-        List<PurchaseResponse> result = purchaseService.findAll();
+        List<PurchaseResponse> result = purchaseService.findAll(PageQuery.firstPage()).content();
 
         assertThat(result).hasSize(2);
         assertThat(result.get(0).pricePerKg())
@@ -278,7 +281,7 @@ class PurchaseServiceImplTest {
         assertThat(result.get(1).pricePerKg())
                 .isEqualByComparingTo("40000");
 
-        verify(purchaseRepository).findAllWithDetails();
+        verify(purchaseRepository).findAllWithDetails(any(Pageable.class));
     }
 
     @Test

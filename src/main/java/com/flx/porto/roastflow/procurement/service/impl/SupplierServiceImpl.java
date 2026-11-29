@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.Supplier;
@@ -10,12 +13,13 @@ import com.flx.porto.roastflow.procurement.service.SupplierService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class SupplierServiceImpl implements SupplierService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
 
     private final SupplierRepository supplierRepository;
 
@@ -44,11 +48,8 @@ public class SupplierServiceImpl implements SupplierService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SupplierResponse> findAll() {
-        return supplierRepository.findAll()
-                .stream()
-                .map(SupplierResponse::from)
-                .toList();
+    public PageResponse<SupplierResponse> findAll(PageQuery query) {
+        return PageResponse.of(supplierRepository.findAll(query.toPageable(LIST_ORDER)), SupplierResponse::from);
     }
 
     @Override

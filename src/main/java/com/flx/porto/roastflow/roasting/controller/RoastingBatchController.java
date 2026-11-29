@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.roasting.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingTraceabilityResponse;
@@ -14,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -37,8 +38,8 @@ public class RoastingBatchController {
     }
 
     @GetMapping
-    public List<RoastingBatchResponse> findAll() {
-        return roastingBatchService.findAll();
+    public PageResponse<RoastingBatchResponse> findAll(@Valid PageQuery query) {
+        return roastingBatchService.findAll(query);
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.processing.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
@@ -31,6 +34,8 @@ import java.util.UUID;
 @Service
 @Transactional
 public class ProcessingBatchServiceImpl implements ProcessingBatchService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("startDate"), Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
     private final ProcessingBatchRepository processingBatchRepository;
     private final CherryLotService cherryLotService;
@@ -98,12 +103,8 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProcessingBatchResponse> findAll() {
-
-        return processingBatchRepository.findAll()
-                .stream()
-                .map(ProcessingBatchResponse::from)
-                .toList();
+    public PageResponse<ProcessingBatchResponse> findAll(PageQuery query) {
+        return PageResponse.of(processingBatchRepository.findAll(query.toPageable(LIST_ORDER)), ProcessingBatchResponse::from);
     }
 
     @Override

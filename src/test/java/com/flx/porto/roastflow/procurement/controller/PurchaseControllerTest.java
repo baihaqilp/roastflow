@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
@@ -46,6 +48,12 @@ class PurchaseControllerTest {
 
     @MockitoBean
     private PurchaseService purchaseService;
+
+
+    @SafeVarargs
+    private static <T> PageResponse<T> page(T... items) {
+        return new PageResponse<>(List.of(items), 0, 20, items.length, 1);
+    }
 
     @Test
     void shouldCreatePurchaseSuccessfully() throws Exception {
@@ -320,16 +328,16 @@ class PurchaseControllerTest {
                 OffsetDateTime.now()
         );
 
-        when(purchaseService.findAll())
-                .thenReturn(List.of(purchase1, purchase2));
+        when(purchaseService.findAll(any(PageQuery.class)))
+                .thenReturn(page(purchase1, purchase2));
 
         mockMvc.perform(get("/api/v1/purchases"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].supplierName").value("Pak Budi"))
-                .andExpect(jsonPath("$[1].supplierName").value("Pak Joko"));
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].supplierName").value("Pak Budi"))
+                .andExpect(jsonPath("$.content[1].supplierName").value("Pak Joko"));
 
-        verify(purchaseService).findAll();
+        verify(purchaseService).findAll(any(PageQuery.class));
     }
 
     @Test

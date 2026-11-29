@@ -1,17 +1,18 @@
 package com.flx.porto.roastflow.procurement.service;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 
-import java.util.List;
 import java.util.UUID;
 
 public interface PurchaseService {
 
     PurchaseResponse create(CreatePurchaseRequest request);
 
-    List<PurchaseResponse> findAll();
+    PageResponse<PurchaseResponse> findAll(PageQuery query);
 
     PurchaseResponse findById(UUID id);
 

@@ -1,19 +1,20 @@
 package com.flx.porto.roastflow.procurement.service;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 public interface CherryLotService {
 
     CherryLotResponse create(CreateCherryLotRequest request);
 
-    List<CherryLotResponse> findAll();
+    PageResponse<CherryLotResponse> findAll(PageQuery query);
 
     CherryLotResponse findById(UUID id);
 

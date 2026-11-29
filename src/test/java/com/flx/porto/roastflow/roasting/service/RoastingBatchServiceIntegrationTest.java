@@ -26,6 +26,11 @@ import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
 import com.flx.porto.roastflow.roasting.repository.RoastingBatchRepository;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -72,6 +77,9 @@ class RoastingBatchServiceIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     @Test
     void shouldRoastGoodLotAndRecordBothLedgerEntries() {
@@ -153,6 +161,33 @@ class RoastingBatchServiceIntegrationTest {
                         values (?, ?, date '2026-10-20', 1, 1.2, 'MEDIUM')""", code("RB"), goodLotId))
                 .hasStackTraceContaining("chk_roasting_batches_output_weight");
         assertThat(roastingBatchRepository.findAll()).noneMatch(batch -> batch.getGreenBeanLot().getId().equals(goodLotId));
+    }
+
+    // Equal statement counts for a 1-row and a 3-row page mean the roasted lots are not loaded one per batch.
+    @Test
+    void shouldListRoastingBatchesWithoutExtraQueriesPerRow() {
+
+        UUID goodLotId = sortedGoodLot(new BigDecimal("10.000"));
+        for (int i = 0; i < 3; i++) {
+            roastingBatchService.create(request(goodLotId, "1.000", "0.800"));
+        }
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            PageResponse<RoastingBatchResponse> oneRow = roastingBatchService.findAll(new PageQuery(0, 1));
+            long oneRowStatements = statistics.getPrepareStatementCount();
+            statistics.clear();
+            PageResponse<RoastingBatchResponse> threeRows = roastingBatchService.findAll(new PageQuery(0, 3));
+            long threeRowStatements = statistics.getPrepareStatementCount();
+
+            assertThat(threeRowStatements).isEqualTo(oneRowStatements);
+            assertThat(oneRow.content()).hasSize(1);
+            assertThat(threeRows.content()).hasSize(3)
+                    .allSatisfy(batch -> assertThat(batch.roastedCoffeeLotId()).isNotNull());
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
     }
 
     private static CreateRoastingBatchRequest request(UUID lotId, String inputKg, String outputKg) {

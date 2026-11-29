@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
@@ -268,11 +271,11 @@ class CherryLotServiceImplTest {
                 new BigDecimal("20.000")
         );
 
-        when(cherryLotRepository.findAll())
-                .thenReturn(List.of(lot));
+        when(cherryLotRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(lot)));
 
         List<CherryLotResponse> result =
-                cherryLotService.findAll();
+                cherryLotService.findAll(PageQuery.firstPage()).content();
 
         assertThat(result)
                 .hasSize(1);

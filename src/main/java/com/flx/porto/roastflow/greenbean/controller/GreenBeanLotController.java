@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.greenbean.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
@@ -46,8 +48,8 @@ public class GreenBeanLotController {
     }
 
     @GetMapping
-    public List<GreenBeanLotResponse> findAll() {
-        return greenBeanLotService.findAll();
+    public PageResponse<GreenBeanLotResponse> findAll(@Valid PageQuery query) {
+        return greenBeanLotService.findAll(query);
     }
 
     @GetMapping("/{id}")

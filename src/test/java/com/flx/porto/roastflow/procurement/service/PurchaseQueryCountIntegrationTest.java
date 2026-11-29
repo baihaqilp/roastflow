@@ -5,6 +5,7 @@ import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
 import com.flx.porto.roastflow.procurement.model.Farm;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.Supplier;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
 import com.flx.porto.roastflow.procurement.repository.FarmRepository;
@@ -22,7 +23,6 @@ import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,29 +63,38 @@ class PurchaseQueryCountIntegrationTest {
         statistics.setStatisticsEnabled(false);
     }
 
+    // Equal statement counts for a 1-row and a 3-row page mean no query runs per row (no N+1).
     @Test
-    void shouldListPurchasesWithSupplierFarmAndVarietyInOneQuery() {
+    void shouldListPurchasesWithoutExtraQueriesPerRow() {
 
-        List<String> supplierNames = List.of(createPurchase(), createPurchase(), createPurchase());
-        statistics.clear();
+        createPurchase();
+        createPurchase();
+        createPurchase();
 
-        List<PurchaseResponse> purchases = purchaseService.findAll();
+        long oneRow = statementsFor(() -> purchaseService.findAll(new PageQuery(0, 1)));
+        long threeRows = statementsFor(() -> purchaseService.findAll(new PageQuery(0, 3)));
 
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
-        assertThat(purchases).extracting(PurchaseResponse::supplierName).containsAll(supplierNames);
-        assertThat(purchases).allSatisfy(purchase -> {
+        assertThat(threeRows).isEqualTo(oneRow);
+        assertThat(oneRow).as("page select + count").isEqualTo(2);
+        assertThat(purchaseService.findAll(new PageQuery(0, 3)).content()).hasSize(3).allSatisfy(purchase -> {
+            assertThat(purchase.supplierName()).isNotBlank();
             assertThat(purchase.farmName()).isNotBlank();
             assertThat(purchase.varietyName()).isNotBlank();
         });
     }
 
-    private String createPurchase() {
+    private long statementsFor(Runnable call) {
+        statistics.clear();
+        call.run();
+        return statistics.getPrepareStatementCount();
+    }
+
+    private void createPurchase() {
         String suffix = UUID.randomUUID().toString();
         Supplier supplier = supplierRepository.save(new Supplier("Supplier " + suffix, "081234567890", "Banjarnegara"));
         Farm farm = farmRepository.save(new Farm("Farm " + suffix, "Banjarnegara"));
         CoffeeVariety variety = coffeeVarietyRepository.save(new CoffeeVariety("Variety " + suffix));
         purchaseRepository.save(new Purchase(supplier, farm, variety, LocalDate.of(2026, 10, 5),
                 new BigDecimal("30000"), new BigDecimal("10.000")));
-        return supplier.getName();
     }
 }

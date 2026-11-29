@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.processing.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
@@ -45,11 +47,8 @@ public class ProcessingBatchController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProcessingBatchResponse>> findAll() {
-
-        return ResponseEntity.ok(
-                processingBatchService.findAll()
-        );
+    public PageResponse<ProcessingBatchResponse> findAll(@Valid PageQuery query) {
+        return processingBatchService.findAll(query);
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -44,6 +46,12 @@ class CoffeeVarietyControllerTest {
 
     @MockitoBean
     private CoffeeVarietyService coffeeVarietyService;
+
+
+    @SafeVarargs
+    private static <T> PageResponse<T> page(T... items) {
+        return new PageResponse<>(List.of(items), 0, 20, items.length, 1);
+    }
 
     @Test
     void shouldCreateCoffeeVarietySuccessfully() throws Exception {
@@ -184,15 +192,15 @@ class CoffeeVarietyControllerTest {
                         OffsetDateTime.now()
                 );
 
-        when(coffeeVarietyService.findAll())
-                .thenReturn(List.of(arabica, robusta));
+        when(coffeeVarietyService.findAll(any(PageQuery.class)))
+                .thenReturn(page(arabica, robusta));
 
         mockMvc.perform(
                         get("/api/v1/coffee-varieties")
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].name").value("Arabica"))
-                .andExpect(jsonPath("$[1].name").value("Robusta"));
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].name").value("Arabica"))
+                .andExpect(jsonPath("$.content[1].name").value("Robusta"));
     }
 }

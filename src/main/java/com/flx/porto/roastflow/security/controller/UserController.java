@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.security.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.security.model.dto.CreateUserRequest;
 import com.flx.porto.roastflow.security.model.dto.SetPasswordRequest;
 import com.flx.porto.roastflow.security.model.dto.UserResponse;
@@ -14,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -34,8 +35,8 @@ public class UserController {
     }
 
     @GetMapping
-    public List<UserResponse> findAll() {
-        return userManagementService.findAll();
+    public PageResponse<UserResponse> findAll(@Valid PageQuery query) {
+        return userManagementService.findAll(query);
     }
 
     @PostMapping("/{id}/disable")

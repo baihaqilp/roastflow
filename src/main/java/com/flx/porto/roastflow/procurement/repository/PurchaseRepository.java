@@ -3,6 +3,8 @@ package com.flx.porto.roastflow.procurement.repository;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -10,7 +12,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,5 +27,5 @@ public interface PurchaseRepository extends JpaRepository<Purchase, UUID> {
     // The list response shows supplier, farm and variety names; fetching them lazily costs three queries per row.
     @EntityGraph(attributePaths = {"supplier", "farm", "variety"})
     @Query("select p from Purchase p")
-    List<Purchase> findAllWithDetails();
+    Page<Purchase> findAllWithDetails(Pageable pageable);
 }

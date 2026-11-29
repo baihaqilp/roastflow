@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
@@ -86,11 +89,11 @@ class CoffeeVarietyServiceImplTest {
         CoffeeVariety robusta =
                 new CoffeeVariety("Robusta");
 
-        when(coffeeVarietyRepository.findAll())
-                .thenReturn(List.of(arabica, robusta));
+        when(coffeeVarietyRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(arabica, robusta)));
 
         List<CoffeeVarietyResponse> result =
-                coffeeVarietyService.findAll();
+                coffeeVarietyService.findAll(PageQuery.firstPage()).content();
 
         assertThat(result).hasSize(2);
         assertThat(result.get(0).name()).isEqualTo("Arabica");

@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanDisposition;
@@ -41,6 +44,8 @@ import java.util.UUID;
 @Service
 @Transactional
 public class GreenBeanLotServiceImpl implements GreenBeanLotService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
     private final GreenBeanLotRepository greenBeanLotRepository;
     private final PurchaseService purchaseService;
@@ -111,11 +116,8 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<GreenBeanLotResponse> findAll() {
-        return greenBeanLotRepository.findAll()
-                .stream()
-                .map(GreenBeanLotResponse::from)
-                .toList();
+    public PageResponse<GreenBeanLotResponse> findAll(PageQuery query) {
+        return PageResponse.of(greenBeanLotRepository.findAll(query.toPageable(LIST_ORDER)), GreenBeanLotResponse::from);
     }
 
     @Override

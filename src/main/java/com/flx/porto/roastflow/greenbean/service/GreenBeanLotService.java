@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.greenbean.service;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
 import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
@@ -19,7 +21,7 @@ import java.util.UUID;
 
 public interface GreenBeanLotService {
 
-    List<GreenBeanLotResponse> findAll();
+    PageResponse<GreenBeanLotResponse> findAll(PageQuery query);
 
     GreenBeanLotResponse findById(UUID id);
 

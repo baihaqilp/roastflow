@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -86,12 +89,12 @@ class GreenBeanLotServiceImplTest {
     @Test
     void shouldFindAllGreenBeanLots() {
 
-        when(greenBeanLotRepository.findAll()).thenReturn(List.of(
+        when(greenBeanLotRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
                 createLot("PB-2026-001", "GB-2026-0001"),
                 createLot("PB-2026-002", "GB-2026-0002")
-        ));
+        )));
 
-        List<GreenBeanLotResponse> result = greenBeanLotService.findAll();
+        List<GreenBeanLotResponse> result = greenBeanLotService.findAll(PageQuery.firstPage()).content();
 
         assertThat(result)
                 .extracting(GreenBeanLotResponse::lotCode)

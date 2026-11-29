@@ -9,12 +9,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface RoastedCoffeeLotRepository extends JpaRepository<RoastedCoffeeLot, UUID> {
 
     Optional<RoastedCoffeeLot> findByRoastingBatchId(UUID roastingBatchId);
+
+    List<RoastedCoffeeLot> findByRoastingBatchIdIn(Collection<UUID> roastingBatchIds);
 
     // Fail after 3 s instead of waiting indefinitely; surfaced as 409 so the client can retry.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.security.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -18,14 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.util.Comparator;
-import java.util.List;
 import java.util.UUID;
 
 // The owner manages operators only, so there is no API path that could lock the owner out.
 @Service
 @Transactional
 public class UserManagementServiceImpl implements UserManagementService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("username").ignoreCase(), Sort.Order.asc("id"));
 
     private final UserAccountRepository userAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -62,11 +65,8 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UserResponse> findAll() {
-        return userAccountRepository.findAll().stream()
-                .sorted(Comparator.comparing(UserAccount::getUsername, String.CASE_INSENSITIVE_ORDER))
-                .map(UserResponse::from)
-                .toList();
+    public PageResponse<UserResponse> findAll(PageQuery query) {
+        return PageResponse.of(userAccountRepository.findAll(query.toPageable(LIST_ORDER)), UserResponse::from);
     }
 
     // Ends every session at once; an access token already issued still works until it expires (15 minutes).

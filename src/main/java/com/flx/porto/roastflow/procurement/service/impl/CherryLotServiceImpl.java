@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -20,12 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class CherryLotServiceImpl implements CherryLotService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
     private final CherryLotRepository cherryLotRepository;
     private final PurchaseRepository purchaseRepository;
@@ -86,11 +90,8 @@ public class CherryLotServiceImpl implements CherryLotService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CherryLotResponse> findAll() {
-        return cherryLotRepository.findAll()
-                .stream()
-                .map(CherryLotResponse::from)
-                .toList();
+    public PageResponse<CherryLotResponse> findAll(PageQuery query) {
+        return PageResponse.of(cherryLotRepository.findAll(query.toPageable(LIST_ORDER)), CherryLotResponse::from);
     }
 
     @Override

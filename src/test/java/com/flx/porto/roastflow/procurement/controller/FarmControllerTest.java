@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
@@ -46,6 +48,12 @@ class FarmControllerTest {
     @MockitoBean
     private FarmService farmService;
 
+
+
+    @SafeVarargs
+    private static <T> PageResponse<T> page(T... items) {
+        return new PageResponse<>(List.of(items), 0, 20, items.length, 1);
+    }
 
     @Test
     void shouldCreateFarmSuccessfully() throws Exception {
@@ -255,22 +263,22 @@ class FarmControllerTest {
                 OffsetDateTime.now()
         );
 
-        when(farmService.findAll())
-                .thenReturn(List.of(farm1, farm2));
+        when(farmService.findAll(any(PageQuery.class)))
+                .thenReturn(page(farm1, farm2));
 
         mockMvc.perform(
                         get("/api/v1/farms")
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()")
+                .andExpect(jsonPath("$.content.length()")
                         .value(2))
-                .andExpect(jsonPath("$[0].name")
+                .andExpect(jsonPath("$.content[0].name")
                         .value("Kebun Pak Budi"))
-                .andExpect(jsonPath("$[0].origin")
+                .andExpect(jsonPath("$.content[0].origin")
                         .value("Banjarnegara, Jawa Tengah"))
-                .andExpect(jsonPath("$[1].name")
+                .andExpect(jsonPath("$.content[1].name")
                         .value("Kebun Pak Joko"))
-                .andExpect(jsonPath("$[1].origin")
+                .andExpect(jsonPath("$.content[1].origin")
                         .value("Wonosobo, Jawa Tengah"));
     }
 }

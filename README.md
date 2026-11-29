@@ -67,7 +67,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-389 tests run on every push ([CI](.github/workflows/ci.yml)):
+393 tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -118,12 +118,14 @@ Interactive docs (Swagger UI) are generated from the controllers and validation 
 | Roasting | `/roasting-batches`, `/{id}/traceability`, `/roasted-coffee-lots/{id}/weighings` |
 | Inventory | `GET /inventory/reconciliation` |
 
+Top-level lists are paginated (`?page=0&size=20`, size up to 100) and return `{content, page, size, totalElements, totalPages}` in a fixed order per resource ([ADR-026](docs/DECISIONS.md)).
+
 Errors share one JSON shape (`timestamp, status, error, message, path`): 400 validation, 401/403 security, 404, 409 conflicts and lock timeouts, 422 business rules, 429 login throttling.
 
 ## Documentation
 
 - [docs/DOMAIN.md](docs/DOMAIN.md) — business rules and vocabulary (in Indonesian, the owner's language)
-- [docs/DECISIONS.md](docs/DECISIONS.md) — 25 architecture decision records
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 26 architecture decision records
 - [docs/DATABASE.md](docs/DATABASE.md) — ERD, migration history and schema
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, backup, restore, HTTPS
 - [docs/PROGRESS.md](docs/PROGRESS.md) — roadmap and verified test results per task

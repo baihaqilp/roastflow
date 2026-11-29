@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.greenbean.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.greenbean.common.DispositionType;
 import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
@@ -78,19 +80,25 @@ class GreenBeanLotControllerTest {
         );
     }
 
+
+    @SafeVarargs
+    private static <T> PageResponse<T> page(T... items) {
+        return new PageResponse<>(List.of(items), 0, 20, items.length, 1);
+    }
+
     @Test
     void shouldFindAllGreenBeanLots() throws Exception {
 
-        when(greenBeanLotService.findAll()).thenReturn(List.of(
+        when(greenBeanLotService.findAll(any(PageQuery.class))).thenReturn(page(
                 response(UUID.randomUUID(), "GB-2026-0001"),
                 response(UUID.randomUUID(), "GB-2026-0002")
         ));
 
         mockMvc.perform(get("/api/v1/green-bean-lots"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].lotCode").value("GB-2026-0001"))
-                .andExpect(jsonPath("$[1].lotCode").value("GB-2026-0002"));
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].lotCode").value("GB-2026-0001"))
+                .andExpect(jsonPath("$.content[1].lotCode").value("GB-2026-0002"));
     }
 
     @Test

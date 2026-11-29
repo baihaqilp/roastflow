@@ -1,5 +1,9 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import static org.mockito.ArgumentMatchers.any;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.Farm;
@@ -110,11 +114,11 @@ class FarmServiceImplTest {
                 "Wonosobo, Jawa Tengah"
         );
 
-        when(farmRepository.findAll())
-                .thenReturn(List.of(farm1, farm2));
+        when(farmRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(farm1, farm2)));
 
         List<FarmResponse> response =
-                farmService.findAll();
+                farmService.findAll(PageQuery.firstPage()).content();
 
         assertNotNull(response);
         assertEquals(2, response.size());
@@ -140,7 +144,7 @@ class FarmServiceImplTest {
         );
 
         verify(farmRepository)
-                .findAll();
+                .findAll(any(Pageable.class));
     }
 
 

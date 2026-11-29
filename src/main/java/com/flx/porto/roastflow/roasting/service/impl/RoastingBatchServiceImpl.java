@@ -1,5 +1,12 @@
 package com.flx.porto.roastflow.roasting.service.impl;
 
+import java.util.stream.Collectors;
+import java.util.function.Function;
+import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
@@ -18,12 +25,13 @@ import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class RoastingBatchServiceImpl implements RoastingBatchService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("roastDate"), Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
     private final RoastingBatchRepository roastingBatchRepository;
     private final RoastedCoffeeLotRepository roastedCoffeeLotRepository;
@@ -77,11 +85,13 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoastingBatchResponse> findAll() {
-        return roastingBatchRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+    public PageResponse<RoastingBatchResponse> findAll(PageQuery query) {
+        Page<RoastingBatch> batches = roastingBatchRepository.findAll(query.toPageable(LIST_ORDER));
+        // One query for the page's roasted lots instead of one per batch.
+        Map<UUID, RoastedCoffeeLot> roastedLots = roastedCoffeeLotRepository
+                .findByRoastingBatchIdIn(batches.map(RoastingBatch::getId).getContent()).stream()
+                .collect(Collectors.toMap(lot -> lot.getRoastingBatch().getId(), Function.identity()));
+        return PageResponse.of(batches, batch -> RoastingBatchResponse.from(batch, roastedLotOf(batch, roastedLots.get(batch.getId()))));
     }
 
     @Override
@@ -102,8 +112,15 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
     }
 
     private RoastingBatchResponse toResponse(RoastingBatch batch) {
-        RoastedCoffeeLot roastedLot = roastedCoffeeLotRepository.findByRoastingBatchId(batch.getId())
-                .orElseThrow(() -> new IllegalStateException("Roasting batch has no roasted lot: " + batch.getId()));
-        return RoastingBatchResponse.from(batch, roastedLot);
+        return RoastingBatchResponse.from(batch,
+                roastedLotOf(batch, roastedCoffeeLotRepository.findByRoastingBatchId(batch.getId()).orElse(null)));
+    }
+
+    // Both rows are written in one transaction, so a batch without its lot is a bug, not a client error.
+    private static RoastedCoffeeLot roastedLotOf(RoastingBatch batch, RoastedCoffeeLot roastedLot) {
+        if (roastedLot == null) {
+            throw new IllegalStateException("Roasting batch has no roasted lot: " + batch.getId());
+        }
+        return roastedLot;
     }
 }

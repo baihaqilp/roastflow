@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
@@ -45,6 +47,12 @@ class CherryLotControllerTest {
 
     @MockitoBean
     private CherryLotService cherryLotService;
+
+
+    @SafeVarargs
+    private static <T> PageResponse<T> page(T... items) {
+        return new PageResponse<>(List.of(items), 0, 20, items.length, 1);
+    }
 
     @Test
     void shouldCreateCherryLot() throws Exception {
@@ -255,15 +263,15 @@ class CherryLotControllerTest {
                         OffsetDateTime.now()
                 );
 
-        when(cherryLotService.findAll())
-                .thenReturn(List.of(response));
+        when(cherryLotService.findAll(any(PageQuery.class)))
+                .thenReturn(page(response));
 
         mockMvc.perform(
                         get("/api/v1/cherry-lots")
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].lotCode")
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].lotCode")
                         .value("CH-2026-001"));
     }
 

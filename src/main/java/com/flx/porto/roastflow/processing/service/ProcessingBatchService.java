@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.processing.service;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CreateProcessingBatchRequest;
 import com.flx.porto.roastflow.processing.model.dto.CancelProcessingBatchRequest;
@@ -15,7 +17,7 @@ public interface ProcessingBatchService {
 
     ProcessingBatchResponse create(CreateProcessingBatchRequest request);
 
-    List<ProcessingBatchResponse> findAll();
+    PageResponse<ProcessingBatchResponse> findAll(PageQuery query);
 
     ProcessingBatchResponse findById(UUID id);
 

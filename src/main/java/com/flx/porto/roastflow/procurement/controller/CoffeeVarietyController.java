@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.procurement.controller;
 
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.dto.CoffeeVarietyResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCoffeeVarietyRequest;
 import com.flx.porto.roastflow.procurement.service.CoffeeVarietyService;
@@ -7,7 +9,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -31,8 +32,8 @@ public class CoffeeVarietyController {
     }
 
     @GetMapping
-    public List<CoffeeVarietyResponse> findAll() {
-        return coffeeVarietyService.findAll();
+    public PageResponse<CoffeeVarietyResponse> findAll(@Valid PageQuery query) {
+        return coffeeVarietyService.findAll(query);
     }
 
     @GetMapping("/{id}")

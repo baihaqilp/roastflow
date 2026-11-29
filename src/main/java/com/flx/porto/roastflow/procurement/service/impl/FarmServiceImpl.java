@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.Farm;
@@ -10,12 +13,13 @@ import com.flx.porto.roastflow.procurement.service.FarmService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class FarmServiceImpl implements FarmService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
 
     private final FarmRepository farmRepository;
 
@@ -44,12 +48,8 @@ public class FarmServiceImpl implements FarmService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<FarmResponse> findAll() {
-
-        return farmRepository.findAll()
-                .stream()
-                .map(FarmResponse::from)
-                .toList();
+    public PageResponse<FarmResponse> findAll(PageQuery query) {
+        return PageResponse.of(farmRepository.findAll(query.toPageable(LIST_ORDER)), FarmResponse::from);
     }
 
     @Override

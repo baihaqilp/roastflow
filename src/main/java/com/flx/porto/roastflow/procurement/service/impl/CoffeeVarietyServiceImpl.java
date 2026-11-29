@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
+import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.procurement.model.CoffeeVariety;
@@ -10,12 +13,13 @@ import com.flx.porto.roastflow.procurement.service.CoffeeVarietyService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class CoffeeVarietyServiceImpl implements CoffeeVarietyService {
+
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
 
     private final CoffeeVarietyRepository coffeeVarietyRepository;
 
@@ -45,12 +49,8 @@ public class CoffeeVarietyServiceImpl implements CoffeeVarietyService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CoffeeVarietyResponse> findAll() {
-
-        return coffeeVarietyRepository.findAll()
-                .stream()
-                .map(CoffeeVarietyResponse::from)
-                .toList();
+    public PageResponse<CoffeeVarietyResponse> findAll(PageQuery query) {
+        return PageResponse.of(coffeeVarietyRepository.findAll(query.toPageable(LIST_ORDER)), CoffeeVarietyResponse::from);
     }
 
     @Override

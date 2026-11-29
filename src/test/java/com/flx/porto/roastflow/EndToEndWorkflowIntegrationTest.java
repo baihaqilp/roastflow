@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow;
 
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
@@ -80,7 +81,7 @@ class EndToEndWorkflowIntegrationTest {
         processingBatchService.complete(batchId, new CompleteProcessingBatchRequest(
                 new BigDecimal("5.000"), LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 27), "GB-E2E-" + run));
 
-        GreenBeanLotResponse greenBean = greenBeanLotService.findAll().stream()
+        GreenBeanLotResponse greenBean = greenBeanLotService.findAll(new PageQuery(0, 100)).content().stream()
                 .filter(lot -> batchId.equals(lot.processingBatchId())).findFirst().orElseThrow();
         GreenBeanSortingResponse sorting = greenBeanLotService.sort(greenBean.id(), new SortGreenBeanLotRequest(
                 LocalDate.of(2026, 10, 12), new BigDecimal("5.000"), new BigDecimal("4.200"), new BigDecimal("0.600"),
