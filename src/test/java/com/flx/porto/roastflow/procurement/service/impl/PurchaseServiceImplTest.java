@@ -267,7 +267,7 @@ class PurchaseServiceImplTest {
                 new BigDecimal("15.000")
         );
 
-        when(purchaseRepository.findAll())
+        when(purchaseRepository.findAllWithDetails())
                 .thenReturn(List.of(purchase1, purchase2));
 
         List<PurchaseResponse> result = purchaseService.findAll();
@@ -278,7 +278,7 @@ class PurchaseServiceImplTest {
         assertThat(result.get(1).pricePerKg())
                 .isEqualByComparingTo("40000");
 
-        verify(purchaseRepository).findAll();
+        verify(purchaseRepository).findAllWithDetails();
     }
 
     @Test

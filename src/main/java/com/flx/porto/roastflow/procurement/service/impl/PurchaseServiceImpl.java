@@ -87,7 +87,7 @@ public class PurchaseServiceImpl implements PurchaseService {
     @Transactional(readOnly = true)
     public List<PurchaseResponse> findAll() {
 
-        return purchaseRepository.findAll()
+        return purchaseRepository.findAllWithDetails()
                 .stream()
                 .map(PurchaseResponse::from)
                 .toList();
