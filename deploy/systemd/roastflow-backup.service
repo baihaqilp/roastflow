@@ -1,0 +1,7 @@
+[Unit]
+Description=RoastFlow nightly backup and offsite copy
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/roastflow/ops.env
+ExecStart=%h/Documents/porto/RoastFlow/scripts/nightly.sh

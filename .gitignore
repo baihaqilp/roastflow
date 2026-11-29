@@ -48,3 +48,7 @@ docs/INTERVIEW_NOTES.md
 .env
 # Local CA certificate copied out of Caddy for installing on devices.
 caddy-root.crt
+
+# Operations secrets (real copies live in ~/.config/roastflow)
+ops.env
+*passphrase*

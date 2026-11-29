@@ -1,0 +1,9 @@
+[Unit]
+Description=RoastFlow health, backup age and disk check
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/roastflow/ops.env
+ExecStart=%h/Documents/porto/RoastFlow/scripts/healthcheck.sh
+# A failing check is reported through the alert; it is not a failure of the unit itself.
+SuccessExitStatus=1

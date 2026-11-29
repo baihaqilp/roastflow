@@ -86,6 +86,7 @@ ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_P
 ./mvnw clean test                            # bersihkan lalu test
 ./mvnw verify                                # verifikasi penuh + coverage JaCoCo (gagal bila < 90% baris / 80% branch)
 ./scripts/backup.sh                          # backup DB (read-only); uji dengan ./scripts/verify-backup.sh <file> (docs/OPERATIONS.md)
+./scripts/offsite-copy.sh <folder>           # salinan terenkripsi gpg ke luar PC; healthcheck.sh / notify.sh / nightly.sh + systemd timer (ADR-027)
 docker compose up -d --build                 # stack HTTPS: Caddy → app → PostgreSQL 18; secret dari .env (lihat .env.example)
 ```
 

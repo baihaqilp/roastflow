@@ -34,7 +34,7 @@ Each arrow that moves weight writes an `IN` or `OUT_*` row to the inventory ledg
 | Traceability | Backward trace from a roasting batch or green bean lot to its batch, steps, cherry lot and purchase ([ADR-019](docs/DECISIONS.md)) |
 | Security | JWT access tokens (15 min) + single-use refresh tokens stored as hashes with replay detection, BCrypt, deny-by-default roles, login throttling keyed by user + address ([ADR-021](docs/DECISIONS.md)) |
 | Audit | `created_by` on every business row and ledger entry via JPA auditing, plus the actor of each batch transition ([ADR-022](docs/DECISIONS.md)) |
-| Operations | Tested backup/verify/restore scripts, Docker Compose behind Caddy HTTPS ([docs/OPERATIONS.md](docs/OPERATIONS.md)) |
+| Operations | Tested backup/verify/restore scripts, encrypted offsite copies verified by decrypting them back, a health/backup-age check that alerts on Telegram only when the state changes, Docker Compose behind Caddy HTTPS ([docs/OPERATIONS.md](docs/OPERATIONS.md), [ADR-027](docs/DECISIONS.md)) |
 
 ## Architecture
 
@@ -67,7 +67,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-393 tests run on every push ([CI](.github/workflows/ci.yml)):
+404 tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -127,7 +127,7 @@ Errors share one JSON shape (`timestamp, status, error, message, path`): 400 val
 ## Documentation
 
 - [docs/DOMAIN.md](docs/DOMAIN.md) — business rules and vocabulary (in Indonesian, the owner's language)
-- [docs/DECISIONS.md](docs/DECISIONS.md) — 26 architecture decision records
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 27 architecture decision records
 - [docs/DATABASE.md](docs/DATABASE.md) — ERD, migration history and schema
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, backup, restore, HTTPS
 - [docs/PROGRESS.md](docs/PROGRESS.md) — roadmap and verified test results per task

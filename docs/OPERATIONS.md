@@ -28,15 +28,41 @@ export ROASTFLOW_OWNER_PASSWORD='<≥ 12 karakter>'
 - Koneksi dari `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD` (atau `DB_PASSWORD`), default `localhost:5432`, user `postgres`, database `roastflow`.
 - Folder `backups/` ada di `.gitignore`: isinya data bisnis (kontak supplier, harga). **Jangan pernah di-commit.**
 
-### Jadwal (cron, tiap hari 21:00)
+### Salinan di luar PC (aturan 3-2-1)
 
-```cron
-0 21 * * * cd /path/ke/RoastFlow && DB_PASSWORD='...' ./scripts/backup.sh >> backups/backup.log 2>&1
+Backup di PC yang sama ikut hilang bila disk rusak atau PC dicuri. `scripts/offsite-copy.sh <folder>` mengenkripsi backup terbaru (gpg AES-256) lalu menyalinnya ke folder di luar PC: hard disk eksternal atau folder sinkron Google Drive/Dropbox.
+
+```bash
+# Sekali: buat passphrase dan simpan JUGA di password manager. Tanpa passphrase ini backup tidak bisa dibuka.
+mkdir -p ~/.config/roastflow && chmod 700 ~/.config/roastflow
+openssl rand -base64 32 > ~/.config/roastflow/backup-passphrase && chmod 600 ~/.config/roastflow/backup-passphrase
+
+ROASTFLOW_BACKUP_PASSPHRASE_FILE=~/.config/roastflow/backup-passphrase ./scripts/offsite-copy.sh /run/media/$USER/BACKUP/roastflow
 ```
 
-### Aturan 3-2-1
+- Folder tujuan harus sudah ada; bila tidak ada (disk belum dicolok) script menolak, agar salinan tidak diam-diam tertulis di disk PC sendiri.
+- Salinan di tujuan langsung didekripsi ulang dan dibandingkan dengan checksum asli; hanya salinan yang lolos yang diberi nama final. Salinan yang gagal dihapus.
+- Menyimpan 8 salinan terakhir di tujuan (`OFFSITE_KEEP`). File di tujuan tidak berisi data terbaca tanpa passphrase.
 
-Backup di PC yang sama ikut hilang bila disk rusak atau PC dicuri. Minimal **satu salinan di luar PC**: hard disk eksternal yang tidak selalu tercolok, atau cloud storage. Salin file `.dump` **beserta** `.sha256`.
+### Jadwal otomatis (systemd timer)
+
+PC ini memakai systemd (cron tidak terpasang). Unit ada di `deploy/systemd/`:
+
+| Timer | Kapan | Menjalankan |
+| --- | --- | --- |
+| `roastflow-backup.timer` | tiap hari 21:00 (menyusul saat boot bila PC mati) | `scripts/nightly.sh`: backup lokal, lalu salinan luar PC bila `OFFSITE_DIR` diisi; gagal → peringatan |
+| `roastflow-healthcheck.timer` | tiap 15 menit | `scripts/healthcheck.sh` |
+
+```bash
+cp deploy/systemd/ops.env.example ~/.config/roastflow/ops.env && chmod 600 ~/.config/roastflow/ops.env   # lalu isi
+mkdir -p ~/.config/systemd/user && cp deploy/systemd/roastflow-*.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now roastflow-backup.timer roastflow-healthcheck.timer
+sudo loginctl enable-linger "$USER"   # agar timer tetap jalan walau belum login
+systemctl --user list-timers          # cek jadwal; log: journalctl --user -u roastflow-backup
+```
+
+Path repo di file `.service` diasumsikan `~/Documents/porto/RoastFlow`; ubah `ExecStart` bila berbeda.
 
 ## 3. Uji backup (bulanan, dan setiap habis migration baru)
 
@@ -49,7 +75,12 @@ Me-restore di container `postgres:18` sementara (database asli tidak tersentuh),
 ## 4. Pemulihan saat bencana
 
 1. Hentikan aplikasi.
-2. Pilih backup terakhir yang lolos `verify-backup.sh`.
+2. Pilih backup terakhir yang lolos `verify-backup.sh`. Bila backup lokal ikut hilang, ambil dari salinan luar PC lalu dekripsi dulu:
+   ```bash
+   gpg --decrypt --output backups/roastflow-<waktu>.dump /path/salinan/roastflow-<waktu>.dump.gpg
+   cp /path/salinan/roastflow-<waktu>.dump.sha256 backups/
+   ./scripts/verify-backup.sh backups/roastflow-<waktu>.dump
+   ```
 3. Restore ke database **baru** (script menolak menimpa database yang ada):
    ```bash
    ./scripts/restore.sh backups/roastflow-<waktu>.dump roastflow_restored
@@ -99,7 +130,18 @@ Set `ROASTFLOW_SITE_ADDRESS=roastflow.domainanda.com`, hapus baris `tls internal
 
 `SERVER_FORWARD_HEADERS_STRATEGY=native` membuat aplikasi memakai `X-Forwarded-For` dari Caddy (jaringan privat Docker) sehingga batas percobaan login melihat IP pengguna. Caddy menimpa header yang dikirim client, jadi IP palsu tidak bisa dipakai untuk menghindari batas (diuji 2026-11-28: 5 percobaan dengan `X-Forwarded-For` berbeda tetap berujung 429).
 
-## 6. Belum ada
+## 6. Pemantauan dan peringatan
+
+`scripts/healthcheck.sh` memeriksa: aplikasi `UP` (`ROASTFLOW_HEALTH_URL`), backup lokal terbaru ≤ 26 jam, salinan luar PC terbaru ≤ 8 hari (bila `OFFSITE_DIR` diisi), dan disk folder backup < 90%. Peringatan dikirim **hanya saat status berubah** (masalah baru muncul, atau pulih), jadi tidak berulang tiap 15 menit; umur backup yang terus bertambah tidak memicu pesan baru.
+
+Peringatan lewat Telegram (`scripts/notify.sh`):
+1. Chat **@BotFather** di Telegram → `/newbot` → simpan token.
+2. Kirim pesan apa saja ke bot itu, lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` dan ambil `chat.id`.
+3. Isi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di `~/.config/roastflow/ops.env`, lalu uji: `set -a; . ~/.config/roastflow/ops.env; set +a; ./scripts/notify.sh "test"`.
+
+Tanpa token, peringatan hanya masuk log (`journalctl --user -u roastflow-healthcheck`). Token dikirim ke curl lewat stdin, tidak muncul di daftar proses maupun log.
+
+## 7. Belum ada
 
 - CORS untuk frontend web (saat frontend dibuat).
-- Pemantauan (uptime, disk, error log) dan salinan backup otomatis ke luar PC.
+- Pemantauan dari luar PC (bila PC mati total, healthcheck di PC itu juga mati); dipertimbangkan saat pindah ke server.
