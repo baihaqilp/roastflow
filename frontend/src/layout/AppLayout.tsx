@@ -30,6 +30,13 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
+    label: 'Penjualan',
+    items: [
+      { to: '/pos', label: 'Kasir', roles: ['OWNER', 'CASHIER'] },
+      { to: '/sales', label: 'Penjualan', roles: ['OWNER', 'CASHIER'] },
+    ],
+  },
+  {
     label: 'Pemilik',
     items: [
       { to: '/purchases', label: 'Purchase', roles: ['OWNER'] },

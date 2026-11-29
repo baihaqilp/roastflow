@@ -48,6 +48,13 @@ public interface GreenBeanLotService {
     // Locks the GOOD lot and decreases it; the caller records the inventory ledger entry.
     GreenBeanLot consumeForRoasting(UUID lotId, BigDecimal quantityKg, LocalDate roastDate);
 
+    // Locks the lot inside the caller's transaction; the caller writes the ledger entry (ADR-031).
+    GreenBeanLotResponse consumeForSale(UUID lotId, BigDecimal quantityKg, LocalDate saleDate);
+
+    void returnFromSale(UUID lotId, BigDecimal quantityKg);
+
+    List<GreenBeanLotResponse> findByIds(Collection<UUID> ids);
+
     List<GreenBeanSortingResponse> findSortings(UUID lotId);
 
     GreenBeanDispositionResponse dispose(UUID lotId, DisposeGreenBeanRequest request);

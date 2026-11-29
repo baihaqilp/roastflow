@@ -44,3 +44,15 @@ a.mantine-Card-root:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
 }
+
+/* A receipt prints on its own: no header, menu or buttons on the paper. */
+@media print {
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar,
+  .no-print {
+    display: none !important;
+  }
+  .mantine-AppShell-main {
+    padding: 0 !important;
+  }
+}

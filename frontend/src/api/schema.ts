@@ -132,7 +132,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roasting-batches": {
+    "/api/v1/sales": {
         parameters: {
             query?: never;
             header?: never;
@@ -142,6 +142,38 @@ export interface paths {
         get: operations["findAll_2"];
         put?: never;
         post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roasting-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findAll_3"];
+        put?: never;
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -171,9 +203,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_3"];
+        get: operations["findAll_4"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -187,9 +219,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_4"];
+        get: operations["findAll_5"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -203,9 +235,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_5"];
+        get: operations["findAll_6"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,7 +317,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -299,9 +331,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_6"];
+        get: operations["findAll_7"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -315,7 +347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_7"];
+        get: operations["findAll_8"];
         put?: never;
         post: operations["createFromPurchase"];
         delete?: never;
@@ -379,9 +411,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_8"];
+        get: operations["findAll_9"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -395,9 +427,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_9"];
+        get: operations["findAll_10"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -427,9 +459,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_10"];
+        get: operations["findAll_11"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -548,7 +580,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roasting-batches/{id}": {
+    "/api/v1/sales/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -556,6 +588,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["findById_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summarize"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/sellable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findSellable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roasting-batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findById_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -587,7 +667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_3"];
+        get: operations["findById_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -603,7 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_4"];
+        get: operations["findById_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -635,7 +715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_5"];
+        get: operations["findById_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -683,7 +763,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_6"];
+        get: operations["findById_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -715,7 +795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_7"];
+        get: operations["findById_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -731,7 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_8"];
+        get: operations["findById_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -747,7 +827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_11"];
+        get: operations["findAll_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -763,7 +843,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_9"];
+        get: operations["findById_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -779,7 +859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_12"];
+        get: operations["findAll_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -866,6 +946,80 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        CreateSaleRequest: {
+            /** Format: date */
+            saleDate: string;
+            lines: components["schemas"]["SaleLineRequest"][];
+            discount?: number;
+            discountReason?: string;
+            /** @enum {string} */
+            paymentMethod: "CASH" | "QRIS" | "TRANSFER";
+            cashReceived?: number;
+        };
+        SaleLineRequest: {
+            /** @enum {string} */
+            lineType: "PACKAGED" | "ROASTED_BULK" | "GREEN_BEAN_BULK";
+            /** Format: uuid */
+            sourceId: string;
+            quantity: number;
+        };
+        SaleAllocationResponse: {
+            /** @enum {string} */
+            lotType?: "CHERRY" | "GREEN_BEAN" | "ROASTED_COFFEE" | "PACKAGED_COFFEE";
+            /** Format: uuid */
+            lotId?: string;
+            lotCode?: string;
+            /** Format: int32 */
+            pcs?: number;
+            quantityKg?: number;
+        };
+        SaleLineResponse: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** @enum {string} */
+            lineType?: "PACKAGED" | "ROASTED_BULK" | "GREEN_BEAN_BULK";
+            /** Format: uuid */
+            sourceId?: string;
+            description?: string;
+            quantity?: number;
+            unitPrice?: number;
+            lineAmount?: number;
+            allocations?: components["schemas"]["SaleAllocationResponse"][];
+        };
+        SaleResponse: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            channel?: "WALK_IN" | "ORDER";
+            /** @enum {string} */
+            status?: "RESERVED" | "PAID" | "COMPLETED" | "CANCELED";
+            /** Format: date */
+            saleDate?: string;
+            customerName?: string;
+            customerPhone?: string;
+            customerAddress?: string;
+            lines?: components["schemas"]["SaleLineResponse"][];
+            subtotal?: number;
+            discount?: number;
+            discountReason?: string;
+            shippingFee?: number;
+            total?: number;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "QRIS" | "TRANSFER";
+            cashReceived?: number;
+            changeDue?: number;
+            /** Format: date */
+            canceledDate?: string;
+            cancellationReason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        CancelSaleRequest: {
+            /** Format: date */
+            canceledDate: string;
+            reason: string;
         };
         CreateRoastingBatchRequest: {
             batchCode?: string;
@@ -1375,6 +1529,79 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        PageResponseSaleListItemResponse: {
+            content?: components["schemas"]["SaleListItemResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        SaleListItemResponse: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            channel?: "WALK_IN" | "ORDER";
+            /** @enum {string} */
+            status?: "RESERVED" | "PAID" | "COMPLETED" | "CANCELED";
+            /** Format: date */
+            saleDate?: string;
+            customerName?: string;
+            total?: number;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "QRIS" | "TRANSFER";
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        SaleDay: {
+            /** Format: date */
+            date?: string;
+            /** Format: int64 */
+            saleCount?: number;
+            total?: number;
+            totalByMethod?: {
+                [key: string]: number;
+            };
+        };
+        SaleSummaryResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            saleCount?: number;
+            total?: number;
+            days?: components["schemas"]["SaleDay"][];
+        };
+        SellableLot: {
+            /** @enum {string} */
+            lotType?: "GREEN_BEAN" | "ROASTED_COFFEE";
+            /** Format: uuid */
+            lotId?: string;
+            lotCode?: string;
+            pricePerKg?: number;
+            remainingKg?: number;
+        };
+        SellableProduct: {
+            /** Format: uuid */
+            productId?: string;
+            name?: string;
+            /** Format: int32 */
+            netWeightG?: number;
+            /** @enum {string} */
+            grind?: "BEAN" | "GROUND";
+            price?: number;
+            /** Format: int64 */
+            availablePcs?: number;
+        };
+        SellableResponse: {
+            products?: components["schemas"]["SellableProduct"][];
+            lots?: components["schemas"]["SellableLot"][];
         };
         PageResponseRoastingBatchResponse: {
             content?: components["schemas"]["RoastingBatchResponse"][];
@@ -1887,6 +2114,79 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseSaleListItemResponse"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleResponse"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleResponse"];
+                };
+            };
+        };
+    };
+    findAll_3: {
+        parameters: {
+            query: {
+                query: components["schemas"]["PageQuery"];
             };
             header?: never;
             path?: never;
@@ -1905,7 +2205,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1977,7 +2277,7 @@ export interface operations {
             };
         };
     };
-    findAll_3: {
+    findAll_4: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -1999,7 +2299,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2023,7 +2323,7 @@ export interface operations {
             };
         };
     };
-    findAll_4: {
+    findAll_5: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2045,7 +2345,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2069,7 +2369,7 @@ export interface operations {
             };
         };
     };
-    findAll_5: {
+    findAll_6: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2091,7 +2391,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2237,7 +2537,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2263,7 +2563,7 @@ export interface operations {
             };
         };
     };
-    findAll_6: {
+    findAll_7: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2285,7 +2585,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -2309,7 +2609,7 @@ export interface operations {
             };
         };
     };
-    findAll_7: {
+    findAll_8: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2501,7 +2801,7 @@ export interface operations {
             };
         };
     };
-    findAll_8: {
+    findAll_9: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2524,7 +2824,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -2548,7 +2848,7 @@ export interface operations {
             };
         };
     };
-    findAll_9: {
+    findAll_10: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2571,7 +2871,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -2621,7 +2921,7 @@ export interface operations {
             };
         };
     };
-    findAll_10: {
+    findAll_11: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2644,7 +2944,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -2849,6 +3149,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "*/*": components["schemas"]["SaleResponse"];
+                };
+            };
+        };
+    };
+    summarize: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleSummaryResponse"];
+                };
+            };
+        };
+    };
+    findSellable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellableResponse"];
+                };
+            };
+        };
+    };
+    findById_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "*/*": components["schemas"]["RoastingBatchResponse"];
                 };
             };
@@ -2876,7 +3241,7 @@ export interface operations {
             };
         };
     };
-    findById_3: {
+    findById_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2898,7 +3263,7 @@ export interface operations {
             };
         };
     };
-    findById_4: {
+    findById_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2940,7 +3305,7 @@ export interface operations {
             };
         };
     };
-    findById_5: {
+    findById_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3002,7 +3367,7 @@ export interface operations {
             };
         };
     };
-    findById_6: {
+    findById_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3046,7 +3411,7 @@ export interface operations {
             };
         };
     };
-    findById_7: {
+    findById_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3068,7 +3433,7 @@ export interface operations {
             };
         };
     };
-    findById_8: {
+    findById_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3090,7 +3455,7 @@ export interface operations {
             };
         };
     };
-    findAll_11: {
+    findAll_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -3110,7 +3475,7 @@ export interface operations {
             };
         };
     };
-    findById_9: {
+    findById_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -3132,7 +3497,7 @@ export interface operations {
             };
         };
     };
-    findAll_12: {
+    findAll_13: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];

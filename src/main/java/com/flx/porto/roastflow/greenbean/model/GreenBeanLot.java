@@ -333,6 +333,28 @@ public class GreenBeanLot {
         return processingBatch != null ? hullingDate : purchase.getPurchaseDate();
     }
 
+    // Sold loose at the POS; only GOOD stock leaves this way, DEFECT goes through disposition (ADR-031).
+    public void consumeForSale(BigDecimal quantityKg, LocalDate saleDate) {
+        if (grade != GreenBeanGrade.GOOD) {
+            throw new BusinessRuleViolationException("Only GOOD green bean lots can be sold; lot " + lotCode + " is " + grade);
+        }
+        if (saleDate.isBefore(inStockSince())) {
+            throw new BusinessRuleViolationException("Sale date cannot be before " + inStockSince());
+        }
+        decreaseRemainingWeight(quantityKg);
+    }
+
+    // A canceled sale puts the weight back; the lot never holds more than it started with.
+    public void returnFromSale(BigDecimal quantityKg) {
+        BigDecimal restored = remainingWeightKg.add(quantityKg);
+        if (restored.compareTo(initialWeightKg) > 0) {
+            throw new BusinessRuleViolationException("Returning " + quantityKg.stripTrailingZeros().toPlainString()
+                    + " kg would exceed the initial weight of lot " + lotCode + "; re-weigh the lot first");
+        }
+        remainingWeightKg = restored;
+        status = GreenBeanLotStatus.AVAILABLE;
+    }
+
     public GreenBeanDisposition dispose(
             DispositionType dispositionType,
             LocalDate dispositionDate,

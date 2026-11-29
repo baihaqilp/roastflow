@@ -70,8 +70,28 @@ public class RoastedCoffeeLot {
 
     // Roasted coffee taken out to be packed; the caller records the ledger entry and the packed pieces.
     public void consumeForPackaging(BigDecimal quantityKg, LocalDate packedDate) {
-        if (packedDate.isBefore(roastingBatch.getRoastDate())) {
-            throw new BusinessRuleViolationException("Packed date cannot be before the roast date " + roastingBatch.getRoastDate());
+        takeOut(quantityKg, packedDate, "Packed date");
+    }
+
+    // Sold loose at the POS; the caller records the ledger entry.
+    public void consumeForSale(BigDecimal quantityKg, LocalDate saleDate) {
+        takeOut(quantityKg, saleDate, "Sale date");
+    }
+
+    // A canceled sale puts the weight back; the lot never holds more than it started with.
+    public void returnFromSale(BigDecimal quantityKg) {
+        BigDecimal restored = remainingWeightKg.add(quantityKg);
+        if (restored.compareTo(initialWeightKg) > 0) {
+            throw new BusinessRuleViolationException("Returning " + quantityKg.stripTrailingZeros().toPlainString()
+                    + " kg would exceed the initial weight of " + roastingBatch.getBatchCode() + "; re-weigh the lot first");
+        }
+        remainingWeightKg = restored;
+        status = RoastedCoffeeLotStatus.AVAILABLE;
+    }
+
+    private void takeOut(BigDecimal quantityKg, LocalDate eventDate, String eventLabel) {
+        if (eventDate.isBefore(roastingBatch.getRoastDate())) {
+            throw new BusinessRuleViolationException(eventLabel + " cannot be before the roast date " + roastingBatch.getRoastDate());
         }
         if (quantityKg.signum() <= 0) {
             throw new BusinessRuleViolationException("Packed quantity must be greater than zero");

@@ -20,6 +20,9 @@ import { RoastingBatchDetailPage } from './roasting/RoastingBatchDetailPage';
 import { RoastingBatchesPage } from './roasting/RoastingBatchesPage';
 import { FarmTracePage, PurchaseTracePage } from './traceability/ForwardTracePage';
 import { PackagingPage } from './sales/PackagingPage';
+import { PosPage } from './sales/PosPage';
+import { SaleReceiptPage } from './sales/SaleReceiptPage';
+import { SalesPage } from './sales/SalesPage';
 import { ProductsPage } from './sales/ProductsPage';
 import { UsersPage } from './users/UsersPage';
 
@@ -32,6 +35,7 @@ function Home() {
   const session = useSession();
   if (hasAnyRole(session, 'OWNER', 'PROCESSING_OPERATOR')) return <Navigate to="/processing-batches" replace />;
   if (hasAnyRole(session, 'ROASTING_OPERATOR')) return <Navigate to="/roastable-lots" replace />;
+  if (hasAnyRole(session, 'CASHIER')) return <Navigate to="/pos" replace />;
   return <Navigate to="/change-password" replace />;
 }
 
@@ -57,6 +61,9 @@ const router = createBrowserRouter([
           { path: 'code-formats', element: <CodeFormatsPage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'packaging-runs', element: <PackagingPage /> },
+          { path: 'pos', element: <PosPage /> },
+          { path: 'sales', element: <SalesPage /> },
+          { path: 'sales/:id', element: <SaleReceiptPage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },
           { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },

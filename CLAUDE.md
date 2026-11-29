@@ -125,7 +125,7 @@ com.flx.porto.roastflow
 ├── roasting/             # RoastingBatch, RoastedCoffeeLot (ADR-017)
 ├── traceability/         # read-only, tanpa tabel: traceability maju purchase/farm → roasting (ADR-028)
 ├── codeformat/           # format kode lot/batch + nomor urut (ADR-030); dipakai procurement/processing/greenbean/roasting
-├── sales/                # POS (ADR-031): produk, harga curah per lot, pengemasan; penjualan menyusul
+├── sales/                # POS (ADR-031): produk, harga curah per lot, pengemasan, penjualan + nota + batal
 └── security/             # UserAccount, RefreshToken, login/refresh/logout, SecurityConfiguration (ADR-021)
     ├── config/           # SecurityConfiguration, JwtConfiguration, SecurityProperties
 ```
@@ -194,7 +194,7 @@ Aturan:
 
 | Exception | Status |
 | --- | --- |
-| `MethodArgumentNotValidException`, `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException` | 400 |
+| `MethodArgumentNotValidException`, `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException`, `MissingServletRequestParameterException` | 400 |
 | `AuthenticationFailedException`, token tidak ada/tidak valid/kedaluwarsa (filter security) | 401 |
 | Peran tidak berhak (filter security), `CrossSiteRequestException` (refresh/logout dengan cookie dari origin lain, ADR-029) | 403 |
 | `ResourceNotFoundException`, `NoResourceFoundException`, `NoHandlerFoundException` | 404 |
@@ -211,8 +211,8 @@ Aturan:
 ## 7. Database & Flyway — aturan keras
 
 - `spring.jpa.hibernate.ddl-auto=validate` dan `open-in-view=false`. **Jangan ubah ke `update`/`create`.** Skema hanya diubah lewat Flyway.
-- Migration terakhir: **V21** (`V21__create_packaging_runs.sql`). Migration berikutnya **V22**.
-- **Jangan edit migration yang sudah pernah diterapkan** (V1–V21). Perubahan skema = migration baru.
+- Migration terakhir: **V22** (`V22__create_sales.sql`). Migration berikutnya **V23**.
+- **Jangan edit migration yang sudah pernah diterapkan** (V1–V22). Perubahan skema = migration baru.
 - **Jangan jalankan `flyway repair`** tanpa persetujuan saya.
 - Format nama: `V<n>__<verb>_<object>.sql` (mis. `V8__create_green_bean_lots.sql`).
 - Nama constraint: `uk_<table>_<col>`, `fk_<table>_<ref>`, `chk_<table>_<rule>`, index `idx_<table>_<col>`; unique index case-insensitive `uk_<table>_<col>_ci` pada `lower(col)`.

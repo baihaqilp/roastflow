@@ -29,6 +29,7 @@ public class SecurityConfiguration {
     private static final String OWNER = "OWNER";
     private static final String PROCESSING_OPERATOR = "PROCESSING_OPERATOR";
     private static final String ROASTING_OPERATOR = "ROASTING_OPERATOR";
+    private static final String CASHIER = "CASHIER";
 
     // Deny by default: every route needs a rule below, and anything unlisted is refused.
     @Bean
@@ -61,6 +62,10 @@ public class SecurityConfiguration {
                                 // Disposition notes may name the buyer and the price, so they stay with the owner (ADR-021).
                                 .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/*/dispositions").hasRole(OWNER)
                                 .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
+                                // Cashiers sell and reopen receipts; cancelling and the daily takings stay with the owner (ADR-031).
+                                .requestMatchers(HttpMethod.GET, "/api/v1/sales/summary").hasRole(OWNER)
+                                .requestMatchers(HttpMethod.POST, "/api/v1/sales/*/cancel").hasRole(OWNER)
+                                .requestMatchers("/api/v1/sales", "/api/v1/sales/**").hasAnyRole(OWNER, CASHIER)
                                 // Prices, supplier contacts, sorting, weighing and reconciliation stay with the owner.
                                 .requestMatchers("/api/v1/**").hasRole(OWNER)
                                 .anyRequest().denyAll();

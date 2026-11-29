@@ -96,8 +96,19 @@ class GlobalExceptionHandlerTest {
     }
 
     // Nested in a test class, so Spring Boot's TestTypeExcludeFilter keeps it out of other contexts.
+    @Test
+    void shouldReturn400WhenARequiredParameterIsMissing() throws Exception {
+        mockMvc.perform(get("/test/needs-param"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Missing parameter 'from'"));
+    }
+
     @RestController
     static class ThrowingController {
+
+        @GetMapping("/test/needs-param")
+        void needsParam(@org.springframework.web.bind.annotation.RequestParam String from) {
+        }
 
         @GetMapping("/test/not-found")
         void notFound() {

@@ -151,6 +151,27 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.getByText(/^sisa 2 \/ 2 pcs$/)).toBeVisible();
   await expectAccessible(page, 'packaging list');
 
+  await goTo(page, 'Kasir');
+  await page.getByRole('button', { name: `Tambah 1 Natural ${run} 250 g` }).click();
+  await page.locator('.mantine-Card-root', { hasText: `Roasted ${roast}` }).getByRole('button', { name: 'Timbang' }).click();
+  await page.getByLabel(/Berat \(kg\)/).fill('0.1');
+  await page.getByRole('button', { name: 'Tambah ke keranjang' }).click();
+  // 85,000 + 0.1 kg x 320,000
+  await expect(page.getByText(/Total Rp\s?117\.000/)).toBeVisible();
+  await page.getByLabel(/Uang diterima/).fill('120000');
+  await expect(page.getByText(/Kembalian Rp\s?3\.000/)).toBeVisible();
+  await expectAccessible(page, 'cashier');
+  await page.getByRole('button', { name: 'Simpan & buat nota' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Nota INV-\d{4}-\d{5}$/ })).toBeVisible();
+  await expectAccessible(page, 'receipt');
+  await page.getByRole('button', { name: 'Batalkan' }).click();
+  await page.getByLabel('Alasan').fill('Uji pembatalan');
+  await page.getByRole('button', { name: 'Batalkan transaksi' }).click();
+  await expect(page.getByText('Transaksi dibatalkan')).toBeVisible();
+  await goTo(page, 'Penjualan');
+  await expect(page.getByText('Batal', { exact: true })).toBeVisible();
+  await expectAccessible(page, 'sales list');
+
   await goTo(page, 'Purchase');
   await page.locator('.mantine-Card-root', { hasText: supplier }).getByRole('link', { name: 'Lacak' }).click();
   await expect(page.getByRole('link', { name: `Roasting ${roast}` })).toBeVisible();

@@ -84,7 +84,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 ### POS — perluasan scope (ADR-031, rencana disetujui 2026-11-29)
 - [x] Tahap 1: peran `CASHIER`, produk kemasan (harga per pcs), harga curah per kg per lot (V20); layar Owner "Produk & harga"; kasir dibuat dari layar Pengguna. Mutation check 2 → test gagal. `./mvnw clean verify` 481/481
 - [x] Tahap 2: pengemasan roasted lot → pcs produk (V21), ledger `OUT_PACKAGING` + `IN PACKAGED_COFFEE`, susut kemasan dilaporkan, layar Pengemasan (Owner + operator roasting). Mutation check 2 → test gagal (tanpa lock 3/3). `./mvnw clean verify` 495/495
-- [ ] Tahap 3: penjualan langsung + nota + batal Owner (V22), FIFO kemasan, concurrency stok terakhir
+- [x] Tahap 3: penjualan langsung + nota + batal Owner (V22), FIFO kemasan, concurrency stok terakhir; layar Kasir, Nota (cetak/bagikan), Penjualan + ringkasan harian Owner. Mutation check 4 + 1 frontend → test gagal. `./mvnw clean verify` 512/512
 - [ ] Tahap 4: pesanan online/WA (Dipesan → Dibayar → Selesai)
 
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
@@ -165,7 +165,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah POS tahap 2 → **495/495 lulus** (JDK 21); frontend 53/53 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 89,1% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah POS tahap 3 → **512/512 lulus** (JDK 21); frontend 62/62 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,7%, branch 87,9% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -179,6 +179,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — POS tahap 3 (ADR-031), migration **V22** (kolom pesanan sudah disiapkan untuk tahap 4). **API baru:** `/sales` (OWNER, CASHIER), `/sales/summary` + `/sales/{id}/cancel` (OWNER). **Contract baru (`MANDATORY`, lock):** `RoastedCoffeeLotService.consumeForSale/returnFromSale`, `GreenBeanLotService.consumeForSale/returnFromSale` (GOOD saja), `findByIds`. **Ledger:** `OUT_SALE`; pembatalan `IN` reference `SALE_CANCELLATION`. **Perbaikan umum:** parameter wajib yang hilang kini 400, bukan 500. Kasir langsung diarahkan ke layar Kasir setelah login. Hasil: `./mvnw clean verify` 512/512, coverage baris 95,7% / branch 87,9%, frontend 62/62, E2E 2/2 (jual kemasan + curah, nota, batal, rekonsiliasi cocok, axe di 3 layar baru), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 2 (ADR-031), migration **V21**. **API baru (OWNER, ROASTING_OPERATOR):** `/packaging-runs`, `/packaging-runs/products` (tanpa harga). **Aturan peran:** `/packaging-runs/**` ditambahkan ke aturan roasting. **Contract baru:** `RoastedCoffeeLotService.consumeForPackaging` (`MANDATORY`, lock), `findSummaries` (satu query dengan batch); `RoastedCoffeeLotSummary` kini memuat tanggal roasting. **Ledger:** jenis lot `PACKAGED_COFFEE`, tipe `OUT_PACKAGING` (nama dikunci `InventoryEnumPersistenceTest`). Hasil: `./mvnw clean verify` 495/495, coverage baris 95,8% / branch 89,1%, frontend 53/53, E2E 2/2 (pengemasan + axe, rekonsiliasi tetap "Semua cocok"), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 1 (ADR-031), migration **V20**, modul baru `sales`, peran baru `CASHIER` (semua disetujui lewat plan mode). **API baru (OWNER):** `/products`, `/bulk-prices`. **Contract baru (read):** `RoastedCoffeeLotService.findSummary`. Kasir belum punya layar selain Ganti password (layar Kasir di tahap 3). `BackupRestoreIntegrationTest` kini membaca nomor migration terakhir dari folder migration, bukan angka tetap. Batas yang diketahui: layar harga curah memuat 100 lot/harga pertama. Hasil: `./mvnw clean verify` 481/481, coverage baris 95,9% / branch 88,8%, frontend 47/47, E2E 2/2 (produk + harga curah + axe), 0 `localhost:5432`.
 - 2026-11-29 — Kode lot/batch otomatis, migration **V19** dan modul baru `codeformat` (disetujui pemilik lewat plan mode: semua kode, layar Owner, boleh diganti manual, mulai lagi tiap tahun). **API (aditif):** field kode di 7 request opsional; `GET/PUT /code-formats`, `POST /code-formats/{type}/preview` (OWNER). **Perubahan aturan:** sortir tanpa kode untuk output berberat tidak lagi 422, kodenya dibuat. Test lama yang menguji kode wajib diganti dengan test perilaku baru (tidak ada yang dihapus tanpa pengganti); `BackupRestoreIntegrationTest` kini mengharapkan Flyway 19. Hasil: `./mvnw clean verify` 467/467, coverage baris 96,1% / branch 88,3%, frontend 44/44, E2E 2/2 (cherry lot dan batch tanpa kode, axe di Format kode), 0 `localhost:5432`.

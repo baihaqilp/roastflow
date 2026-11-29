@@ -94,4 +94,23 @@ public class RoastedCoffeeLotServiceImpl implements RoastedCoffeeLotService {
         lot.consumeForPackaging(quantityKg, packedDate);
         return RoastedCoffeeLotSummary.from(lot);
     }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public RoastedCoffeeLotSummary consumeForSale(UUID lotId, BigDecimal quantityKg, LocalDate saleDate) {
+        RoastedCoffeeLot lot = lockLot(lotId);
+        lot.consumeForSale(quantityKg, saleDate);
+        return RoastedCoffeeLotSummary.from(lot);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void returnFromSale(UUID lotId, BigDecimal quantityKg) {
+        lockLot(lotId).returnFromSale(quantityKg);
+    }
+
+    private RoastedCoffeeLot lockLot(UUID lotId) {
+        return roastedCoffeeLotRepository.findByIdForUpdate(lotId)
+                .orElseThrow(() -> new ResourceNotFoundException("Roasted coffee lot not found: " + lotId));
+    }
 }

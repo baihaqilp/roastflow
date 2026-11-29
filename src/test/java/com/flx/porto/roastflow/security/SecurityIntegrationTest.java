@@ -118,7 +118,16 @@ class SecurityIntegrationTest {
     void shouldKeepCashierAwayFromPricesStockLotsAndSuppliers() throws Exception {
         String token = accessToken(createUser(Role.CASHIER));
 
-        // Until the POS screens exist the cashier can only change their own password; everything below stays closed (ADR-031).
+        // The cashier sells through /sales only; stock lots, prices and suppliers stay closed (ADR-031).
+        mockMvc.perform(get("/api/v1/sales/sellable").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/sales").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/sales/summary?from=2026-11-01&to=2026-11-30").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/sales/{id}/cancel", UUID.randomUUID()).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"canceledDate\":\"2026-11-01\",\"reason\":\"x\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/sales").header("Authorization", "Bearer " + accessToken(createUser(Role.ROASTING_OPERATOR))))
+                .andExpect(status().isForbidden());
         for (String path : new String[]{"/api/v1/products", "/api/v1/bulk-prices", "/api/v1/purchases", "/api/v1/suppliers",
                 "/api/v1/green-bean-lots", "/api/v1/roasting-batches", "/api/v1/processing-batches", "/api/v1/cherry-lots",
                 "/api/v1/code-formats", "/api/v1/inventory/reconciliation"}) {

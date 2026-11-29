@@ -85,6 +85,23 @@ public class PackagingRun {
         this.roastedUsedKg = roastedUsedKg;
     }
 
+    // Pieces leave in FIFO order across runs; the caller chooses how many this run gives.
+    public void take(int takenPcs) {
+        if (takenPcs <= 0 || takenPcs > remainingPcs) {
+            throw new IllegalArgumentException("Cannot take " + takenPcs + " of " + remainingPcs + " pieces from " + code);
+        }
+        remainingPcs -= takenPcs;
+        status = remainingPcs == 0 ? PackagingRunStatus.DEPLETED : PackagingRunStatus.AVAILABLE;
+    }
+
+    public void giveBack(int returnedPcs) {
+        if (returnedPcs <= 0 || remainingPcs + returnedPcs > pcs) {
+            throw new BusinessRuleViolationException("Returning " + returnedPcs + " pieces would exceed the " + pcs + " packed in " + code);
+        }
+        remainingPcs += returnedPcs;
+        status = PackagingRunStatus.AVAILABLE;
+    }
+
     public static BigDecimal packedWeightOf(Product product, int pcs) {
         return BigDecimal.valueOf((long) product.getNetWeightG() * pcs).divide(GRAMS_PER_KG).setScale(3);
     }

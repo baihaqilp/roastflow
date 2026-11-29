@@ -1,0 +1,77 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { jsonResponse, renderRoute } from '../test/render';
+import { PosPage } from './PosPage';
+
+const sellable = {
+  products: [{ productId: 'p1', name: 'Natural 250 g', netWeightG: 250, grind: 'BEAN', price: 85000, availablePcs: 2 }],
+  lots: [{ lotType: 'ROASTED_COFFEE', lotId: 'r1', lotCode: 'RB-2026-0001', pricePerKg: 320000, remainingKg: 1.5 }],
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+function stubServer() {
+  const fetchMock = vi.fn(async (_path: string, init?: RequestInit) =>
+    init?.method === 'POST' ? jsonResponse(201, { id: 's1', code: 'INV-2026-00001' }) : jsonResponse(200, sellable),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function render() {
+  renderRoute([{ path: '/pos', element: <PosPage /> }, { path: '/sales/:id', element: <p>nota</p> }], '/pos');
+}
+
+it('builds a cart from pieces and a weighed lot and shows the change', async () => {
+  const fetchMock = stubServer();
+  render();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Tambah 1 Natural 250 g' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Tambah 1 Natural 250 g' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Timbang' }));
+  await userEvent.type(screen.getByLabelText(/Berat \(kg\)/), '0.5');
+  await userEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+
+  expect(screen.getByText(/Total Rp\s?330\.000/)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/Uang diterima/), '350000');
+  expect(screen.getByText(/Kembalian Rp\s?20\.000/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan & buat nota' }));
+  await waitFor(() => expect(screen.getByText('nota')).toBeInTheDocument());
+  const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
+  expect(sent).toMatchObject({
+    paymentMethod: 'CASH',
+    cashReceived: 350000,
+    lines: [
+      { lineType: 'PACKAGED', sourceId: 'p1', quantity: 2 },
+      { lineType: 'ROASTED_BULK', sourceId: 'r1', quantity: 0.5 },
+    ],
+  });
+});
+
+it('will not save until the cash covers the total and a discount has a reason', async () => {
+  stubServer();
+  render();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Tambah 1 Natural 250 g' }));
+  await userEvent.type(screen.getByLabelText(/Uang diterima/), '50000');
+  expect(screen.getByText('Uang diterima kurang dari total')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Simpan & buat nota' })).toBeDisabled();
+
+  await userEvent.click(screen.getByText('QRIS'));
+  await userEvent.type(screen.getByLabelText(/Diskon/), '5000');
+  expect(screen.getByText('Isi alasan diskon')).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/Alasan diskon/), 'Langganan');
+  expect(screen.getByRole('button', { name: 'Simpan & buat nota' })).toBeEnabled();
+  expect(screen.getByText(/Total Rp\s?80\.000/)).toBeInTheDocument();
+});
+
+it('never adds more pieces than are in stock', async () => {
+  stubServer();
+  render();
+
+  for (let i = 0; i < 3; i++) await userEvent.click(await screen.findByRole('button', { name: 'Tambah 1 Natural 250 g' }));
+
+  expect(screen.getByText(/2 pcs ×/)).toBeInTheDocument();
+});

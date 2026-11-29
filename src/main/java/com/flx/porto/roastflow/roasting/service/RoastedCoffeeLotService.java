@@ -22,4 +22,8 @@ public interface RoastedCoffeeLotService {
 
     // Locks the lot and takes the coffee out inside the caller's transaction; the caller writes the ledger entry.
     RoastedCoffeeLotSummary consumeForPackaging(UUID lotId, BigDecimal quantityKg, LocalDate packedDate);
+
+    RoastedCoffeeLotSummary consumeForSale(UUID lotId, BigDecimal quantityKg, LocalDate saleDate);
+
+    void returnFromSale(UUID lotId, BigDecimal quantityKg);
 }

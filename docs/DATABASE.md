@@ -4,8 +4,8 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 
 ## Aturan
 
-1. Migration yang sudah diterapkan (**V1–V21**) **tidak boleh diedit**. Perubahan = migration baru.
-2. Migration berikutnya: **V22**. Cek folder migration dulu untuk memastikan nomor terakhir.
+1. Migration yang sudah diterapkan (**V1–V22**) **tidak boleh diedit**. Perubahan = migration baru.
+2. Migration berikutnya: **V23**. Cek folder migration dulu untuk memastikan nomor terakhir.
 3. Jangan `flyway repair` tanpa persetujuan pemilik.
 4. Tabel plural snake_case; FK singular `<entity>_id`; `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` (extension `pgcrypto` dibuat di V1).
 5. Timestamp: `created_at` / `updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`.
@@ -38,6 +38,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V19 | `V19__create_code_formats_and_counters.sql` | code_formats (6 format awal, `updated_by` → users), code_counters (PK jenis + lingkup, `last_value > 0`) — kode otomatis (ADR-030) |
 | V20 | `V20__create_cashier_role_products_and_bulk_prices.sql` | peran `CASHIER` di CHECK users.role; products (nama unik case-insensitive, berat bersih g, gilingan, harga per pcs); bulk_prices (tepat satu lot GOOD/roasted, unik per lot, harga per kg); code_formats + `PACKAGING_RUN`, `SALE` (ADR-031) |
 | V21 | `V21__create_packaging_runs.sql` | packaging_runs: produk + roasted lot, pcs/sisa pcs, `packed_weight_kg`, `roasted_used_kg ≥ packed_weight_kg`, kode unik case-insensitive (ADR-031) |
+| V22 | `V22__create_sales.sql` | sales (kanal, status, pelanggan, subtotal/diskon/ongkir/total, bayar, batal; CHECK uang dan status), sale_lines (sumber tepat satu sesuai jenis, pcs bulat), sale_line_allocations (lot + kode + pcs + kg) (ADR-031) |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -216,6 +217,44 @@ erDiagram
         numeric packed_weight_kg "pcs x net weight"
         numeric roasted_used_kg ">= packed"
         varchar status
+    }
+    sales ||--|{ sale_lines : "has"
+    sale_lines ||--|{ sale_line_allocations : "took"
+    products ||--o{ sale_lines : "sold as"
+    sales {
+        uuid id PK
+        varchar code UK "INV-YYYY-NNNNN"
+        varchar channel "WALK_IN/ORDER"
+        varchar status
+        date sale_date
+        numeric subtotal
+        numeric discount "<= subtotal"
+        numeric shipping_fee
+        numeric total "subtotal - discount + shipping"
+        varchar payment_method
+        numeric cash_received ">= total if CASH"
+        numeric change_due
+    }
+    sale_lines {
+        uuid id PK
+        uuid sale_id FK
+        integer line_no
+        varchar line_type
+        uuid product_id FK
+        uuid green_bean_lot_id FK
+        uuid roasted_coffee_lot_id FK
+        numeric quantity "pcs or kg"
+        numeric unit_price
+        numeric line_amount
+    }
+    sale_line_allocations {
+        uuid id PK
+        uuid sale_line_id FK
+        varchar lot_type
+        uuid lot_id "packaging run or lot"
+        varchar lot_code
+        integer pcs
+        numeric quantity_kg
     }
     green_bean_lots |o--o| bulk_prices : "priced"
     roasted_coffee_lots |o--o| bulk_prices : "priced"

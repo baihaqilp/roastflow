@@ -9,7 +9,8 @@ public enum InventoryTransactionType {
     OUT_DISPOSAL(false),
     ADJUSTMENT_IN(true),
     ADJUSTMENT_OUT(false),
-    OUT_PACKAGING(false);
+    OUT_PACKAGING(false),
+    OUT_SALE(false);
 
     private final boolean inbound;
 

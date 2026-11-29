@@ -11,7 +11,7 @@ Farm ─────┼─> Purchase ─> CherryLot ─> ProcessingBatch ─> Gr
 Variety ──┘                (rimbang, depulp, fermentasi, jemur, hulling)    (≥14 hari)  (GOOD/DEFECT)
 ```
 
-Penjualan (ADR-031): Roasted Coffee → Pengemasan (pcs) → Penjualan; roasted curah dan green bean GOOD juga dijual per kg langsung dari lot. Harga ditetapkan Owner: per pcs untuk produk kemasan, per kg per lot untuk curah. Pengemasan mencatat berat aktual yang diambil dari roasted lot; selisih dengan pcs × berat bersih adalah susut kemasan (tidak boleh negatif).
+Penjualan (ADR-031): Roasted Coffee → Pengemasan (pcs) → Penjualan; roasted curah dan green bean GOOD juga dijual per kg langsung dari lot. Harga ditetapkan Owner: per pcs untuk produk kemasan, per kg per lot untuk curah. Pengemasan mencatat berat aktual yang diambil dari roasted lot; selisih dengan pcs × berat bersih adalah susut kemasan (tidak boleh negatif). Saat dijual, kemasan diambil dari pengemasan paling awal (FIFO); total, diskon (wajib alasan), dan kembalian dihitung server; transaksi tidak pernah dihapus, hanya dibatalkan Owner dengan alasan, dan stok kembali ke asalnya.
 
 Kadang bisnis **membeli green bean langsung** (tanpa cherry): Purchase dengan `commodity = GREEN_BEAN` → GreenBeanLot (`POST /api/v1/green-bean-lots`). Dicatat: supplier, farm, varietas, metode proses, tanggal beli, harga/kg, berat, kode lot, dan tanggal hulling penjual bila diketahui. Purchase cherry hanya bisa menjadi CherryLot; purchase green bean hanya bisa menjadi GreenBeanLot.
 
@@ -136,6 +136,8 @@ Akses (ADR-021, deny-by-default):
 | Atur format kode lot/batch (kode otomatis tetap dipakai semua peran) | ✅ | ❌ | ❌ |
 | Produk kemasan, harga per pcs, harga curah per kg per lot (Kasir: ❌) | ✅ | ❌ | ❌ |
 | Pengemasan roasted coffee (catat, lihat; tanpa harga jual) | ✅ | ❌ | ✅ |
+| Kasir: jual, lihat barang yang bisa dijual, nota (Kasir: ✅) | ✅ | ❌ | ❌ |
+| Batalkan transaksi, ringkasan penjualan harian (Kasir: ❌) | ✅ | ❌ | ❌ |
 | Ganti password sendiri | ✅ | ✅ | ✅ |
 
 ## 10. Kandidat entity
