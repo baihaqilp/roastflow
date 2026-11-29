@@ -1,0 +1,41 @@
+/* Input boundaries need 3:1 against the page (WCAG 1.4.11); Mantine's gray-4 border is 1.49:1, gray-6 is 3.32:1. */
+.mantine-Input-input {
+  border-color: var(--mantine-color-gray-6);
+}
+.mantine-Input-input:focus,
+.mantine-Input-input:focus-within {
+  border-color: var(--mantine-primary-color-filled);
+}
+
+/* Cards that are links get the same hover and keyboard focus feedback as buttons. */
+a.mantine-Card-root {
+  transition: border-color 120ms ease;
+}
+a.mantine-Card-root:hover {
+  border-color: var(--mantine-primary-color-filled);
+}
+a.mantine-Card-root:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -10000px;
+  top: 8px;
+  z-index: 1000;
+  padding: 8px 12px;
+  background: var(--mantine-color-white);
+  color: var(--mantine-color-black);
+  border: 2px solid var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-md);
+}
+.skip-link:focus {
+  left: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.mantine-Card-root {
+    transition: none;
+  }
+}

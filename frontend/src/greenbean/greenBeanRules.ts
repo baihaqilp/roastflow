@@ -3,7 +3,7 @@ import { isRested } from '../roasting/roastingRules';
 
 export type LotAction = { kind: 'sort'; ready: boolean } | { kind: 'dispose' } | { kind: 'weigh' };
 
-// Mirrors GreenBeanLot rules only to choose the buttons: sort UNSORTED after resting, dispose DEFECT, reweigh any lot with stock.
+// Only chooses which buttons to show; GreenBeanLot enforces the same rules on the server.
 export function lotActions(lot: GreenBeanLot, today: string): LotAction[] {
   if (lot.status !== 'AVAILABLE') return [];
   const actions: LotAction[] = [];

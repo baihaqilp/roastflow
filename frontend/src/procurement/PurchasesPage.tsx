@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Group, Loader, Modal, NumberInput, Pagination, SegmentedControl, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Group, Modal, NumberInput, Pagination, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -16,6 +16,8 @@ import { WeightInput } from '../components/WeightInput';
 import { today } from '../dates';
 import { METHOD_LABELS } from '../processing/labels';
 import { procurementKeys, useFarms, usePurchases, useSuppliers, useVarieties } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, QueryError, EmptyState } from '../components/States';
 
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 });
 
@@ -31,13 +33,13 @@ export function PurchasesPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={3}>Purchase</Title>
+        <PageTitle>Purchase</PageTitle>
         <Button onClick={() => setCreating(true)}>Purchase baru</Button>
       </Group>
 
-      {purchases.isPending && <Loader />}
-      {purchases.error && <Alert color="red">{purchases.error.message}</Alert>}
-      {purchases.data?.content.length === 0 && <Text c="dimmed">Belum ada purchase.</Text>}
+      {purchases.isPending && <LoadingState label="Memuat purchase…" />}
+      {purchases.error && <QueryError error={purchases.error} onRetry={() => void purchases.refetch()} />}
+      {purchases.data?.content.length === 0 && <EmptyState>Belum ada purchase. Catat pembelian pertama dengan tombol Purchase baru.</EmptyState>}
 
       {purchases.data?.content.map((purchase) => (
         <Card key={purchase.id} withBorder>

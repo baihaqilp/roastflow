@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Group, Loader, Modal, PasswordInput, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Group, Modal, PasswordInput, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -6,6 +6,8 @@ import { api, errorMessage } from '../api/client';
 import type { CreateUserRequest, Page, SetPasswordRequest, User } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
 import { passwordProblem } from './passwordPolicy';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, QueryError } from '../components/States';
 
 const ROLE_LABELS = { OWNER: 'Pemilik', PROCESSING_OPERATOR: 'Operator processing', ROASTING_OPERATOR: 'Operator roasting' } as const;
 const usersKey = ['users'];
@@ -23,11 +25,11 @@ export function UsersPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={3}>Pengguna</Title>
+        <PageTitle>Pengguna</PageTitle>
         <Button onClick={() => setCreating(true)}>Tambah operator</Button>
       </Group>
-      {users.isPending && <Loader />}
-      {users.error && <Alert color="red">{users.error.message}</Alert>}
+      {users.isPending && <LoadingState label="Memuat pengguna…" />}
+      {users.error && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
       {toggle.error && <Alert color="red">{errorMessage(toggle.error)}</Alert>}
 
       {users.data?.content.map((user) => (
@@ -48,7 +50,7 @@ export function UsersPage() {
                 <Button size="xs" variant="light" onClick={() => setResetting(user)}>
                   Reset password
                 </Button>
-                <Button size="xs" variant="light" color={user.enabled ? 'red' : 'green'} onClick={() => toggle.mutate(user)} loading={toggle.isPending && toggle.variables?.id === user.id}>
+                <Button size="xs" variant="light" color={user.enabled ? 'red' : undefined} onClick={() => toggle.mutate(user)} loading={toggle.isPending && toggle.variables?.id === user.id}>
                   {user.enabled ? 'Nonaktifkan' : 'Aktifkan'}
                 </Button>
               </Group>

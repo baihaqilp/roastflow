@@ -1,4 +1,4 @@
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Modal, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Card, Group, Modal, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
@@ -13,6 +13,8 @@ import { ADJUSTMENT_REASON_LABELS } from '../roasting/labels';
 import { lotActions, unaccountedKg, type LotAction } from './greenBeanRules';
 import { DISPOSITION_LABELS, GRADE_LABELS } from './labels';
 import { greenBeanKeys, useGreenBeanLot, useGreenBeanWeighings, useSortings } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState } from '../components/States';
 
 const ACTION_LABELS: Record<LotAction['kind'], string> = { sort: 'Sortir', dispose: 'Bagikan / jual', weigh: 'Timbang ulang' };
 
@@ -23,7 +25,7 @@ export function GreenBeanLotDetailPage() {
   const weighings = useGreenBeanWeighings(id);
   const [action, setAction] = useState<LotAction['kind'] | null>(null);
 
-  if (lot.isPending) return <Loader />;
+  if (lot.isPending) return <LoadingState label="Memuat…" />;
   if (lot.error) return <Alert color="red">{lot.error.message}</Alert>;
   const data = lot.data;
   const actions = lotActions(data, today());
@@ -35,7 +37,7 @@ export function GreenBeanLotDetailPage() {
         ← Semua lot
       </Anchor>
       <Group justify="space-between">
-        <Title order={3}>{data.lotCode}</Title>
+        <PageTitle>{data.lotCode ?? ''}</PageTitle>
         <Group gap="xs">
           {grade && <Badge color={grade.color}>{grade.label}</Badge>}
           <Badge variant="light" color={data.status === 'AVAILABLE' ? 'blue' : 'gray'}>
@@ -77,14 +79,14 @@ export function GreenBeanLotDetailPage() {
               {s.goodLotId && (
                 <>
                   {' '}
-                  (<Anchor component={Link} to={`/green-bean-lots/${s.goodLotId}`}>lot</Anchor>)
+                  (<Anchor component={Link} to={`/green-bean-lots/${s.goodLotId}`}>lihat lot GOOD</Anchor>)
                 </>
               )}
               , DEFECT {s.defectWeightKg} kg
               {s.defectLotId && (
                 <>
                   {' '}
-                  (<Anchor component={Link} to={`/green-bean-lots/${s.defectLotId}`}>lot</Anchor>)
+                  (<Anchor component={Link} to={`/green-bean-lots/${s.defectLotId}`}>lihat lot DEFECT</Anchor>)
                 </>
               )}
               , tak terhitung {s.unaccountedWeightKg} kg
@@ -98,6 +100,7 @@ export function GreenBeanLotDetailPage() {
           <Text fw={600} mb="xs">
             Penimbangan ulang
           </Text>
+          <Table.ScrollContainer minWidth={420}>
           <Table>
             <Table.Tbody>
               {weighings.data?.map((w) => (
@@ -109,6 +112,7 @@ export function GreenBeanLotDetailPage() {
               ))}
             </Table.Tbody>
           </Table>
+          </Table.ScrollContainer>
         </Card>
       )}
 

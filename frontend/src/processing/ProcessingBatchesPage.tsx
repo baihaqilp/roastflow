@@ -1,15 +1,17 @@
-import { Alert, Badge, Button, Card, Group, Loader, Modal, Pagination, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Group, Modal, Pagination, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ApiError, api } from '../api/client';
+import { api, errorMessage } from '../api/client';
 import { WeightInput } from '../components/WeightInput';
 import type { CreateProcessingBatchRequest, ProcessingBatch, ProcessingMethod } from '../api/types';
 import { today } from '../dates';
 import { METHOD_LABELS, STATUS_LABELS } from './labels';
 import { processingKeys, useAvailableCherryLots, useProcessingBatches } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, QueryError, EmptyState } from '../components/States';
 
 export function ProcessingBatchesPage() {
   const [page, setPage] = useState(0);
@@ -20,13 +22,13 @@ export function ProcessingBatchesPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={3}>Processing batch</Title>
+        <PageTitle>Processing batch</PageTitle>
         <Button onClick={open}>Batch baru</Button>
       </Group>
 
-      {batches.isPending && <Loader />}
-      {batches.error && <Alert color="red">{batches.error.message}</Alert>}
-      {batches.data?.content.length === 0 && <Text c="dimmed">Belum ada batch.</Text>}
+      {batches.isPending && <LoadingState label="Memuat batch…" />}
+      {batches.error && <QueryError error={batches.error} onRetry={() => void batches.refetch()} />}
+      {batches.data?.content.length === 0 && <EmptyState>Belum ada batch. Buat batch pertama dengan tombol Batch baru.</EmptyState>}
 
       {batches.data?.content.map((batch) => <BatchCard key={batch.id} batch={batch} />)}
 
@@ -85,7 +87,7 @@ function CreateBatchForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={handleSubmit}>
       <Stack>
-        {create.error && <Alert color="red">{create.error instanceof ApiError ? create.error.message : 'Gagal menyimpan'}</Alert>}
+        {create.error && <Alert color="red">{errorMessage(create.error)}</Alert>}
         <Select
           label="Cherry lot"
           placeholder={cherryLots.isPending ? 'Memuat…' : 'Pilih lot'}

@@ -1,4 +1,5 @@
-import { Center, Loader } from '@mantine/core';
+import { Center } from '@mantine/core';
+import { LoadingState } from './components/States';
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router';
 import { refreshSession } from './api/client';
@@ -71,7 +72,7 @@ export function App() {
   if (restoring) {
     return (
       <Center h="100vh">
-        <Loader />
+        <LoadingState label="Memeriksa sesi…" />
       </Center>
     );
   }

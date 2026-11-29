@@ -7,7 +7,7 @@ export type BatchAction =
   | { kind: 'complete' }
   | { kind: 'cancel' };
 
-// Mirrors the server lifecycle (ADR-014, ADR-015) only to decide which buttons to show; the server still rejects anything else.
+// Only chooses which buttons to show; the server enforces the lifecycle (ADR-014, ADR-015).
 export function nextActions(
   status: ProcessingStatus,
   recordedSteps: ProcessingStepType[],

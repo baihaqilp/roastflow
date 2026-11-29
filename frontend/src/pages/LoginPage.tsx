@@ -1,4 +1,5 @@
-import { Alert, Button, Center, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import { useDocumentTitle } from '@mantine/hooks';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { ApiError, login } from '../api/client';
@@ -11,6 +12,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  useDocumentTitle('Masuk · RoastFlow');
 
   if (session) return <Navigate to="/" replace />;
 
@@ -33,7 +35,12 @@ export function LoginPage() {
       <Paper withBorder shadow="sm" p="xl" w="100%" maw={380}>
         <form onSubmit={handleSubmit}>
           <Stack>
-            <Title order={2}>RoastFlow</Title>
+            <Title order={1} size="h2">
+              RoastFlow
+            </Title>
+            <Text size="sm" c="dimmed">
+              Masuk untuk mencatat processing, roasting, dan stok.
+            </Text>
             {error && <Alert color="red">{error}</Alert>}
             <TextInput label="Username" value={username} onChange={(e) => setUsername(e.currentTarget.value)} autoComplete="username" required />
             <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="current-password" required />

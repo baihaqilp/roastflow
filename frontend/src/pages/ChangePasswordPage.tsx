@@ -1,10 +1,11 @@
-import { Alert, Button, Paper, PasswordInput, Stack, Title } from '@mantine/core';
+import { Alert, Button, Paper, PasswordInput, Stack } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, api } from '../api/client';
 import type { components } from '../api/schema';
 import { setSession } from '../auth/session';
+import { PageTitle } from '../components/PageTitle';
 
 type ChangePasswordRequest = components['schemas']['ChangePasswordRequest'];
 
@@ -35,7 +36,7 @@ export function ChangePasswordPage() {
     <Paper withBorder p="lg" maw={420}>
       <form onSubmit={handleSubmit}>
         <Stack>
-          <Title order={3}>Ganti password</Title>
+          <PageTitle>Ganti password</PageTitle>
           {error && <Alert color="red">{error}</Alert>}
           <PasswordInput
             label="Password sekarang"

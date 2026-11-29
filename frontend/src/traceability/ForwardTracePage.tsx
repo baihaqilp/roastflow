@@ -1,4 +1,4 @@
-import { Alert, Anchor, Badge, Box, Card, Group, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Box, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
@@ -8,6 +8,8 @@ import { Field } from '../components/Field';
 import { DISPOSITION_LABELS, GRADE_LABELS } from '../greenbean/labels';
 import { METHOD_LABELS, STATUS_LABELS } from '../processing/labels';
 import { ROAST_LEVEL_LABELS } from '../roasting/labels';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, EmptyState } from '../components/States';
 
 export function PurchaseTracePage() {
   const { id = '' } = useParams();
@@ -15,7 +17,7 @@ export function PurchaseTracePage() {
     queryKey: ['traceability', 'purchase', id],
     queryFn: () => api<PurchaseForwardTrace>('GET', `/api/v1/traceability/purchases/${id}`),
   });
-  if (trace.isPending) return <Loader />;
+  if (trace.isPending) return <LoadingState label="Memuat…" />;
   if (trace.error) return <Alert color="red">{trace.error.message}</Alert>;
   const purchase = trace.data.purchase;
   return (
@@ -23,7 +25,7 @@ export function PurchaseTracePage() {
       <Anchor component={Link} to="/purchases" size="sm">
         ← Purchase
       </Anchor>
-      <Title order={3}>Lacak maju: {purchase?.supplierName}</Title>
+      <PageTitle>{`Lacak maju: ${purchase?.supplierName ?? ""}`}</PageTitle>
       <Text size="sm" c="dimmed">
         {purchase?.purchaseDate} · {purchase?.farmName} · {purchase?.varietyName} · {purchase?.totalWeightKg} kg
       </Text>
@@ -39,14 +41,14 @@ export function FarmTracePage() {
     queryKey: ['traceability', 'farm', id],
     queryFn: () => api<FarmForwardTrace>('GET', `/api/v1/traceability/farms/${id}`),
   });
-  if (trace.isPending) return <Loader />;
+  if (trace.isPending) return <LoadingState label="Memuat…" />;
   if (trace.error) return <Alert color="red">{trace.error.message}</Alert>;
   return (
     <Stack>
       <Anchor component={Link} to="/master-data" size="sm">
         ← Data master
       </Anchor>
-      <Title order={3}>Lacak maju: {trace.data.farmName}</Title>
+      <PageTitle>{`Lacak maju: ${trace.data.farmName ?? ""}`}</PageTitle>
       <Text size="sm" c="dimmed">
         {trace.data.farmOrigin} · {trace.data.purchases?.length ?? 0} purchase
       </Text>
@@ -79,7 +81,7 @@ function PurchaseTree({ trace }: { trace: PurchaseForwardTrace }) {
   const empty = !trace.cherryLots?.length && !trace.greenBeanLots?.length;
   return (
     <Stack gap="xs" mt="xs">
-      {empty && <Text c="dimmed">Belum dialokasikan ke lot.</Text>}
+      {empty && <EmptyState>Belum dialokasikan ke lot. Buat cherry lot atau lot green bean dari halaman Purchase.</EmptyState>}
       {trace.cherryLots?.map((cherry) => (
         <Branch key={cherry.id} title={`Cherry lot ${cherry.lotCode}`} detail={`${cherry.initialWeightKg} kg, sisa ${cherry.remainingWeightKg} kg`}>
           {cherry.processingBatches?.map((batch) => (
@@ -139,7 +141,7 @@ function LotBranch({ lot }: { lot: GreenBeanLotNode }) {
 
 function Branch({ title, detail, badge, children }: { title: ReactNode; detail?: string; badge?: ReactNode; children?: ReactNode }) {
   return (
-    <Box pl="sm" style={{ borderLeft: '2px solid var(--mantine-color-gray-4)' }}>
+    <Box pl="sm" style={{ borderLeft: '2px solid var(--mantine-color-gray-6)' }}>
       <Group gap="xs">
         <Text size="sm" fw={600}>
           {title}

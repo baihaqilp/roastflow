@@ -1,10 +1,12 @@
-import { Alert, Badge, Card, Group, Loader, Pagination, SegmentedControl, Stack, Text, Title } from '@mantine/core';
+import { Badge, Card, Group, Pagination, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { GreenBeanGrade, GreenBeanLotStatus } from '../api/types';
 import { METHOD_LABELS } from '../processing/labels';
 import { GRADE_LABELS } from './labels';
 import { useGreenBeanLots } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, QueryError, EmptyState } from '../components/States';
 
 export function GreenBeanLotsPage() {
   const [page, setPage] = useState(0);
@@ -14,7 +16,7 @@ export function GreenBeanLotsPage() {
 
   return (
     <Stack>
-      <Title order={3}>Green bean</Title>
+      <PageTitle>Green bean</PageTitle>
       <Group>
         <SegmentedControl
           size="xs"
@@ -40,9 +42,9 @@ export function GreenBeanLotsPage() {
         />
       </Group>
 
-      {lots.isPending && <Loader />}
-      {lots.error && <Alert color="red">{lots.error.message}</Alert>}
-      {lots.data?.content.length === 0 && <Text c="dimmed">Tidak ada lot.</Text>}
+      {lots.isPending && <LoadingState label="Memuat lot…" />}
+      {lots.error && <QueryError error={lots.error} onRetry={() => void lots.refetch()} />}
+      {lots.data?.content.length === 0 && <EmptyState>Tidak ada lot untuk filter ini. Ubah filter di atas.</EmptyState>}
 
       {lots.data?.content.map((lot) => (
         <Card key={lot.id} withBorder component={Link} to={`/green-bean-lots/${lot.id}`}>

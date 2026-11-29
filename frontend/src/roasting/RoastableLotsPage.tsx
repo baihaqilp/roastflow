@@ -1,10 +1,10 @@
-import { Alert, Badge, Button, Card, Group, Loader, Modal, Select, Stack, Text, TextInput, Textarea, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Group, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { ApiError, api } from '../api/client';
+import { api, errorMessage } from '../api/client';
 import { WeightInput } from '../components/WeightInput';
 import type { CreateRoastingBatchRequest, GreenBeanLot, RoastLevel, RoastingBatch } from '../api/types';
 import { today } from '../dates';
@@ -12,6 +12,8 @@ import { METHOD_LABELS } from '../processing/labels';
 import { ROAST_LEVEL_LABELS } from './labels';
 import { roastingKeys, useRoastableLots } from './queries';
 import { isRested, roastLossPercent } from './roastingRules';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, QueryError, EmptyState } from '../components/States';
 
 export function RoastableLotsPage() {
   const lots = useRoastableLots();
@@ -20,14 +22,14 @@ export function RoastableLotsPage() {
 
   return (
     <Stack>
-      <Title order={3}>Siap roasting</Title>
+      <PageTitle>Siap roasting</PageTitle>
       <Text size="sm" c="dimmed">
         Lot GOOD hasil sortir yang masih punya stok.
       </Text>
 
-      {lots.isPending && <Loader />}
-      {lots.error && <Alert color="red">{lots.error.message}</Alert>}
-      {lots.data?.content.length === 0 && <Text c="dimmed">Belum ada lot GOOD yang tersedia.</Text>}
+      {lots.isPending && <LoadingState label="Memuat lot…" />}
+      {lots.error && <QueryError error={lots.error} onRetry={() => void lots.refetch()} />}
+      {lots.data?.content.length === 0 && <EmptyState>Belum ada lot GOOD dengan stok. Lot GOOD muncul setelah green bean disortir.</EmptyState>}
 
       {lots.data?.content.map((lot) => {
         const rested = isRested(lot.restingEndDate, today());
@@ -90,7 +92,7 @@ function RoastForm({ lot, onDone }: { lot: GreenBeanLot; onDone: () => void }) {
   return (
     <form onSubmit={handleSubmit}>
       <Stack>
-        {create.error && <Alert color="red">{create.error instanceof ApiError ? create.error.message : 'Gagal menyimpan'}</Alert>}
+        {create.error && <Alert color="red">{errorMessage(create.error)}</Alert>}
         <TextInput label="Kode roasting" maxLength={50} value={form.batchCode ?? ''} onChange={(e) => setForm({ ...form, batchCode: e.currentTarget.value })} required />
         <TextInput
           type="date"

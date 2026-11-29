@@ -1,15 +1,17 @@
-import { Alert, Button, Card, Group, Loader, Pagination, Stack, Tabs, Text, TextInput, Textarea, Title } from '@mantine/core';
+import { Alert, Button, Card, Group, Loader, Pagination, Stack, Tabs, Text, TextInput, Textarea } from '@mantine/core';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, errorMessage } from '../api/client';
 import type { CreateCoffeeVarietyRequest, CreateFarmRequest, CreateSupplierRequest, Page } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
 import { procurementKeys, useFarms, useSuppliers, useVarieties } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { EmptyState } from '../components/States';
 
 export function MasterDataPage() {
   return (
     <Stack>
-      <Title order={3}>Data master</Title>
+      <PageTitle>Data master</PageTitle>
       <Tabs defaultValue="suppliers" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="suppliers">Supplier</Tabs.Tab>
@@ -41,7 +43,7 @@ function PagedList<T extends { id?: string }>(props: {
     <Stack gap="xs">
       {isPending && <Loader size="sm" />}
       {error && <Alert color="red">{error.message}</Alert>}
-      {data?.content.length === 0 && <Text c="dimmed">Belum ada data.</Text>}
+      {data?.content.length === 0 && <EmptyState>Belum ada data. Tambahkan dengan form di atas.</EmptyState>}
       {data?.content.map((item) => (
         <Card key={item.id} withBorder padding="sm">
           {props.render(item)}

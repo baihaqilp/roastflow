@@ -1,7 +1,9 @@
-import { Alert, Badge, Button, Card, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
+import { Badge, Button, Card, Group, Stack, Table, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { LotMismatch, Reconciliation } from '../api/types';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState, QueryError } from '../components/States';
 
 const LOT_TYPE_LABELS: Record<NonNullable<LotMismatch['lotType']>, string> = {
   CHERRY: 'Cherry',
@@ -18,7 +20,7 @@ export function ReconciliationPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={3}>Rekonsiliasi stok</Title>
+        <PageTitle>Rekonsiliasi stok</PageTitle>
         <Button variant="light" onClick={() => void report.refetch()} loading={report.isFetching}>
           Periksa ulang
         </Button>
@@ -27,8 +29,8 @@ export function ReconciliationPage() {
         Saldo ledger tiap lot (masuk − keluar) dibandingkan dengan sisa stok lot. Selisih hanya dilaporkan, tidak dikoreksi otomatis.
       </Text>
 
-      {report.isPending && <Loader />}
-      {report.error && <Alert color="red">{report.error.message}</Alert>}
+      {report.isPending && <LoadingState label="Memeriksa ledger dan stok…" />}
+      {report.error && <QueryError error={report.error} onRetry={() => void report.refetch()} />}
       {report.data && (
         <>
           <Card withBorder>

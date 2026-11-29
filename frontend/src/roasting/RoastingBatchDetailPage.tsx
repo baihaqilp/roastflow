@@ -1,10 +1,10 @@
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Modal, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Card, Group, Modal, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, api } from '../api/client';
+import { api, errorMessage } from '../api/client';
 import { Field } from '../components/Field';
 import { WeightInput } from '../components/WeightInput';
 import type { AdjustmentReason, RecordWeighingRequest, RoastingBatch, RoastingTrace } from '../api/types';
@@ -12,6 +12,8 @@ import { today } from '../dates';
 import { METHOD_LABELS } from '../processing/labels';
 import { ADJUSTMENT_REASON_LABELS, ROAST_LEVEL_LABELS } from './labels';
 import { roastingKeys, useRoastedWeighings, useRoastingTrace } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState } from '../components/States';
 
 export function RoastingBatchDetailPage() {
   const { id = '' } = useParams();
@@ -20,7 +22,7 @@ export function RoastingBatchDetailPage() {
   const weighings = useRoastedWeighings(batch?.roastedCoffeeLotId);
   const [weighing, setWeighing] = useState(false);
 
-  if (trace.isPending) return <Loader />;
+  if (trace.isPending) return <LoadingState label="Memuat…" />;
   if (trace.error || !batch) return <Alert color="red">{trace.error?.message ?? 'Roasting batch tidak ditemukan'}</Alert>;
 
   return (
@@ -29,7 +31,7 @@ export function RoastingBatchDetailPage() {
         ← Semua roasting
       </Anchor>
       <Group justify="space-between">
-        <Title order={3}>{batch.batchCode}</Title>
+        <PageTitle>{batch.batchCode ?? ''}</PageTitle>
         {batch.roastLevel && <Badge variant="light">{ROAST_LEVEL_LABELS[batch.roastLevel]}</Badge>}
       </Group>
 
@@ -57,6 +59,7 @@ export function RoastingBatchDetailPage() {
           </Button>
         </Group>
         {weighings.data?.length ? (
+          <Table.ScrollContainer minWidth={420}>
           <Table>
             <Table.Thead>
               <Table.Tr>
@@ -75,6 +78,7 @@ export function RoastingBatchDetailPage() {
               ))}
             </Table.Tbody>
           </Table>
+          </Table.ScrollContainer>
         ) : (
           <Text size="sm" c="dimmed">
             Belum pernah ditimbang ulang.
@@ -147,7 +151,7 @@ function WeighingModal({ batch, opened, onClose }: { batch: RoastingBatch; opene
     <Modal opened={opened} onClose={onClose} title="Timbang ulang roasted coffee" fullScreen={narrow}>
       <form onSubmit={handleSubmit}>
         <Stack>
-          {record.error && <Alert color="red">{record.error instanceof ApiError ? record.error.message : 'Gagal menyimpan'}</Alert>}
+          {record.error && <Alert color="red">{errorMessage(record.error)}</Alert>}
           <Text size="sm" c="dimmed">
             Tercatat sekarang: {batch.roastedRemainingWeightKg} kg. Selisihnya dicatat sebagai koreksi stok, bukan menimpa riwayat.
           </Text>

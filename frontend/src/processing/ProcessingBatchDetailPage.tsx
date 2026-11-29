@@ -1,10 +1,10 @@
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Modal, SimpleGrid, Stack, Text, TextInput, Textarea, Timeline, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Card, Group, Modal, SimpleGrid, Stack, Text, TextInput, Textarea, Timeline } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, api } from '../api/client';
+import { api, errorMessage } from '../api/client';
 import { Field } from '../components/Field';
 import { WeightInput } from '../components/WeightInput';
 import type {
@@ -19,6 +19,8 @@ import { today } from '../dates';
 import { METHOD_LABELS, STATUS_LABELS, STEP_LABELS } from './labels';
 import { nextActions, type BatchAction } from './nextActions';
 import { processingKeys, useProcessingBatch, useProcessingMethods, useProcessingSteps } from './queries';
+import { PageTitle } from '../components/PageTitle';
+import { LoadingState } from '../components/States';
 
 export function ProcessingBatchDetailPage() {
   const { id = '' } = useParams();
@@ -27,7 +29,7 @@ export function ProcessingBatchDetailPage() {
   const methods = useProcessingMethods();
   const [action, setAction] = useState<BatchAction | null>(null);
 
-  if (batch.isPending || steps.isPending || methods.isPending) return <Loader />;
+  if (batch.isPending || steps.isPending || methods.isPending) return <LoadingState label="Memuat…" />;
   const error = batch.error ?? steps.error ?? methods.error;
   if (error) return <Alert color="red">{error.message}</Alert>;
 
@@ -43,7 +45,7 @@ export function ProcessingBatchDetailPage() {
         ← Semua batch
       </Anchor>
       <Group justify="space-between">
-        <Title order={3}>{data.batchCode}</Title>
+        <PageTitle>{data.batchCode ?? ''}</PageTitle>
         {status && <Badge color={status.color}>{status.label}</Badge>}
       </Group>
 
@@ -150,7 +152,7 @@ function ActionModal({ batch, action, onClose }: { batch: ProcessingBatch; actio
     <Modal opened onClose={onClose} title={actionLabel(action)} fullScreen={narrow}>
       <form onSubmit={handleSubmit}>
         <Stack>
-          {mutation.error && <Alert color="red">{mutation.error instanceof ApiError ? mutation.error.message : 'Gagal menyimpan'}</Alert>}
+          {mutation.error && <Alert color="red">{errorMessage(mutation.error)}</Alert>}
           {action.kind === 'start' && <Text>Mulai proses batch {batch.batchCode}?</Text>}
           {action.kind === 'recordStep' && (
             <>
@@ -177,7 +179,7 @@ function ActionModal({ batch, action, onClose }: { batch: ProcessingBatch; actio
               <Textarea label="Alasan" maxLength={500} value={text('reason')} onChange={(e) => set('reason', e.currentTarget.value)} required />
             </>
           )}
-          <Button type="submit" loading={mutation.isPending} color={action.kind === 'cancel' ? 'red' : undefined}>
+          <Button type="submit" loading={mutation.isPending} color={action.kind === 'cancel' ? 'red.9' : undefined}>
             Simpan
           </Button>
         </Stack>
