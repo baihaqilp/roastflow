@@ -17,6 +17,8 @@ export const CODE_TYPE_LABELS: Record<CodeType, string> = {
   SORTED_GOOD: 'Hasil sortir GOOD',
   SORTED_DEFECT: 'Hasil sortir DEFECT',
   ROASTING_BATCH: 'Roasting batch',
+  PACKAGING_RUN: 'Pengemasan',
+  SALE: 'Nomor nota',
 };
 
 export function CodeFormatsPage() {

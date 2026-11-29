@@ -14,6 +14,7 @@ import com.flx.porto.roastflow.roasting.service.RoastedCoffeeLotService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.flx.porto.roastflow.roasting.model.dto.RoastedCoffeeLotSummary;
 import java.util.List;
 import java.util.UUID;
 
@@ -62,5 +63,13 @@ public class RoastedCoffeeLotServiceImpl implements RoastedCoffeeLotService {
                 .stream()
                 .map(RoastedCoffeeWeighing::toResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoastedCoffeeLotSummary findSummary(UUID lotId) {
+        return roastedCoffeeLotRepository.findById(lotId)
+                .map(RoastedCoffeeLotSummary::from)
+                .orElseThrow(() -> new ResourceNotFoundException("Roasted coffee lot not found: " + lotId));
     }
 }

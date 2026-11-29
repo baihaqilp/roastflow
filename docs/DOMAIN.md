@@ -11,6 +11,8 @@ Farm ─────┼─> Purchase ─> CherryLot ─> ProcessingBatch ─> Gr
 Variety ──┘                (rimbang, depulp, fermentasi, jemur, hulling)    (≥14 hari)  (GOOD/DEFECT)
 ```
 
+Penjualan (ADR-031): Roasted Coffee → Pengemasan (pcs) → Penjualan; roasted curah dan green bean GOOD juga dijual per kg langsung dari lot. Harga ditetapkan Owner: per pcs untuk produk kemasan, per kg per lot untuk curah.
+
 Kadang bisnis **membeli green bean langsung** (tanpa cherry): Purchase dengan `commodity = GREEN_BEAN` → GreenBeanLot (`POST /api/v1/green-bean-lots`). Dicatat: supplier, farm, varietas, metode proses, tanggal beli, harga/kg, berat, kode lot, dan tanggal hulling penjual bila diketahui. Purchase cherry hanya bisa menjadi CherryLot; purchase green bean hanya bisa menjadi GreenBeanLot.
 
 ## 2. Istilah
@@ -114,7 +116,8 @@ Rekonsiliasi (`GET /api/v1/inventory/reconciliation`): saldo ledger per lot haru
 
 - **Owner** — semua data, laporan, biaya.
 - **Processing operator** — mencatat processing, jemur, hulling.
-- **Roasting operator** — mencatat roasting.
+- **Roasting operator** — mencatat roasting (dan nanti pengemasan).
+- **Kasir** — mencatat penjualan dan pesanan (ADR-031); tidak melihat harga beli, supplier, atau laporan.
 
 Akses (ADR-021, deny-by-default):
 
@@ -131,6 +134,7 @@ Akses (ADR-021, deny-by-default):
 | Traceability maju (purchase/farm → roasting) | ✅ | ❌ | ❌ |
 | Kelola user (tambah operator, nonaktif, reset password) | ✅ | ❌ | ❌ |
 | Atur format kode lot/batch (kode otomatis tetap dipakai semua peran) | ✅ | ❌ | ❌ |
+| Produk kemasan, harga per pcs, harga curah per kg per lot (Kasir: ❌) | ✅ | ❌ | ❌ |
 | Ganti password sendiri | ✅ | ✅ | ✅ |
 
 ## 10. Kandidat entity
@@ -140,4 +144,4 @@ Nanti (bila dibutuhkan): DryingRecord, FermentationRecord, HullingRecord, Restin
 
 ## 11. Di luar scope V1
 
-Screen size, moisture %, cupping score, specialty/SCA grade, defect count, data lab kualitas, multi-tenant, sales/orders lengkap, HPP detail. Bisa masuk V2/V3.
+Screen size, moisture %, cupping score, specialty/SCA grade, defect count, data lab kualitas, multi-tenant, piutang/tempo, pajak, printer thermal, HPP detail. Penjualan (POS) masuk scope sejak 2026-11-29, bertahap (ADR-031). Bisa masuk V2/V3.

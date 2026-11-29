@@ -74,3 +74,9 @@ export type GreenBeanLotNode = Schemas['GreenBeanLotNode'];
 export type CodeFormat = Schemas['CodeFormatResponse'];
 export type CodeType = NonNullable<CodeFormat['codeType']>;
 export type CodeFormatPreview = Schemas['CodeFormatPreviewResponse'];
+
+export type Product = Schemas['ProductResponse'];
+export type Grind = NonNullable<Product['grind']>;
+export type CreateProductRequest = Schemas['CreateProductRequest'];
+export type BulkPrice = Schemas['BulkPriceResponse'];
+export type BulkLotType = NonNullable<BulkPrice['lotType']>;

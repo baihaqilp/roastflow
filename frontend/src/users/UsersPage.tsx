@@ -9,7 +9,7 @@ import { passwordProblem } from './passwordPolicy';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState, QueryError } from '../components/States';
 
-const ROLE_LABELS = { OWNER: 'Pemilik', PROCESSING_OPERATOR: 'Operator processing', ROASTING_OPERATOR: 'Operator roasting' } as const;
+const ROLE_LABELS = { OWNER: 'Pemilik', PROCESSING_OPERATOR: 'Operator processing', ROASTING_OPERATOR: 'Operator roasting', CASHIER: 'Kasir' } as const;
 const usersKey = ['users'];
 
 export function UsersPage() {
@@ -93,6 +93,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
           data={[
             { value: 'PROCESSING_OPERATOR', label: ROLE_LABELS.PROCESSING_OPERATOR },
             { value: 'ROASTING_OPERATOR', label: ROLE_LABELS.ROASTING_OPERATOR },
+            { value: 'CASHIER', label: ROLE_LABELS.CASHIER },
           ]}
           value={form.role}
           onChange={(value) => value && setForm({ ...form, role: value as CreateUserRequest['role'] })}

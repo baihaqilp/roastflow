@@ -39,6 +39,17 @@ class UserManagementIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
+    void shouldLetOwnerCreateACashierWhoCanSignIn() throws Exception {
+        String username = "cashier-" + suffix();
+
+        createOperator(ownerToken(), username, OPERATOR_PASSWORD, "CASHIER")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("CASHIER"));
+
+        login(username, OPERATOR_PASSWORD);
+    }
+
+    @Test
     void shouldLetOwnerCreateOperatorWhoCanThenWorkInTheirArea() throws Exception {
         String owner = ownerToken();
         String username = "roaster-" + suffix();

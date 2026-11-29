@@ -4,5 +4,6 @@ package com.flx.porto.roastflow.security.common;
 public enum Role {
     OWNER,
     PROCESSING_OPERATOR,
-    ROASTING_OPERATOR
+    ROASTING_OPERATOR,
+    CASHIER
 }

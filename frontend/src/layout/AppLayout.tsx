@@ -9,6 +9,7 @@ const ROLE_LABELS = {
   OWNER: 'Pemilik',
   PROCESSING_OPERATOR: 'Operator processing',
   ROASTING_OPERATOR: 'Operator roasting',
+  CASHIER: 'Kasir',
 } as const;
 
 interface NavItem {
@@ -34,11 +35,12 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/green-bean-lots', label: 'Green bean', roles: ['OWNER'] },
       { to: '/reconciliation', label: 'Rekonsiliasi', roles: ['OWNER'] },
       { to: '/master-data', label: 'Data master', roles: ['OWNER'] },
+      { to: '/products', label: 'Produk & harga', roles: ['OWNER'] },
       { to: '/code-formats', label: 'Format kode', roles: ['OWNER'] },
       { to: '/users', label: 'Pengguna', roles: ['OWNER'] },
     ],
   },
-  { label: 'Akun', items: [{ to: '/change-password', label: 'Ganti password', roles: ['OWNER', 'PROCESSING_OPERATOR', 'ROASTING_OPERATOR'] }] },
+  { label: 'Akun', items: [{ to: '/change-password', label: 'Ganti password', roles: ['OWNER', 'PROCESSING_OPERATOR', 'ROASTING_OPERATOR', 'CASHIER'] }] },
 ];
 
 export function AppLayout() {

@@ -4,8 +4,8 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 
 ## Aturan
 
-1. Migration yang sudah diterapkan (**V1–V19**) **tidak boleh diedit**. Perubahan = migration baru.
-2. Migration berikutnya: **V20**. Cek folder migration dulu untuk memastikan nomor terakhir.
+1. Migration yang sudah diterapkan (**V1–V20**) **tidak boleh diedit**. Perubahan = migration baru.
+2. Migration berikutnya: **V21**. Cek folder migration dulu untuk memastikan nomor terakhir.
 3. Jangan `flyway repair` tanpa persetujuan pemilik.
 4. Tabel plural snake_case; FK singular `<entity>_id`; `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` (extension `pgcrypto` dibuat di V1).
 5. Timestamp: `created_at` / `updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`.
@@ -36,6 +36,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V17 | `V17__create_users_and_refresh_tokens.sql` | users, refresh_tokens |
 | V18 | `V18__add_audit_actor_columns.sql` | `created_by` → users di 15 tabel bisnis + `started_by`/`drying_started_by`/`completed_by`/`canceled_by` di processing_batches |
 | V19 | `V19__create_code_formats_and_counters.sql` | code_formats (6 format awal, `updated_by` → users), code_counters (PK jenis + lingkup, `last_value > 0`) — kode otomatis (ADR-030) |
+| V20 | `V20__create_cashier_role_products_and_bulk_prices.sql` | peran `CASHIER` di CHECK users.role; products (nama unik case-insensitive, berat bersih g, gilingan, harga per pcs); bulk_prices (tepat satu lot GOOD/roasted, unik per lot, harga per kg); code_formats + `PACKAGING_RUN`, `SALE` (ADR-031) |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -200,6 +201,22 @@ erDiagram
         varchar token_hash UK "SHA-256"
         timestamptz expires_at
         timestamptz revoked_at
+    }
+    green_bean_lots |o--o| bulk_prices : "priced"
+    roasted_coffee_lots |o--o| bulk_prices : "priced"
+    products {
+        uuid id PK
+        varchar name UK "case-insensitive"
+        integer net_weight_g "> 0"
+        varchar grind "BEAN/GROUND"
+        numeric price "> 0"
+        boolean active
+    }
+    bulk_prices {
+        uuid id PK
+        uuid green_bean_lot_id FK, UK
+        uuid roasted_coffee_lot_id FK, UK
+        numeric price_per_kg "> 0"
     }
     code_formats ||--o{ code_counters : "numbers"
     code_formats {

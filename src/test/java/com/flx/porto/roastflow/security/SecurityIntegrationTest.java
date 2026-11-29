@@ -115,6 +115,20 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void shouldKeepCashierAwayFromPricesStockLotsAndSuppliers() throws Exception {
+        String token = accessToken(createUser(Role.CASHIER));
+
+        // Until the POS screens exist the cashier can only change their own password; everything below stays closed (ADR-031).
+        for (String path : new String[]{"/api/v1/products", "/api/v1/bulk-prices", "/api/v1/purchases", "/api/v1/suppliers",
+                "/api/v1/green-bean-lots", "/api/v1/roasting-batches", "/api/v1/processing-batches", "/api/v1/cherry-lots",
+                "/api/v1/code-formats", "/api/v1/inventory/reconciliation"}) {
+            mockMvc.perform(get(path).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get("/api/v1/products").header("Authorization", "Bearer " + accessToken(createUser(Role.OWNER))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void shouldLimitProcessingOperatorToProcessingAndCherryLots() throws Exception {
         String token = accessToken(createUser(Role.PROCESSING_OPERATOR));
 

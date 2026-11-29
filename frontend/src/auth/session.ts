@@ -1,5 +1,5 @@
 // The access token lives only in memory (ADR-029); the refresh token is an HttpOnly cookie this code cannot read.
-export type Role = 'OWNER' | 'PROCESSING_OPERATOR' | 'ROASTING_OPERATOR';
+export type Role = 'OWNER' | 'PROCESSING_OPERATOR' | 'ROASTING_OPERATOR' | 'CASHIER';
 
 export interface Session {
   accessToken: string;

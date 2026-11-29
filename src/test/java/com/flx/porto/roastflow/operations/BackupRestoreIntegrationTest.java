@@ -71,7 +71,7 @@ class BackupRestoreIntegrationTest {
         assertThat(finished).as("verify-backup.sh timed out").isTrue();
         assertThat(verify.exitValue()).as(output).isZero();
         assertThat(output)
-                .contains("Checksum OK", "Restore OK", "Flyway version: 19", "Backup verified")
+                .contains("Checksum OK", "Restore OK", "Flyway version: " + latestMigrationVersion(), "Backup verified")
                 .containsPattern("Ledger vs stock mismatches: \\d+")
                 .containsPattern("cherry_lots: [1-9]\\d*");
     }
@@ -89,5 +89,16 @@ class BackupRestoreIntegrationTest {
 
         assertThat(verify.exitValue()).isNotZero();
         assertThat(new String(verify.getInputStream().readAllBytes(), StandardCharsets.UTF_8)).doesNotContain("Restore OK");
+    }
+
+    // The dump must carry the newest schema, whatever migration that is now.
+    private static int latestMigrationVersion() throws java.io.IOException {
+        try (var files = Files.list(Path.of("src/main/resources/db/migration"))) {
+            return files.map(file -> file.getFileName().toString())
+                    .filter(name -> name.matches("V\\d+__.*\\.sql"))
+                    .mapToInt(name -> Integer.parseInt(name.substring(1, name.indexOf("__"))))
+                    .max()
+                    .orElseThrow();
+        }
     }
 }

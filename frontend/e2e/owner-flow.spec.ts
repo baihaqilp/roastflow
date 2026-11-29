@@ -124,6 +124,21 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.getByText(new RegExp(`Processing ${batch}`))).toBeVisible();
   await expectAccessible(page, 'roasting batch detail');
 
+  await goTo(page, 'Produk & harga');
+  await page.getByRole('button', { name: 'Produk baru' }).click();
+  await page.getByLabel(/Nama produk/).fill(`Natural ${run} 250 g`);
+  await page.getByLabel(/Berat bersih/).fill('250');
+  await page.getByLabel(/Harga per pcs/).fill('85000');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText(`Natural ${run} 250 g`, { exact: true })).toBeVisible();
+  await expectAccessible(page, 'products');
+  await page.getByRole('tab', { name: 'Harga curah per kg' }).click();
+  await page.locator('.mantine-Card-root', { hasText: `Roasted ${roast}` }).getByRole('button', { name: 'Atur harga' }).click();
+  await page.getByLabel(/Harga per kg/).fill('320000');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.locator('.mantine-Card-root', { hasText: `Roasted ${roast}` })).toContainText('320.000 per kg');
+  await expectAccessible(page, 'bulk prices');
+
   await goTo(page, 'Purchase');
   await page.locator('.mantine-Card-root', { hasText: supplier }).getByRole('link', { name: 'Lacak' }).click();
   await expect(page.getByRole('link', { name: `Roasting ${roast}` })).toBeVisible();

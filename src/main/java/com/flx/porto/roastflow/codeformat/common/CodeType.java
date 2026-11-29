@@ -10,7 +10,9 @@ public enum CodeType {
     GREEN_BEAN_LOT(false, Set.of("METHOD")),
     SORTED_GOOD(true, Set.of("PARENT")),
     SORTED_DEFECT(true, Set.of("PARENT")),
-    ROASTING_BATCH(false, Set.of());
+    ROASTING_BATCH(false, Set.of()),
+    PACKAGING_RUN(false, Set.of()),
+    SALE(false, Set.of());
 
     private final boolean numberedPerParent;
     private final Set<String> extraTokens;

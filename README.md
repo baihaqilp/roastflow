@@ -54,13 +54,15 @@ flowchart TB
         roasting --> greenbean
         roasting --> inventory
         procurement & processing & greenbean & roasting --> codeformat
+        sales --> greenbean
+        sales --> roasting
         traceability --> procurement
         traceability --> processing
         traceability --> greenbean
         traceability --> roasting
         security
     end
-    app --> db[(PostgreSQL 18<br/>Flyway V1–V19)]
+    app --> db[(PostgreSQL 18<br/>Flyway V1–V20)]
 ```
 
 All modules also use `common` (error handling). `traceability` owns no tables: it only reads through the other modules' service contracts. `processing` and `greenbean` reference each other on purpose: completing a batch creates its green bean lot through `GreenBeanLotService`, and the lot keeps a JPA reference back to its batch for traceability; replacing that reference with a plain id is deferred until it is needed (ADR-012).
@@ -73,7 +75,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-467 backend tests, 44 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
+481 backend tests, 47 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -137,6 +139,7 @@ Interactive docs (Swagger UI) are generated from the controllers and validation 
 | Green bean | `/green-bean-lots`, `/{id}/sortings · dispositions · weighings · traceability` |
 | Roasting | `/roasting-batches`, `/{id}/traceability`, `/roasted-coffee-lots/{id}/weighings` |
 | Inventory | `GET /inventory/reconciliation` |
+| Sales (owner) | `POST/GET /products`, `PUT /products/{id}`, `GET /bulk-prices`, `PUT · DELETE /bulk-prices/{lotType}/{lotId}` |
 | Code formats (owner) | `GET /code-formats`, `PUT /code-formats/{type}`, `POST /code-formats/{type}/preview` |
 | Traceability (owner) | `GET /traceability/purchases/{id}`, `/traceability/farms/{id}` |
 

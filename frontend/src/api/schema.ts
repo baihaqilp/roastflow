@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findById"];
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/code-formats/{type}": {
         parameters: {
             query?: never;
@@ -12,9 +28,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bulk-prices/{lotType}/{lotId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set"];
+        post?: never;
+        delete: operations["remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -148,7 +180,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/processing-batches": {
+    "/api/v1/products": {
         parameters: {
             query?: never;
             header?: never;
@@ -158,6 +190,22 @@ export interface paths {
         get: operations["findAll_4"];
         put?: never;
         post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/processing-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findAll_5"];
+        put?: never;
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -251,7 +299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_5"];
+        get: operations["findAll_6"];
         put?: never;
         post: operations["createFromPurchase"];
         delete?: never;
@@ -315,9 +363,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_6"];
+        get: operations["findAll_7"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -331,9 +379,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_7"];
+        get: operations["findAll_8"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -363,9 +411,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_8"];
+        get: operations["findAll_9"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -475,7 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById"];
+        get: operations["findById_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -491,7 +539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_1"];
+        get: operations["findById_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -523,7 +571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_2"];
+        get: operations["findById_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -539,7 +587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_3"];
+        get: operations["findById_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -587,7 +635,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_4"];
+        get: operations["findById_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -619,7 +667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_5"];
+        get: operations["findById_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -635,7 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_6"];
+        get: operations["findById_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -651,7 +699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findAll_9"];
+        get: operations["findAll_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -667,7 +715,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findById_7"];
+        get: operations["findById_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bulk-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findAll_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -680,14 +744,43 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateProductRequest: {
+            price: number;
+            active: boolean;
+        };
+        ProductResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            netWeightG?: number;
+            /** @enum {string} */
+            grind?: "BEAN" | "GROUND";
+            price?: number;
+            active?: boolean;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         UpdateCodeFormatRequest: {
             pattern: string;
         };
         CodeFormatResponse: {
             /** @enum {string} */
-            codeType?: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH";
+            codeType?: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH" | "PACKAGING_RUN" | "SALE";
             pattern?: string;
             nextExample?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        SetBulkPriceRequest: {
+            pricePerKg: number;
+        };
+        BulkPriceResponse: {
+            /** @enum {string} */
+            lotType?: "GREEN_BEAN" | "ROASTED_COFFEE";
+            /** Format: uuid */
+            lotId?: string;
+            pricePerKg?: number;
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -695,14 +788,14 @@ export interface components {
             username: string;
             password: string;
             /** @enum {string} */
-            role: "OWNER" | "PROCESSING_OPERATOR" | "ROASTING_OPERATOR";
+            role: "OWNER" | "PROCESSING_OPERATOR" | "ROASTING_OPERATOR" | "CASHIER";
         };
         UserResponse: {
             /** Format: uuid */
             id?: string;
             username?: string;
             /** @enum {string} */
-            role?: "OWNER" | "PROCESSING_OPERATOR" | "ROASTING_OPERATOR";
+            role?: "OWNER" | "PROCESSING_OPERATOR" | "ROASTING_OPERATOR" | "CASHIER";
             enabled?: boolean;
             /** Format: date-time */
             createdAt?: string;
@@ -819,6 +912,14 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        CreateProductRequest: {
+            name: string;
+            /** Format: int32 */
+            netWeightG: number;
+            /** @enum {string} */
+            grind: "BEAN" | "GROUND";
+            price: number;
         };
         CreateProcessingBatchRequest: {
             /** Format: uuid */
@@ -1283,6 +1384,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseProductResponse: {
+            content?: components["schemas"]["ProductResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseProcessingBatchResponse: {
             content?: components["schemas"]["ProcessingBatchResponse"][];
             /** Format: int32 */
@@ -1360,6 +1472,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseBulkPriceResponse: {
+            content?: components["schemas"]["BulkPriceResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1369,12 +1492,60 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    findById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                type: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH" | "PACKAGING_RUN" | "SALE";
             };
             cookie?: never;
         };
@@ -1392,6 +1563,54 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CodeFormatResponse"];
                 };
+            };
+        };
+    };
+    set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lotType: "GREEN_BEAN" | "ROASTED_COFFEE";
+                lotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBulkPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkPriceResponse"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lotType: "GREEN_BEAN" | "ROASTED_COFFEE";
+                lotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1713,12 +1932,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseProcessingBatchResponse"];
+                    "*/*": components["schemas"]["PageResponseProductResponse"];
                 };
             };
         };
     };
     create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    findAll_5: {
+        parameters: {
+            query: {
+                query: components["schemas"]["PageQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProcessingBatchResponse"];
+                };
+            };
+        };
+    };
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1890,7 +2155,7 @@ export interface operations {
             };
         };
     };
-    findAll_5: {
+    findAll_6: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2082,7 +2347,7 @@ export interface operations {
             };
         };
     };
-    findAll_6: {
+    findAll_7: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2105,7 +2370,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2129,7 +2394,7 @@ export interface operations {
             };
         };
     };
-    findAll_7: {
+    findAll_8: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2152,7 +2417,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -2181,7 +2446,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                type: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH";
+                type: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH" | "PACKAGING_RUN" | "SALE";
             };
             cookie?: never;
         };
@@ -2202,7 +2467,7 @@ export interface operations {
             };
         };
     };
-    findAll_8: {
+    findAll_9: {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
@@ -2225,7 +2490,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -2391,7 +2656,7 @@ export interface operations {
             };
         };
     };
-    findById: {
+    findById_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2413,7 +2678,7 @@ export interface operations {
             };
         };
     };
-    findById_1: {
+    findById_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2457,7 +2722,7 @@ export interface operations {
             };
         };
     };
-    findById_2: {
+    findById_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2479,7 +2744,7 @@ export interface operations {
             };
         };
     };
-    findById_3: {
+    findById_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2541,7 +2806,7 @@ export interface operations {
             };
         };
     };
-    findById_4: {
+    findById_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2585,7 +2850,7 @@ export interface operations {
             };
         };
     };
-    findById_5: {
+    findById_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2607,7 +2872,7 @@ export interface operations {
             };
         };
     };
-    findById_6: {
+    findById_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -2629,7 +2894,7 @@ export interface operations {
             };
         };
     };
-    findAll_9: {
+    findAll_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -2649,7 +2914,7 @@ export interface operations {
             };
         };
     };
-    findById_7: {
+    findById_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -2667,6 +2932,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CherryLotResponse"];
+                };
+            };
+        };
+    };
+    findAll_11: {
+        parameters: {
+            query: {
+                query: components["schemas"]["PageQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseBulkPriceResponse"];
                 };
             };
         };
