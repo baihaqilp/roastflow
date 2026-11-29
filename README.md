@@ -76,6 +76,8 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 - New rules are **mutation-checked** — the rule is removed, the test must fail, then the rule is restored. Results are logged in [docs/PROGRESS.md](docs/PROGRESS.md).
 - JaCoCo coverage: 95% of lines and 86% of branches. The build fails below 90% / 80%, so coverage cannot drop silently.
 
+Dependabot proposes Maven and GitHub Actions updates weekly; each PR runs the same CI.
+
 ```bash
 ./mvnw verify   # needs Docker; coverage report in target/site/jacoco/index.html
 ```

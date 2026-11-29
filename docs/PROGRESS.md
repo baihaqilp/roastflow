@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** Phase 7 — dependency scanning di CI.
+**Task berikutnya:** Phase 7 selesai kecuali yang ditunda; pilih berikutnya: traceability maju (Phase 5), CORS + frontend web, atau monitoring/backup otomatis (Phase 6).
 
 ## Roadmap per phase
 
@@ -76,7 +76,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
 - [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
 - [x] Coverage JaCoCo 0.8.16 (disetujui pemilik): laporan di `verify`, batas minimum 90% baris / 80% branch (aktual 94,0% / 86,3%), ringkasan + laporan HTML di CI. Mutation check: batas 99% → build gagal. Celah terbesar saat itu (controller sorting/disposisi/penimbangan) ditutup 2026-11-29
-- [ ] Dependency scanning
+- [x] Dependency scanning: Dependabot (`.github/dependabot.yml`, disetujui pemilik) untuk Maven dan GitHub Actions, mingguan, maks 5 PR, minor/patch digabung, major terpisah; setiap PR diuji CI. **Aksi pemilik:** nyalakan Dependabot alerts di Settings → Code security
 - [x] **M2** N+1 di list Purchase: `findAllWithDetails` (`@EntityGraph` supplier/farm/variety). `PurchaseQueryCountIntegrationTest` menghitung statement via Hibernate Statistics: 3 purchase = 10 query sebelum, 1 sesudah. List lain dicek: hanya membaca id relasi (proxy, tanpa query). `./mvnw clean verify` 389/389
 - [x] **M3** pagination (ADR-026, disetujui pemilik): 9 list utama → `PageResponse`, `PageQuery` 0/20, size ≤ 100 → 400, urutan tetap per resource + `id`. Ditemukan sekalian: N+1 di list roasting (roasted lot per batch) → satu query `IN`. `PaginationIntegrationTest` 3, test jumlah statement 1 baris = 3 baris (purchase, roasting). Mutation check: 4 mutasi → test gagal. `./mvnw clean verify` 393/393
 - [x] README (English): alur bisnis + diagram arsitektur (Mermaid), highlight berbasis ADR, testing, cara menjalankan, ringkasan API; dependency modul dicek dari import nyata
@@ -164,6 +164,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Phase 7 / Dependabot, tanpa perubahan kode. Catatan: PR untuk springdoc 3.2.1 akan gagal/berisiko karena butuh Spring Boot 4.2 — naikkan bersama parent Boot, jangan sendiri.
 - 2026-11-29 — Phase 7 / L4, tanpa migration. **Perubahan API (aditif):** create supplier/farm/varietas/purchase/cherry lot kini menyertakan header `Location`; status dan body tidak berubah. Hasil: `./mvnw clean verify` 393/393, coverage baris 95,5%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / M3, tanpa migration. **Perubahan API (breaking):** 9 endpoint list mengembalikan objek halaman, bukan array; `?page`/`?size` baru, nilai tidak sah → 400. **Perubahan contract internal:** `findAll(PageQuery)` → `PageResponse` di 9 service. Test list lama disesuaikan ke bentuk baru tanpa mengurangi asersi. Hasil: `./mvnw clean verify` 393/393, coverage baris 95,4% / branch 86,4%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / M2, tanpa migration dan tanpa perubahan API (urutan list tetap tidak ditentukan; diputuskan di M3). Test ditulis dulu dan gagal (10 query), baru diperbaiki. Hasil: `./mvnw clean verify` 389/389, 0 `localhost:5432`.
