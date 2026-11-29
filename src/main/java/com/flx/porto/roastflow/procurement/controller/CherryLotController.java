@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.http.ResponseEntity;
 import java.net.URI;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 
 @RestController
@@ -34,8 +36,11 @@ public class CherryLotController {
     }
 
     @GetMapping
-    public PageResponse<CherryLotResponse> findAll(@Valid PageQuery query) {
-        return cherryLotService.findAll(query);
+    public PageResponse<CherryLotResponse> findAll(
+            @Valid PageQuery query,
+            @RequestParam(required = false) CherryLotStatus status
+    ) {
+        return cherryLotService.findAll(query, status);
     }
 
     @GetMapping("/{id}")

@@ -13,6 +13,9 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.Collection;
 import java.util.List;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.UUID;
 
 public interface CherryLotRepository extends JpaRepository<CherryLot, UUID> {
@@ -29,4 +32,7 @@ public interface CherryLotRepository extends JpaRepository<CherryLot, UUID> {
     BigDecimal sumInitialWeightKgByPurchaseId(@Param("purchaseId") UUID purchaseId);
 
     List<CherryLot> findByPurchaseIdInOrderByCreatedAtAscIdAsc(Collection<UUID> purchaseIds);
+
+    @Query("select c from CherryLot c where (:status is null or c.status = :status)")
+    Page<CherryLot> findAllFiltered(@Param("status") CherryLotStatus status, Pageable pageable);
 }

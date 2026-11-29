@@ -110,6 +110,11 @@ public class GreenBeanLotController {
                 .body(response);
     }
 
+    @GetMapping("/{id}/dispositions")
+    public List<GreenBeanDispositionResponse> findDispositions(@PathVariable UUID id) {
+        return greenBeanLotService.findDispositions(id);
+    }
+
     @GetMapping("/{id}/weighings")
     public List<WeighingResponse> findWeighings(@PathVariable UUID id) {
         return greenBeanLotService.findWeighings(id);

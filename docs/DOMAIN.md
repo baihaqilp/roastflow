@@ -123,6 +123,7 @@ Akses (ADR-021, deny-by-default):
 | Processing batch (semua aksi) | ✅ | ✅ | ❌ |
 | Green bean lot (baca, termasuk traceability) | ✅ | ❌ | ✅ |
 | Green bean: beli, sortir, disposisi, timbang ulang | ✅ | ❌ | ❌ |
+| Riwayat disposisi DEFECT (baca; catatan bisa memuat pembeli dan harga) | ✅ | ❌ | ❌ |
 | Roasting batch, roasted coffee lot (termasuk timbang ulang) | ✅ | ❌ | ✅ |
 | Rekonsiliasi inventory | ✅ | ❌ | ❌ |
 | Traceability maju (purchase/farm → roasting) | ✅ | ❌ | ❌ |

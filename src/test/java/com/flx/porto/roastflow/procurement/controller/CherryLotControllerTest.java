@@ -31,6 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(CherryLotController.class)
@@ -264,7 +266,7 @@ class CherryLotControllerTest {
                         OffsetDateTime.now()
                 );
 
-        when(cherryLotService.findAll(any(PageQuery.class)))
+        when(cherryLotService.findAll(any(PageQuery.class), isNull()))
                 .thenReturn(page(response));
 
         mockMvc.perform(
@@ -274,6 +276,21 @@ class CherryLotControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].lotCode")
                         .value("CH-2026-001"));
+    }
+
+    @Test
+    void shouldPassStatusFilterToService() throws Exception {
+        mockMvc.perform(get("/api/v1/cherry-lots").param("status", "AVAILABLE"));
+
+        verify(cherryLotService).findAll(any(PageQuery.class), eq(CherryLotStatus.AVAILABLE));
+    }
+
+    @Test
+    void shouldReturn400ForUnknownStatusFilter() throws Exception {
+        mockMvc.perform(get("/api/v1/cherry-lots").param("status", "RESERVED"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cherryLotService);
     }
 
     @Test

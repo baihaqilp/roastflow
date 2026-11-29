@@ -327,6 +327,29 @@ class GreenBeanLotControllerTest {
     }
 
     @Test
+    void shouldListDispositionsOfLot() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.findDispositions(lotId)).thenReturn(List.of(new GreenBeanDispositionResponse(
+                UUID.randomUUID(), lotId, DispositionType.GIVEN_AWAY, LocalDate.of(2026, 10, 21), new BigDecimal("0.500"),
+                BigDecimal.ZERO, "Neighbours")));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/dispositions", lotId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].dispositionType").value("GIVEN_AWAY"))
+                .andExpect(jsonPath("$[0].notes").value("Neighbours"));
+    }
+
+    @Test
+    void shouldReturn404WhenListingDispositionsOfUnknownLot() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.findDispositions(lotId)).thenThrow(new ResourceNotFoundException("Green bean lot not found: " + lotId));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/dispositions", lotId))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void shouldRecordWeighingAndReturnCreatedWithLocation() throws Exception {
         UUID lotId = UUID.randomUUID();
         when(greenBeanLotService.recordWeighing(eq(lotId), any(RecordWeighingRequest.class))).thenReturn(new WeighingResponse(

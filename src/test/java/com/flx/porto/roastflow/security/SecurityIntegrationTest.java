@@ -98,6 +98,12 @@ class SecurityIntegrationTest {
 
         mockMvc.perform(get("/api/v1/roasting-batches").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/green-bean-lots").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        // Disposition notes may name the buyer and the price; the lot itself stays readable.
+        UUID anyLot = UUID.randomUUID();
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/dispositions", anyLot).header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/dispositions", anyLot).header("Authorization", "Bearer " + accessToken(createUser(Role.OWNER))))
+                .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/v1/purchases").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Access denied"));

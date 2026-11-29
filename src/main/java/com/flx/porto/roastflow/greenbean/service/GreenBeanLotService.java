@@ -56,6 +56,8 @@ public interface GreenBeanLotService {
 
     List<WeighingResponse> findWeighings(UUID lotId);
 
+    List<GreenBeanDispositionResponse> findDispositions(UUID lotId);
+
     // Lots that entered stock from these batches or direct purchases, plus every sorting, child lot and disposition below them.
     GreenBeanForwardTrace traceForward(Collection<UUID> processingBatchIds, Collection<UUID> purchaseIds);
 }

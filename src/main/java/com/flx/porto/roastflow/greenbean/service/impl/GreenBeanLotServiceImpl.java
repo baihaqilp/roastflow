@@ -301,6 +301,17 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<GreenBeanDispositionResponse> findDispositions(UUID lotId) {
+        if (!greenBeanLotRepository.existsById(lotId)) {
+            throw new ResourceNotFoundException("Green bean lot not found: " + lotId);
+        }
+        return greenBeanDispositionRepository.findByLotIdOrderByDispositionDateAscCreatedAtAscIdAsc(lotId).stream()
+                .map(GreenBeanDispositionResponse::from)
+                .toList();
+    }
+
     private GreenBeanLot lockLot(UUID lotId) {
         return greenBeanLotRepository.findByIdForUpdate(lotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Green bean lot not found: " + lotId));

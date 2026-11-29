@@ -57,6 +57,8 @@ public class SecurityConfiguration {
                                 .requestMatchers("/api/v1/processing-batches/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
                                 .requestMatchers(HttpMethod.GET, "/api/v1/cherry-lots/**").hasAnyRole(OWNER, PROCESSING_OPERATOR)
                                 .requestMatchers("/api/v1/roasting-batches/**", "/api/v1/roasted-coffee-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
+                                // Disposition notes may name the buyer and the price, so they stay with the owner (ADR-021).
+                                .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/*/dispositions").hasRole(OWNER)
                                 .requestMatchers(HttpMethod.GET, "/api/v1/green-bean-lots/**").hasAnyRole(OWNER, ROASTING_OPERATOR)
                                 // Prices, supplier contacts, sorting, weighing and reconciliation stay with the owner.
                                 .requestMatchers("/api/v1/**").hasRole(OWNER)

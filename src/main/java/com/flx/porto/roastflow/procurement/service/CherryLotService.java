@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import java.util.UUID;
 
 public interface CherryLotService {
@@ -17,6 +18,9 @@ public interface CherryLotService {
     CherryLotResponse create(CreateCherryLotRequest request);
 
     PageResponse<CherryLotResponse> findAll(PageQuery query);
+
+    // Null status means no filter; AVAILABLE lists what a new processing batch can draw from.
+    PageResponse<CherryLotResponse> findAll(PageQuery query, CherryLotStatus status);
 
     CherryLotResponse findById(UUID id);
 

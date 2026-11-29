@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import java.util.UUID;
 
 @Service
@@ -104,7 +105,13 @@ public class CherryLotServiceImpl implements CherryLotService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<CherryLotResponse> findAll(PageQuery query) {
-        return PageResponse.of(cherryLotRepository.findAll(query.toPageable(LIST_ORDER)), CherryLotResponse::from);
+        return findAll(query, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<CherryLotResponse> findAll(PageQuery query, CherryLotStatus status) {
+        return PageResponse.of(cherryLotRepository.findAllFiltered(status, query.toPageable(LIST_ORDER)), CherryLotResponse::from);
     }
 
     @Override

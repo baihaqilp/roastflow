@@ -1,6 +1,8 @@
 package com.flx.porto.roastflow.procurement.service;
 
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
+import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
 import com.flx.porto.roastflow.inventory.common.InventoryTransactionType;
@@ -206,6 +208,25 @@ class CherryLotServiceIntegrationTest {
         }
 
         assertThat(cherryLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("0");
+    }
+
+    // Null in "(:status is null or ...)" must bind on PostgreSQL; the depleted lot is drained through the real contract.
+    @Test
+    void shouldFilterLotsByStatus() {
+
+        Purchase purchase = createPurchase(new BigDecimal("20.000"));
+        CherryLotResponse available = cherryLotService.create(new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("10.000")));
+        CherryLotResponse depleted = cherryLotService.create(new CreateCherryLotRequest(purchase.getId(), uniqueCode("CH"), new BigDecimal("10.000")));
+        new TransactionTemplate(transactionManager).executeWithoutResult(status ->
+                cherryLotService.consumeForProcessing(depleted.id(), new BigDecimal("10.000"), LocalDate.of(2026, 10, 6)));
+        PageQuery page = new PageQuery(0, 100);
+
+        assertThat(cherryLotService.findAll(page, CherryLotStatus.AVAILABLE).content()).extracting(CherryLotResponse::id)
+                .contains(available.id()).doesNotContain(depleted.id());
+        assertThat(cherryLotService.findAll(page, CherryLotStatus.DEPLETED).content()).extracting(CherryLotResponse::id)
+                .contains(depleted.id()).doesNotContain(available.id());
+        assertThat(cherryLotService.findAll(page, null).content()).extracting(CherryLotResponse::id)
+                .contains(available.id(), depleted.id());
     }
 
     private static void awaitQuietly(CountDownLatch latch) {

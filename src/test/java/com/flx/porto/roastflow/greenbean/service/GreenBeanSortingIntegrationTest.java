@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
@@ -127,6 +128,27 @@ class GreenBeanSortingIntegrationTest {
         assertThat(inventoryTransactionRepository.findByLotIdOrderByCreatedAtAsc(sorting.defectLotId()))
                 .extracting(InventoryTransaction::getTransactionType)
                 .containsExactly(InventoryTransactionType.IN, InventoryTransactionType.OUT_DISPOSAL);
+    }
+
+    @Test
+    void shouldListDispositionsOfLotInDateOrder() {
+
+        GreenBeanLotResponse source = purchasedLot(new BigDecimal("10.000"));
+        GreenBeanSortingResponse sorting = greenBeanLotService.sort(source.id(), new SortGreenBeanLotRequest(
+                RESTED, new BigDecimal("10.000"), new BigDecimal("7.000"), new BigDecimal("3.000"), code("GOOD"), code("DEF"), null));
+        greenBeanLotService.dispose(sorting.defectLotId(),
+                new DisposeGreenBeanRequest(DispositionType.GIVEN_AWAY, RESTED.plusDays(3), new BigDecimal("1.000"), null));
+        greenBeanLotService.dispose(sorting.defectLotId(),
+                new DisposeGreenBeanRequest(DispositionType.SOLD, RESTED.plusDays(2), new BigDecimal("2.000"), "Sold to local roaster"));
+
+        assertThat(greenBeanLotService.findDispositions(sorting.defectLotId()))
+                .extracting(GreenBeanDispositionResponse::dispositionType, GreenBeanDispositionResponse::notes)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(DispositionType.SOLD, "Sold to local roaster"),
+                        org.assertj.core.groups.Tuple.tuple(DispositionType.GIVEN_AWAY, null));
+        assertThat(greenBeanLotService.findDispositions(sorting.goodLotId())).isEmpty();
+        assertThatThrownBy(() -> greenBeanLotService.findDispositions(java.util.UUID.randomUUID()))
+                .isInstanceOf(com.flx.porto.roastflow.common.exception.ResourceNotFoundException.class);
     }
 
     @Test

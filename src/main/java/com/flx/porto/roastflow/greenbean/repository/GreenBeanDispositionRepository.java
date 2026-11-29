@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface GreenBeanDispositionRepository extends JpaRepository<GreenBeanDisposition, UUID> {
 
     List<GreenBeanDisposition> findByLotIdInOrderByDispositionDateAscCreatedAtAscIdAsc(Collection<UUID> lotIds);
+
+    List<GreenBeanDisposition> findByLotIdOrderByDispositionDateAscCreatedAtAscIdAsc(UUID lotId);
 }

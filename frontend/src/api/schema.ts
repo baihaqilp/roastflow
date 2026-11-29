@@ -283,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["findDispositions"];
         put?: never;
         post: operations["dispose"];
         delete?: never;
@@ -1944,6 +1944,28 @@ export interface operations {
             };
         };
     };
+    findDispositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GreenBeanDispositionResponse"][];
+                };
+            };
+        };
+    };
     dispose: {
         parameters: {
             query?: never;
@@ -2066,6 +2088,7 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+                status?: "AVAILABLE" | "DEPLETED";
             };
             header?: never;
             path?: never;
