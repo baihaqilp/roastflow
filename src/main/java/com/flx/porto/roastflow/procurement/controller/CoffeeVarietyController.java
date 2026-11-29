@@ -6,9 +6,10 @@ import com.flx.porto.roastflow.procurement.model.dto.CoffeeVarietyResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCoffeeVarietyRequest;
 import com.flx.porto.roastflow.procurement.service.CoffeeVarietyService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -24,11 +25,14 @@ public class CoffeeVarietyController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public CoffeeVarietyResponse create(
+    public ResponseEntity<CoffeeVarietyResponse> create(
             @Valid @RequestBody CreateCoffeeVarietyRequest request
     ) {
-        return coffeeVarietyService.create(request);
+        CoffeeVarietyResponse response = coffeeVarietyService.create(request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/coffee-varieties/" + response.id()))
+                .body(response);
     }
 
     @GetMapping

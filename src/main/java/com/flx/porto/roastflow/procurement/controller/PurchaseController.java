@@ -6,9 +6,10 @@ import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 import com.flx.porto.roastflow.procurement.service.PurchaseService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -22,11 +23,14 @@ public class PurchaseController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public PurchaseResponse create(
+    public ResponseEntity<PurchaseResponse> create(
             @Valid @RequestBody CreatePurchaseRequest request
     ) {
-        return purchaseService.create(request);
+        PurchaseResponse response = purchaseService.create(request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/purchases/" + response.id()))
+                .body(response);
     }
 
     @GetMapping

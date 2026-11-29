@@ -97,6 +97,7 @@ class PurchaseControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/purchases/" + purchaseId))
                 .andExpect(jsonPath("$.id").value(purchaseId.toString()))
                 .andExpect(jsonPath("$.supplierId").value(supplierId.toString()))
                 .andExpect(jsonPath("$.supplierName").value("Pak Budi"))

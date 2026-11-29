@@ -6,9 +6,10 @@ import com.flx.porto.roastflow.procurement.model.dto.CreateFarmRequest;
 import com.flx.porto.roastflow.procurement.model.dto.FarmResponse;
 import com.flx.porto.roastflow.procurement.service.FarmService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -22,11 +23,14 @@ public class FarmController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public FarmResponse creae(
+    public ResponseEntity<FarmResponse> create(
             @Valid @RequestBody CreateFarmRequest request
-            ){
-        return farmService.create(request);
+    ) {
+        FarmResponse response = farmService.create(request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/farms/" + response.id()))
+                .body(response);
     }
 
     @GetMapping

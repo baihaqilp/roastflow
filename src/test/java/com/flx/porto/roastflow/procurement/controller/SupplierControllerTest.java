@@ -36,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(SupplierController.class)
@@ -91,6 +92,7 @@ class SupplierControllerTest {
                                 .content(objectMapper.writeValueAsString(request))
                 )
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/suppliers/" + supplierId))
                 .andExpect(jsonPath("$.id").value(supplierId.toString()))
                 .andExpect(jsonPath("$.name").value("Pak Budi"))
                 .andExpect(jsonPath("$.phone").value("081234567890"))

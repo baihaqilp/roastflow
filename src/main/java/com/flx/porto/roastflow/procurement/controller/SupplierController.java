@@ -6,9 +6,10 @@ import com.flx.porto.roastflow.procurement.model.dto.CreateSupplierRequest;
 import com.flx.porto.roastflow.procurement.model.dto.SupplierResponse;
 import com.flx.porto.roastflow.procurement.service.SupplierService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -22,11 +23,14 @@ public class SupplierController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public SupplierResponse create(
+    public ResponseEntity<SupplierResponse> create(
             @Valid @RequestBody CreateSupplierRequest request
     ) {
-        return supplierService.create(request);
+        SupplierResponse response = supplierService.create(request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/suppliers/" + response.id()))
+                .body(response);
     }
 
     @GetMapping

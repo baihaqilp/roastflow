@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(FarmController.class)
@@ -84,6 +85,7 @@ class FarmControllerTest {
                                 )
                 )
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/farms/" + farmId))
                 .andExpect(jsonPath("$.id")
                         .value(farmId.toString()))
                 .andExpect(jsonPath("$.name")

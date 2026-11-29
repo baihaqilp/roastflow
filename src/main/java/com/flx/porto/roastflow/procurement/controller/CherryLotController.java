@@ -6,9 +6,10 @@ import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
 import com.flx.porto.roastflow.procurement.service.CherryLotService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -22,11 +23,14 @@ public class CherryLotController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public CherryLotResponse create(
+    public ResponseEntity<CherryLotResponse> create(
             @Valid @RequestBody CreateCherryLotRequest request
     ) {
-        return cherryLotService.create(request);
+        CherryLotResponse response = cherryLotService.create(request);
+
+        return ResponseEntity
+                .created(URI.create("/api/v1/cherry-lots/" + response.id()))
+                .body(response);
     }
 
     @GetMapping

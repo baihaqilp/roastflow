@@ -178,7 +178,8 @@ Aturan:
 ### Controller & error
 - Base path: `/api/v1/<resource-kebab-case-plural>` (mis. `/api/v1/processing-batches`).
 - Aksi lifecycle: `POST /api/v1/<resource>/{id}/<action>` (mis. `/start`, `/start-drying`, `/complete`).
-- `POST` create → `201 Created`.
+- `POST` create → `201 Created` + header `Location` lewat `ResponseEntity.created(...)`: ke item (`/api/v1/<resource>/{id}`) bila ada `GET /{id}`, selain itu ke koleksinya (mis. `/{id}/sortings`).
+- `ResponseEntity` hanya bila status/header bukan 200 biasa (201, 204); respons 200 mengembalikan DTO langsung. Tanpa `@ResponseStatus`.
 - List utama → `PageResponse<XxxResponse>` lewat `@Valid PageQuery` (`?page=&size=`, size 1–100, default 20); urutan tetap per resource di service, diakhiri `id` (ADR-026). List per induk (steps, sortings, weighings) tetap array.
 - Error via `GlobalExceptionHandler` (`@RestControllerAdvice`) → `ApiErrorResponse(timestamp, status, error, message, path)`:
 

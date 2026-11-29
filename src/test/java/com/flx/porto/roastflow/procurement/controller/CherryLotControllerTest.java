@@ -88,6 +88,7 @@ class CherryLotControllerTest {
                                 .content(objectMapper.writeValueAsString(request))
                 )
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/cherry-lots/" + lotId))
                 .andExpect(jsonPath("$.lotCode")
                         .value("CH-2026-001"))
                 .andExpect(jsonPath("$.status")

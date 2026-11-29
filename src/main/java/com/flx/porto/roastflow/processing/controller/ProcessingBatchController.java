@@ -52,41 +52,33 @@ public class ProcessingBatchController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProcessingBatchResponse> findById(
+    public ProcessingBatchResponse findById(
             @PathVariable UUID id
     ) {
-        return ResponseEntity.ok(
-                processingBatchService.findById(id)
-        );
+        return processingBatchService.findById(id);
     }
 
     @PostMapping("/{id}/start")
-    public ResponseEntity<ProcessingBatchResponse> startProcessing(
+    public ProcessingBatchResponse startProcessing(
             @PathVariable UUID id
     ) {
-        return ResponseEntity.ok(
-                processingBatchService.startProcessing(id)
-        );
+        return processingBatchService.startProcessing(id);
     }
 
     @PostMapping("/{id}/start-drying")
-    public ResponseEntity<ProcessingBatchResponse> startDrying(
+    public ProcessingBatchResponse startDrying(
             @PathVariable UUID id,
             @Valid @RequestBody StartDryingRequest request
     ) {
-        return ResponseEntity.ok(
-                processingBatchService.startDrying(id, request.dryingStartDate())
-        );
+        return processingBatchService.startDrying(id, request.dryingStartDate());
     }
 
     @PostMapping("/{id}/complete")
-    public ResponseEntity<ProcessingBatchResponse> complete(
+    public ProcessingBatchResponse complete(
             @PathVariable UUID id,
             @Valid @RequestBody CompleteProcessingBatchRequest request
     ) {
-        return ResponseEntity.ok(
-                processingBatchService.complete(id, request)
-        );
+        return processingBatchService.complete(id, request);
     }
 
     @PostMapping("/{id}/steps")
@@ -102,15 +94,15 @@ public class ProcessingBatchController {
     }
 
     @GetMapping("/{id}/steps")
-    public ResponseEntity<List<ProcessingStepResponse>> findSteps(@PathVariable UUID id) {
-        return ResponseEntity.ok(processingBatchService.findSteps(id));
+    public List<ProcessingStepResponse> findSteps(@PathVariable UUID id) {
+        return processingBatchService.findSteps(id);
     }
 
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<ProcessingBatchResponse> cancel(
+    public ProcessingBatchResponse cancel(
             @PathVariable UUID id,
             @Valid @RequestBody CancelProcessingBatchRequest request
     ) {
-        return ResponseEntity.ok(processingBatchService.cancel(id, request));
+        return processingBatchService.cancel(id, request);
     }
 }

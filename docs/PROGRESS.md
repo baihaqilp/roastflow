@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** Phase 7 — **L4** konsistensi gaya controller, lalu dependency scanning.
+**Task berikutnya:** Phase 7 — dependency scanning di CI.
 
 ## Roadmap per phase
 
@@ -83,7 +83,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] OpenAPI (ADR-025, springdoc 3.2.0 disetujui pemilik): spec + Swagger UI dari controller yang ada, skema bearer JWT, mati secara default (`ROASTFLOW_API_DOCS_ENABLED`); saat mati → 401. `ApiDocsDisabledIntegrationTest` 1, `ApiDocsEnabledIntegrationTest` 4. Mutation check: 2 test gagal. `./mvnw clean verify` 374/374
 - [x] Controller test sorting/disposisi/penimbangan/traceability: `GreenBeanLotControllerTest` 10 → 19 (201 + `Location`, request sampai ke service, 422, 404), `RoastedCoffeeLotControllerTest` 5 (baru). Kedua controller 100% baris. Mutation check: 3 mutasi controller → 4 test gagal. `./mvnw clean verify` 388/388
 - [x] ERD (Mermaid) di `docs/DATABASE.md`: dibuat dari katalog PostgreSQL setelah V1–V18 diterapkan ke container sementara; dicek otomatis 17/17 tabel dan semua FK non-aktor tergambar, sintaks lolos parser Mermaid. Bagian usang `DATABASE.md` diperbaiki (V19 berikutnya, status cherry lot, sumber/grade green bean lot, usulan yang sudah selesai)
-- [ ] **L4** Konsistensi gaya controller (`ResponseEntity`/`Location`)
+- [x] **L4** Gaya controller: 5 create procurement kini 201 + `Location` ke item (sebelumnya `@ResponseStatus` tanpa header), `FarmController.creae` → `create`, pembungkus `ResponseEntity.ok` di processing dihapus; aturan dicatat di `CLAUDE.md` §6. Mutation check: path `Location` salah → 2 test gagal. `./mvnw clean verify` 393/393
 
 ## Ringkasan per modul (kondisi kode saat ini)
 
@@ -150,7 +150,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah M3 → **393/393 lulus** (JDK 21). Coverage JaCoCo: baris 95,4%, branch 86,4% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah L4 → **393/393 lulus** (JDK 21). Coverage JaCoCo: baris 95,5%, branch 86,4% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -164,6 +164,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Phase 7 / L4, tanpa migration. **Perubahan API (aditif):** create supplier/farm/varietas/purchase/cherry lot kini menyertakan header `Location`; status dan body tidak berubah. Hasil: `./mvnw clean verify` 393/393, coverage baris 95,5%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / M3, tanpa migration. **Perubahan API (breaking):** 9 endpoint list mengembalikan objek halaman, bukan array; `?page`/`?size` baru, nilai tidak sah → 400. **Perubahan contract internal:** `findAll(PageQuery)` → `PageResponse` di 9 service. Test list lama disesuaikan ke bentuk baru tanpa mengurangi asersi. Hasil: `./mvnw clean verify` 393/393, coverage baris 95,4% / branch 86,4%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / M2, tanpa migration dan tanpa perubahan API (urutan list tetap tidak ditentukan; diputuskan di M3). Test ditulis dulu dan gagal (10 query), baru diperbaiki. Hasil: `./mvnw clean verify` 389/389, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / ERD, hanya dokumentasi. DB dev tidak disentuh; skema dibaca dari container `postgres:18` sementara (dihapus setelahnya).
