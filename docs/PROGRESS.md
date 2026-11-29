@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** Phase 7 — ERD.
+**Task berikutnya:** Phase 7 — **M2** N+1 di list Purchase, lalu **M3** pagination (perubahan kontrak API, perlu persetujuan).
 
 ## Roadmap per phase
 
@@ -81,7 +81,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] README (English): alur bisnis + diagram arsitektur (Mermaid), highlight berbasis ADR, testing, cara menjalankan, ringkasan API; dependency modul dicek dari import nyata
 - [x] OpenAPI (ADR-025, springdoc 3.2.0 disetujui pemilik): spec + Swagger UI dari controller yang ada, skema bearer JWT, mati secara default (`ROASTFLOW_API_DOCS_ENABLED`); saat mati → 401. `ApiDocsDisabledIntegrationTest` 1, `ApiDocsEnabledIntegrationTest` 4. Mutation check: 2 test gagal. `./mvnw clean verify` 374/374
 - [x] Controller test sorting/disposisi/penimbangan/traceability: `GreenBeanLotControllerTest` 10 → 19 (201 + `Location`, request sampai ke service, 422, 404), `RoastedCoffeeLotControllerTest` 5 (baru). Kedua controller 100% baris. Mutation check: 3 mutasi controller → 4 test gagal. `./mvnw clean verify` 388/388
-- [ ] ERD
+- [x] ERD (Mermaid) di `docs/DATABASE.md`: dibuat dari katalog PostgreSQL setelah V1–V18 diterapkan ke container sementara; dicek otomatis 17/17 tabel dan semua FK non-aktor tergambar, sintaks lolos parser Mermaid. Bagian usang `DATABASE.md` diperbaiki (V19 berikutnya, status cherry lot, sumber/grade green bean lot, usulan yang sudah selesai)
 - [ ] **L4** Konsistensi gaya controller (`ResponseEntity`/`Location`)
 
 ## Ringkasan per modul (kondisi kode saat ini)
@@ -163,6 +163,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Phase 7 / ERD, hanya dokumentasi. DB dev tidak disentuh; skema dibaca dari container `postgres:18` sementara (dihapus setelahnya).
 - 2026-11-29 — Phase 7 / controller test, tanpa perubahan kode produksi. Test validasi untuk endpoint ini sudah ada; yang belum diuji adalah jalur sukses dan pemetaan error. Hasil: `./mvnw clean verify` 388/388, coverage baris 95,2% / branch 86,5%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / OpenAPI, dependency baru springdoc 3.2.0 (disetujui pemilik), tanpa migration. **Perubahan konfigurasi:** env `ROASTFLOW_API_DOCS_ENABLED` (default `false`). Aplikasi tidak dijalankan ke DB dev karena akan memigrasikannya dari V7 ke V18; perilaku dibuktikan lewat integration test. Container test per run 3 → 4 (context dengan docs aktif). Hasil: `./mvnw clean verify` 374/374, coverage baris 94,1% / branch 86,5%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 7 / JaCoCo (plugin baru disetujui pemilik). Diukur dulu, lalu batas ditetapkan di bawah angka nyata supaya berfungsi sebagai pengaman penurunan, bukan target. Hasil: `./mvnw clean verify` 369/369, coverage baris 94,0%, branch 86,3%.

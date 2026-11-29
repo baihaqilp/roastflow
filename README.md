@@ -124,6 +124,6 @@ Errors share one JSON shape (`timestamp, status, error, message, path`): 400 val
 
 - [docs/DOMAIN.md](docs/DOMAIN.md) — business rules and vocabulary (in Indonesian, the owner's language)
 - [docs/DECISIONS.md](docs/DECISIONS.md) — 25 architecture decision records
-- [docs/DATABASE.md](docs/DATABASE.md) — migration history and schema
+- [docs/DATABASE.md](docs/DATABASE.md) — ERD, migration history and schema
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, backup, restore, HTTPS
 - [docs/PROGRESS.md](docs/PROGRESS.md) — roadmap and verified test results per task
