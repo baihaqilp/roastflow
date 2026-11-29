@@ -91,6 +91,7 @@ ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_P
 docker compose up -d --build                 # stack HTTPS: Caddy (frontend + proxy /api) → app → PostgreSQL 18; secret dari .env
 cd frontend && npm ci && npm run dev         # frontend dev di :5173 (proxy /api → :8080); npm test, npm run typecheck
 npm run gen:api                              # (di frontend/) tipe API dari target/openapi/openapi.json — hasil ApiDocsEnabledIntegrationTest
+./scripts/e2e.sh                             # E2E Playwright + axe di stack compose sementara (project roastflow-e2e, port 18443/15435, selalu dihapus)
 ```
 
 Database development: `jdbc:postgresql://localhost:5432/roastflow` (user `postgres`, password dari env `DB_PASSWORD`, default `postgres`).

@@ -71,7 +71,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-425 backend tests and 37 frontend tests run on every push ([CI](.github/workflows/ci.yml)):
+425 backend tests, 37 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -88,13 +88,14 @@ Dependabot proposes Maven and GitHub Actions updates weekly; each PR runs the sa
 
 ## Frontend
 
-A React + TypeScript web app in [`frontend/`](frontend/) (Vite, Mantine, TanStack Query), mobile-first so operators can use it on a phone. It is served by Caddy from the same origin as the API, so the API grants no CORS at all; the access token stays in memory and the refresh token is an HttpOnly cookie ([ADR-029](docs/DECISIONS.md)). API types are generated from the backend's OpenAPI spec and CI fails if they drift.
+A React + TypeScript web app in [`frontend/`](frontend/) (Vite, Mantine, TanStack Query), mobile-first so operators can use it on a phone. It is served by Caddy from the same origin as the API, so the API grants no CORS at all; the access token stays in memory and the refresh token is an HttpOnly cookie ([ADR-029](docs/DECISIONS.md)). API types are generated from the backend's OpenAPI spec and CI fails if they drift. Colors were chosen by measured WCAG AA contrast ([frontend/DESIGN.md](frontend/DESIGN.md)), and an end-to-end test drives the whole purchase-to-roast flow in Chrome at phone size against the real stack, with axe accessibility checks on every screen it passes.
 
 Screens so far: login and password change; the processing operator's batches, with a batch page that offers only the next valid lifecycle action for its method; the roasting operator's flow — rested GOOD lots, recording a roast, reweighing roasted coffee and seeing where a roast came from; and the owner's procurement (master data, purchases and their allocation to lots) and green bean screens (sorting with the unaccounted rest previewed, DEFECT disposition, reweighing), stock reconciliation, the forward traceability tree and user management.
 
 ```bash
 cd frontend && npm ci && npm run dev   # http://localhost:5173, proxies /api to the backend on :8080
 npm test && npm run typecheck          # unit and component tests, strict TypeScript
+./scripts/e2e.sh                       # (repo root) Playwright on a throwaway compose stack, with axe checks
 ```
 
 ## Running locally

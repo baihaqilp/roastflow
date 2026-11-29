@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** pemilik mencoba aplikasi di HP lewat stack compose (klik-tembus nyata belum diotomasi; test komponen memakai data bertipe dari OpenAPI). Kandidat berikutnya: test E2E browser (Playwright), endpoint baca disposisi, filter status cherry lot di server.
+**Task berikutnya:** endpoint baca disposisi dan filter status cherry lot di server (dua batas di ADR-029); pemilik mencoba di HP.
 
 ## Roadmap per phase
 
@@ -76,6 +76,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Frontend langkah 2 (ADR-029, tooling npm disetujui pemilik): `frontend/` React/TS/Vite/Mantine, login + pemulihan sesi dari cookie, ganti password, daftar/buat processing batch, detail batch dengan hanya aksi berikutnya yang sah; `GET /processing-batches/methods` (baru); Caddy menyajikan SPA + CSP; CI job frontend (audit, cek drift tipe API, typecheck, test, build). Frontend 14 test; mutation check 3 → test gagal. Uji stack nyata + Chrome headless: 0 pelanggaran CSP. `./mvnw clean verify` 421/421
 - [x] Frontend langkah 3: alur roasting operator (siap roasting, catat roasting dengan perkiraan susut, daftar/detail roasting, timbang ulang roasted coffee, asal-usul). Backend: filter `?grade=&status=` di `GET /green-bean-lots` (PostgreSQL test untuk parameter enum null); nama record ganda `TracedPurchase` diperbaiki + `ApiSchemaNameUniquenessTest`. Bug input berat desimal ditemukan test komponen dan diperbaiki (`WeightInput`). Frontend 22 test; mutation check 4 → test gagal. `./mvnw clean verify` 425/425
 - [x] Frontend langkah 4a: layar Owner — data master (supplier/farm/varietas), purchase + alokasi ke cherry lot / lot green bean, green bean (filter, sortir dengan pratinjau tak terhitung, disposisi DEFECT, timbang ulang). Frontend 31 test; mutation check 3 → test gagal. Tanpa perubahan backend
+- [x] Audit antislop (code, UI, human) + E2E Playwright: kontras diukur dan diperbaiki (palet `roast`, `frontend/DESIGN.md`), h1/judul tab, state loading/error/kosong, navigasi berkelompok + penanda aktif + skip link, reduced motion. `scripts/e2e.sh`: alur Owner penuh + pembatasan peran di Chrome ukuran HP terhadap stack compose nyata; axe di 8 layar menemukan 3 pelanggaran nyata (diperbaiki). Job CI `e2e`. Mutation check E2E 2 → gagal
 - [x] Frontend langkah 4b: rekonsiliasi, pohon traceability maju (purchase/farm), kelola user. Frontend 37 test; mutation check 3 → test gagal. Tanpa perubahan backend. **Semua layar frontend versi pertama selesai.**
 
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
@@ -170,6 +171,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Audit antislop + E2E, tanpa perubahan backend (`./mvnw verify` terakhir 425/425 di `f3cacc5`). **Dependency baru (dev, disetujui lewat permintaan pemilik):** `@playwright/test` 1.65.1, `@axe-core/playwright` 4.14.0. Catatan: mutasi pertama untuk menu menghasilkan error compile (import tak terpakai), bukan kegagalan test; diulang dengan mutasi yang compile. Hasil: frontend 37/37, E2E 2/2, audit 0.
 - 2026-11-29 — Frontend langkah 4b, tanpa perubahan backend (`./mvnw verify` terakhir 425/425 di `f3cacc5`). Pemeriksaan frontend seperti CI: audit 0, typecheck, 37/37, build. Batas jujur: belum ada test E2E browser yang login dan mengklik alur; perilaku halaman diuji dengan test komponen + data yang tipenya dari spec, dan infrastruktur (Caddy, CSP, cookie) sudah diuji nyata di langkah 2.
 - 2026-11-29 — Frontend langkah 4a, tanpa perubahan backend (`./mvnw verify` tidak dijalankan ulang; terakhir 425/425 di `f3cacc5`). Pemeriksaan frontend seperti CI: audit 0 kerentanan, typecheck, 31/31 test, build. Field harga purchase dibiarkan uncontrolled agar tidak mengulang bug desimal langkah 3.
 - 2026-11-29 — Frontend langkah 3. **API (aditif):** `GET /green-bean-lots?grade=&status=` (tanpa parameter = perilaku lama; nilai tidak dikenal → 400). **Perbaikan spec:** schema `TracedPurchase` sebelumnya tertimpa versi traceability maju (tanpa `farmOrigin`); JSON endpoint tidak berubah. **Temuan saat implementasi:** default method di interface service tidak tercakup `@Transactional` class impl (proxy) → `LazyInitializationException`; overload dipindah ke impl. Hasil: `./mvnw clean verify` 425/425, frontend 22/22, coverage baris 95,8% / branch 86,5%, 0 `localhost:5432`.

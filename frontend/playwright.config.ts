@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Runs against the real stack (Caddy → app → PostgreSQL) started by scripts/e2e.sh, at phone size because that is where the app is used.
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 120_000,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: process.env.E2E_BASE_URL ?? 'https://localhost:18443',
+    // Caddy's internal CA is not trusted by the test browser.
+    ignoreHTTPSErrors: true,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [{ name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome' } }],
+});

@@ -1,0 +1,128 @@
+import { expect, test } from '@playwright/test';
+import { OWNER, field, daysAgo, expectAccessible, goTo, login, pick, run } from './helpers';
+
+// The whole business flow through the UI on a fresh database: from a cherry purchase to a roast,
+// then the forward trace and a reconciliation that must find ledger and stock in agreement.
+test('owner takes a cherry purchase all the way to a roast and the books still balance', async ({ page }) => {
+  const supplier = `Pak Budi ${run}`;
+  const farm = `Kebun Budi ${run}`;
+  const variety = `Sigarar ${run}`;
+  const cherryLot = `CH-${run}`;
+  const batch = `PB-${run}`;
+  const greenLot = `GB-${run}`;
+  const roast = `RB-${run}`;
+
+  await login(page, OWNER.username, OWNER.password);
+  await expectAccessible(page, 'processing list');
+
+  await goTo(page, 'Data master');
+  await field(page, 'Nama').fill(supplier);
+  await page.getByRole('button', { name: 'Tambah' }).click();
+  await expect(page.getByText(supplier, { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Farm' }).click();
+  await field(page, 'Nama').fill(farm);
+  await page.getByLabel('Asal (daerah)').fill('Banjarnegara');
+  await page.getByRole('button', { name: 'Tambah' }).click();
+  await expect(page.getByText(farm, { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Varietas' }).click();
+  await page.getByLabel('Nama varietas').fill(variety);
+  await page.getByRole('button', { name: 'Tambah' }).click();
+  await expect(page.getByText(variety, { exact: true })).toBeVisible();
+
+  await goTo(page, 'Purchase');
+  await page.getByRole('button', { name: 'Purchase baru' }).click();
+  await pick(page, 'Supplier', supplier);
+  await pick(page, 'Farm', farm);
+  await pick(page, 'Varietas', variety);
+  await page.getByLabel('Tanggal beli').fill(daysAgo(61));
+  await page.getByLabel('Berat total (kg)').fill('30');
+  await page.getByLabel('Harga per kg (Rp)').fill('35000');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  const purchaseCard = page.locator('.mantine-Card-root', { hasText: supplier });
+  await expect(purchaseCard).toContainText('1.050.000');
+
+  await purchaseCard.getByRole('button', { name: 'Buat cherry lot' }).click();
+  await page.getByLabel('Kode cherry lot').fill(cherryLot);
+  await page.getByLabel('Berat (kg)').fill('30');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText(`Cherry lot ${cherryLot} dibuat`)).toBeVisible();
+
+  await goTo(page, 'Processing batch');
+  await page.getByRole('button', { name: 'Batch baru' }).click();
+  await pick(page, 'Cherry lot', new RegExp(cherryLot));
+  await page.getByLabel('Kode batch').fill(batch);
+  await pick(page, 'Metode', 'Natural');
+  await page.getByLabel('Berat cherry masuk (kg)').fill('25');
+  await page.getByLabel('Tanggal mulai').fill(daysAgo(60));
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: batch })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mulai proses' }).click();
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Catat sortir / rambang' }).click();
+  await page.getByLabel('Tanggal mulai').fill(daysAgo(60));
+  await page.getByLabel(/Berat setelah tahap ini/).fill('23.5');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByRole('button', { name: 'Mulai jemur' })).toBeVisible();
+  await expectAccessible(page, 'processing batch detail');
+  await page.getByRole('button', { name: 'Mulai jemur' }).click();
+  await page.getByLabel('Tanggal mulai jemur').fill(daysAgo(59));
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: 'Selesai (jadi green bean)' }).click();
+  await page.getByLabel('Green bean hasil (kg)').fill('5');
+  await page.getByLabel('Tanggal selesai jemur').fill(daysAgo(40));
+  await page.getByLabel('Tanggal hulling').fill(daysAgo(38));
+  await page.getByLabel('Kode lot green bean').fill(greenLot);
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText('Selesai', { exact: true })).toBeVisible();
+
+  await goTo(page, 'Green bean');
+  await page.getByRole('link', { name: new RegExp(greenLot) }).click();
+  await page.getByRole('button', { name: 'Sortir' }).click();
+  await page.getByLabel('Tanggal sortir').fill(daysAgo(10));
+  await page.getByLabel(/yang disortir/).fill('5');
+  await page.getByLabel('GOOD (kg)').fill('4.2');
+  await page.getByLabel('Kode lot GOOD').fill(`${greenLot}-G`);
+  await page.getByLabel('DEFECT (kg)').fill('0.6');
+  await page.getByLabel('Kode lot DEFECT').fill(`${greenLot}-D`);
+  await expect(page.getByText(/Tak terhitung .*: 0.2 kg/)).toBeVisible();
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText(/GOOD 4.2 kg/)).toBeVisible();
+  await expectAccessible(page, 'green bean detail');
+
+  await page.getByRole('link', { name: 'lihat lot DEFECT' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: `${greenLot}-D` })).toBeVisible();
+  await page.getByRole('button', { name: 'Bagikan / jual' }).click();
+  await pick(page, 'Jenis', 'Dijual');
+  await field(page, 'Tanggal').fill(daysAgo(9));
+  await page.getByLabel('Berat (kg)').fill('0.6');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText('Disposisi tersimpan')).toBeVisible();
+
+  await goTo(page, 'Siap roasting');
+  const goodCard = page.locator('.mantine-Card-root', { hasText: `${greenLot}-G` });
+  await expect(goodCard.getByText('Resting selesai')).toBeVisible();
+  await expectAccessible(page, 'roastable lots');
+  await goodCard.getByRole('button', { name: 'Roasting' }).click();
+  await page.getByLabel('Kode roasting').fill(roast);
+  await page.getByLabel('Tanggal roasting').fill(daysAgo(5));
+  await page.getByLabel('Green bean masuk (kg)').fill('1.25');
+  await page.getByLabel('Hasil roasting (kg)').fill('1.01');
+  await expect(page.getByText(/Perkiraan susut 19.2%/)).toBeVisible();
+  await pick(page, 'Roast level', 'Medium');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: roast })).toBeVisible();
+  await expect(page.getByText('Asal-usul')).toBeVisible();
+  await expect(page.getByText(new RegExp(`Processing ${batch}`))).toBeVisible();
+  await expectAccessible(page, 'roasting batch detail');
+
+  await goTo(page, 'Purchase');
+  await page.locator('.mantine-Card-root', { hasText: supplier }).getByRole('link', { name: 'Lacak' }).click();
+  await expect(page.getByRole('link', { name: `Roasting ${roast}` })).toBeVisible();
+  await expect(page.getByText('Dijual')).toBeVisible();
+  await expectAccessible(page, 'forward trace');
+
+  await goTo(page, 'Rekonsiliasi');
+  await expect(page.getByText('Semua cocok')).toBeVisible();
+  await expectAccessible(page, 'reconciliation');
+});

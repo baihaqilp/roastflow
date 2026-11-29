@@ -132,3 +132,35 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    # Clicks the real flow in Chrome against the compose stack (Caddy, app, PostgreSQL 18) with axe accessibility checks.
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install (lockfile only, no install scripts)
+        working-directory: frontend
+        run: npm ci --no-fund --no-audit
+
+      # Uses the runner's Google Chrome (channel: chrome); no browser download.
+      - name: End-to-end tests
+        run: ./scripts/e2e.sh
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7

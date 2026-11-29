@@ -14,5 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Playwright specs need the running stack; they run with npm run e2e, not with the unit tests.
+    exclude: ['e2e/**', 'node_modules/**'],
   },
 });
