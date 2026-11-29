@@ -41,6 +41,8 @@ export function AppLayout() {
                 <NavLink component={RouterLink} to="/purchases" label="Purchase" onClick={close} />
                 <NavLink component={RouterLink} to="/master-data" label="Data master" onClick={close} />
                 <NavLink component={RouterLink} to="/green-bean-lots" label="Green bean" onClick={close} />
+                <NavLink component={RouterLink} to="/reconciliation" label="Rekonsiliasi" onClick={close} />
+                <NavLink component={RouterLink} to="/users" label="Pengguna" onClick={close} />
               </>
             )}
             {hasAnyRole(session, 'OWNER', 'PROCESSING_OPERATOR') && (

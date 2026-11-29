@@ -1,5 +1,6 @@
 import { Alert, Button, Card, Group, Loader, Pagination, Stack, Tabs, Text, TextInput, Textarea, Title } from '@mantine/core';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { api, errorMessage } from '../api/client';
 import type { CreateCoffeeVarietyRequest, CreateFarmRequest, CreateSupplierRequest, Page } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
@@ -124,12 +125,17 @@ function FarmSection() {
         page={page}
         onPage={setPage}
         render={(f) => (
-          <>
-            <Text fw={600}>{f.name}</Text>
-            <Text size="sm" c="dimmed">
-              {f.origin}
-            </Text>
-          </>
+          <Group justify="space-between" wrap="nowrap">
+            <Stack gap={0}>
+              <Text fw={600}>{f.name}</Text>
+              <Text size="sm" c="dimmed">
+                {f.origin}
+              </Text>
+            </Stack>
+            <Button size="xs" variant="subtle" component={Link} to={`/traceability/farms/${f.id}`}>
+              Lacak
+            </Button>
+          </Group>
         )}
       />
     </Stack>

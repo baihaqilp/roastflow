@@ -59,3 +59,13 @@ export type DisposeGreenBeanRequest = Schemas['DisposeGreenBeanRequest'];
 export type DispositionType = DisposeGreenBeanRequest['dispositionType'];
 export type GreenBeanGrade = NonNullable<GreenBeanLot['grade']>;
 export type GreenBeanLotStatus = NonNullable<GreenBeanLot['status']>;
+
+export type Reconciliation = Schemas['ReconciliationResponse'];
+export type LotMismatch = Schemas['LotMismatch'];
+export type User = Schemas['UserResponse'];
+export type CreateUserRequest = Schemas['CreateUserRequest'];
+export type SetPasswordRequest = Schemas['SetPasswordRequest'];
+export type PurchaseForwardTrace = Schemas['PurchaseForwardTraceResponse'];
+export type FarmForwardTrace = Schemas['FarmForwardTraceResponse'];
+export type ForwardTraceSummary = Schemas['ForwardTraceSummary'];
+export type GreenBeanLotNode = Schemas['GreenBeanLotNode'];

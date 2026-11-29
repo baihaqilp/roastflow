@@ -4,6 +4,7 @@ import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-rou
 import { refreshSession } from './api/client';
 import { hasAnyRole, useSession } from './auth/useSession';
 import { GreenBeanLotDetailPage } from './greenbean/GreenBeanLotDetailPage';
+import { ReconciliationPage } from './inventory/ReconciliationPage';
 import { GreenBeanLotsPage } from './greenbean/GreenBeanLotsPage';
 import { AppLayout } from './layout/AppLayout';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
@@ -15,6 +16,8 @@ import { PurchasesPage } from './procurement/PurchasesPage';
 import { RoastableLotsPage } from './roasting/RoastableLotsPage';
 import { RoastingBatchDetailPage } from './roasting/RoastingBatchDetailPage';
 import { RoastingBatchesPage } from './roasting/RoastingBatchesPage';
+import { FarmTracePage, PurchaseTracePage } from './traceability/ForwardTracePage';
+import { UsersPage } from './users/UsersPage';
 
 function RequireSession() {
   const session = useSession();
@@ -43,6 +46,10 @@ const router = createBrowserRouter([
           { path: 'purchases', element: <PurchasesPage /> },
           { path: 'green-bean-lots', element: <GreenBeanLotsPage /> },
           { path: 'green-bean-lots/:id', element: <GreenBeanLotDetailPage /> },
+          { path: 'traceability/purchases/:id', element: <PurchaseTracePage /> },
+          { path: 'traceability/farms/:id', element: <FarmTracePage /> },
+          { path: 'reconciliation', element: <ReconciliationPage /> },
+          { path: 'users', element: <UsersPage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },
           { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },

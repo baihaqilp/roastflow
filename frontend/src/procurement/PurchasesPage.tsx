@@ -1,6 +1,7 @@
 import { Alert, Badge, Button, Card, Group, Loader, Modal, NumberInput, Pagination, SegmentedControl, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { api, errorMessage } from '../api/client';
 import type {
   CreateCherryLotRequest,
@@ -53,9 +54,14 @@ export function PurchasesPage() {
                 {purchase.totalWeightKg} kg × {rupiah.format(purchase.pricePerKg ?? 0)} = <b>{rupiah.format(purchase.totalAmount ?? 0)}</b>
               </Text>
             </Stack>
-            <Button size="xs" variant="light" onClick={() => setAllocating(purchase)}>
-              {purchase.commodity === 'GREEN_BEAN' ? 'Buat lot green bean' : 'Buat cherry lot'}
-            </Button>
+            <Stack gap={6} align="flex-end">
+              <Button size="xs" variant="light" onClick={() => setAllocating(purchase)}>
+                {purchase.commodity === 'GREEN_BEAN' ? 'Buat lot green bean' : 'Buat cherry lot'}
+              </Button>
+              <Button size="xs" variant="subtle" component={Link} to={`/traceability/purchases/${purchase.id}`}>
+                Lacak
+              </Button>
+            </Stack>
           </Group>
         </Card>
       ))}
