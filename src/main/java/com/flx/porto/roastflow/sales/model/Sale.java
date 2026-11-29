@@ -112,6 +112,22 @@ public class Sale {
         return new Sale(code, SaleChannel.WALK_IN, saleDate);
     }
 
+    // An online or WhatsApp order: stock is taken now so it cannot be sold twice; payment follows (ADR-031).
+    public static Sale order(String code, LocalDate saleDate, String customerName, String customerPhone, String customerAddress) {
+        Sale sale = new Sale(code, SaleChannel.ORDER, saleDate);
+        sale.customerName = required(customerName, "Customer name");
+        sale.customerPhone = required(customerPhone, "Customer phone");
+        sale.customerAddress = customerAddress == null || customerAddress.isBlank() ? null : customerAddress.trim();
+        return sale;
+    }
+
+    private static String required(String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new BusinessRuleViolationException(label + " is required for an order");
+        }
+        return value.trim();
+    }
+
     public SaleLine addLine(SaleLineType lineType, UUID sourceId, String description, BigDecimal quantity, BigDecimal unitPrice) {
         SaleLine line = new SaleLine(this, lines.size() + 1, lineType, sourceId, description, quantity, unitPrice);
         lines.add(line);
@@ -119,6 +135,15 @@ public class Sale {
     }
 
     public void price(BigDecimal newDiscount, String newDiscountReason) {
+        price(newDiscount, newDiscountReason, null);
+    }
+
+    // Shipping is charged on top and moves no stock.
+    public void price(BigDecimal newDiscount, String newDiscountReason, BigDecimal newShippingFee) {
+        shippingFee = newShippingFee == null ? BigDecimal.ZERO : newShippingFee;
+        if (shippingFee.signum() < 0) {
+            throw new BusinessRuleViolationException("Shipping fee cannot be negative");
+        }
         if (lines.isEmpty()) {
             throw new BusinessRuleViolationException("A sale needs at least one line");
         }
@@ -137,6 +162,9 @@ public class Sale {
     }
 
     public void pay(PaymentMethod method, BigDecimal received) {
+        if (status != SaleStatus.RESERVED) {
+            throw new InvalidStateTransitionException("Sale " + code + " is " + status + "; only an unpaid order can be paid");
+        }
         if (method == null) {
             throw new BusinessRuleViolationException("Payment method is required");
         }
@@ -152,6 +180,13 @@ public class Sale {
         }
         paymentMethod = method;
         status = channel == SaleChannel.WALK_IN ? SaleStatus.COMPLETED : SaleStatus.PAID;
+    }
+
+    public void complete() {
+        if (channel != SaleChannel.ORDER || status != SaleStatus.PAID) {
+            throw new InvalidStateTransitionException("Sale " + code + " is " + status + "; only a paid order can be completed");
+        }
+        status = SaleStatus.COMPLETED;
     }
 
     public void cancel(LocalDate date, String reason, UUID actor) {

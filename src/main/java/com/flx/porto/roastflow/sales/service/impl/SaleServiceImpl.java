@@ -18,7 +18,9 @@ import com.flx.porto.roastflow.roasting.model.dto.RoastedCoffeeLotSummary;
 import com.flx.porto.roastflow.roasting.service.RoastedCoffeeLotService;
 import com.flx.porto.roastflow.sales.common.BulkLotType;
 import com.flx.porto.roastflow.sales.common.PaymentMethod;
+import com.flx.porto.roastflow.sales.common.SaleChannel;
 import com.flx.porto.roastflow.sales.common.SaleLineType;
+import com.flx.porto.roastflow.sales.common.SaleStatus;
 import com.flx.porto.roastflow.sales.model.BulkPrice;
 import com.flx.porto.roastflow.sales.model.PackagingRun;
 import com.flx.porto.roastflow.sales.model.Product;
@@ -26,7 +28,9 @@ import com.flx.porto.roastflow.sales.model.Sale;
 import com.flx.porto.roastflow.sales.model.SaleLine;
 import com.flx.porto.roastflow.sales.model.SaleLineAllocation;
 import com.flx.porto.roastflow.sales.model.dto.CancelSaleRequest;
+import com.flx.porto.roastflow.sales.model.dto.CreateOrderRequest;
 import com.flx.porto.roastflow.sales.model.dto.CreateSaleRequest;
+import com.flx.porto.roastflow.sales.model.dto.PaySaleRequest;
 import com.flx.porto.roastflow.sales.model.dto.SaleLineRequest;
 import com.flx.porto.roastflow.sales.model.dto.SaleListItemResponse;
 import com.flx.porto.roastflow.sales.model.dto.SaleResponse;
@@ -103,24 +107,60 @@ public class SaleServiceImpl implements SaleService {
     // Every line, the stock it takes and its OUT_SALE entries commit or roll back together.
     @Override
     public SaleResponse create(CreateSaleRequest request) {
-        List<SaleLineRequest> lines = request.lines();
-        Map<Integer, PricedLine> priced = takeStock(lines, request.saleDate());
+        Sale sale = Sale.walkIn(saleCode(request.saleDate()), request.saleDate());
+        addLines(sale, request.lines());
+        sale.price(request.discount(), request.discountReason());
+        sale.pay(request.paymentMethod(), request.cashReceived());
+        return record(sale);
+    }
 
-        Sale sale = Sale.walkIn(codeFormatService.generate(CodeType.SALE, request.saleDate(), Map.of(), saleRepository::existsByCodeIgnoreCase),
-                request.saleDate());
+    // The stock leaves when the order is taken, so the same pieces cannot be promised to a walk-in customer.
+    @Override
+    public SaleResponse createOrder(CreateOrderRequest request) {
+        Sale sale = Sale.order(saleCode(request.saleDate()), request.saleDate(), request.customerName(), request.customerPhone(),
+                request.customerAddress());
+        addLines(sale, request.lines());
+        sale.price(request.discount(), request.discountReason(), request.shippingFee());
+        return record(sale);
+    }
+
+    @Override
+    public SaleResponse pay(UUID id, PaySaleRequest request) {
+        Sale sale = lockSale(id);
+        sale.pay(request.paymentMethod(), request.cashReceived());
+        return SaleResponse.from(sale);
+    }
+
+    @Override
+    public SaleResponse complete(UUID id) {
+        Sale sale = lockSale(id);
+        sale.complete();
+        return SaleResponse.from(sale);
+    }
+
+    private Sale lockSale(UUID id) {
+        return saleRepository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Sale not found: " + id));
+    }
+
+    private String saleCode(LocalDate saleDate) {
+        return codeFormatService.generate(CodeType.SALE, saleDate, Map.of(), saleRepository::existsByCodeIgnoreCase);
+    }
+
+    private SaleResponse record(Sale sale) {
+        Sale saved = saleRepository.save(sale);
+        allocations(saved).forEach(a -> inventoryService.record(a.getLotId(), a.getLotType(), InventoryTransactionType.OUT_SALE,
+                a.getQuantityKg(), "SALE", saved.getId()));
+        return SaleResponse.from(saved);
+    }
+
+    private void addLines(Sale sale, List<SaleLineRequest> lines) {
+        Map<Integer, PricedLine> priced = takeStock(lines, sale.getSaleDate());
         for (int i = 0; i < lines.size(); i++) {
             PricedLine line = priced.get(i);
             SaleLine saleLine = sale.addLine(lines.get(i).lineType(), lines.get(i).sourceId(), line.description(),
                     lines.get(i).quantity(), line.unitPrice());
             line.allocations().forEach(a -> saleLine.allocate(a.lotType(), a.lotId(), a.lotCode(), a.pcs(), a.quantityKg()));
         }
-        sale.price(request.discount(), request.discountReason());
-        sale.pay(request.paymentMethod(), request.cashReceived());
-        Sale saved = saleRepository.save(sale);
-
-        allocations(saved).forEach(a -> inventoryService.record(a.getLotId(), a.getLotType(), InventoryTransactionType.OUT_SALE,
-                a.getQuantityKg(), "SALE", saved.getId()));
-        return SaleResponse.from(saved);
     }
 
     // Locks in a fixed order (packed products by id, then roasted lots, then green bean lots) so concurrent sales cannot deadlock.
@@ -214,7 +254,7 @@ public class SaleServiceImpl implements SaleService {
     // Stock goes back to exactly where it came from; the ledger gains IN entries instead of losing the OUT_SALE ones.
     @Override
     public SaleResponse cancel(UUID id, CancelSaleRequest request) {
-        Sale sale = saleRepository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Sale not found: " + id));
+        Sale sale = lockSale(id);
         sale.cancel(request.canceledDate(), request.reason(), auditorAware.getCurrentAuditor().orElse(null));
 
         Map<UUID, List<SaleLineAllocation>> packagedByProduct = new TreeMap<>();
@@ -260,9 +300,11 @@ public class SaleServiceImpl implements SaleService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<SaleListItemResponse> findAll(PageQuery query, LocalDate date) {
+    public PageResponse<SaleListItemResponse> findAll(PageQuery query, LocalDate date, SaleChannel channel, SaleStatus status) {
         var pageable = query.toPageable(LIST_ORDER);
-        return PageResponse.of(date == null ? saleRepository.findAll(pageable) : saleRepository.findBySaleDate(date, pageable),
+        return PageResponse.of(date == null
+                        ? saleRepository.findFiltered(channel, status, pageable)
+                        : saleRepository.findFilteredOn(date, channel, status, pageable),
                 SaleListItemResponse::from);
     }
 

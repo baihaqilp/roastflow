@@ -112,4 +112,51 @@ class SaleControllerTest {
         mockMvc.perform(get("/api/v1/sales/summary").param("from", "2026-11-01"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void shouldTakeAnOrderWithItsLocationAndRequireTheCustomer() throws Exception {
+
+        UUID id = UUID.randomUUID();
+        when(saleService.createOrder(any())).thenReturn(sale(id, SaleStatus.RESERVED));
+        String line = "[{\"lineType\":\"PACKAGED\",\"sourceId\":\"%s\",\"quantity\":1}]".formatted(UUID.randomUUID());
+
+        mockMvc.perform(post("/api/v1/sales/orders").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"saleDate\":\"2026-11-01\",\"customerName\":\"Bu Rina\",\"customerPhone\":\"0812-3456\",\"shippingFee\":15000,\"lines\":" + line + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/sales/" + id));
+        for (String customer : List.of("\"customerPhone\":\"0812\"", "\"customerName\":\"Bu Rina\",\"customerPhone\":\"call me\"",
+                "\"customerName\":\"Bu Rina\",\"customerPhone\":\"0812\",\"shippingFee\":-1")) {
+            mockMvc.perform(post("/api/v1/sales/orders").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"saleDate\":\"2026-11-01\"," + customer + ",\"lines\":" + line + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void shouldPayAndCompleteAnOrderAndReport409OutOfOrder() throws Exception {
+
+        UUID id = UUID.randomUUID();
+        when(saleService.pay(eq(id), any())).thenReturn(sale(id, SaleStatus.PAID));
+        when(saleService.complete(id)).thenThrow(new InvalidStateTransitionException("Sale INV-2026-00001 is RESERVED; only a paid order can be completed"));
+
+        mockMvc.perform(post("/api/v1/sales/{id}/pay", id).contentType(MediaType.APPLICATION_JSON).content("{\"paymentMethod\":\"QRIS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"));
+        mockMvc.perform(post("/api/v1/sales/{id}/pay", id).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/sales/{id}/complete", id))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldFilterTheListByChannelAndStatus() throws Exception {
+
+        when(saleService.findAll(any(), eq(null), eq(SaleChannel.ORDER), eq(SaleStatus.RESERVED)))
+                .thenReturn(new com.flx.porto.roastflow.common.pagination.PageResponse<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/v1/sales").param("channel", "ORDER").param("status", "RESERVED"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/sales").param("status", "SHIPPED"))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -172,6 +172,25 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.getByText('Batal', { exact: true })).toBeVisible();
   await expectAccessible(page, 'sales list');
 
+  await goTo(page, 'Kasir');
+  await page.getByText('Pesanan WA').click();
+  await page.getByRole('button', { name: `Tambah 1 Natural ${run} 250 g` }).click();
+  await page.getByLabel(/Ongkir/).fill('10000');
+  await field(page, 'Nama pemesan').fill('Bu Rina');
+  await field(page, 'Nomor HP').fill('0812-3456-789');
+  await expect(page.getByText(/Total Rp\s?95\.000/)).toBeVisible();
+  await page.getByRole('button', { name: 'Simpan pesanan' }).click();
+  await expect(page.getByText('Bu Rina · 0812-3456-789')).toBeVisible();
+  await page.getByRole('button', { name: 'Tandai dibayar' }).click();
+  await page.getByText('QRIS', { exact: true }).click();
+  await page.getByRole('button', { name: 'Simpan pembayaran' }).click();
+  await page.getByRole('button', { name: 'Tandai selesai' }).click();
+  await expect(page.locator('.mantine-Badge-root', { hasText: 'Selesai' })).toBeVisible();
+  await goTo(page, 'Pesanan');
+  await page.getByText('Selesai', { exact: true }).click();
+  await expect(page.getByText('Bu Rina')).toBeVisible();
+  await expectAccessible(page, 'orders');
+
   await goTo(page, 'Purchase');
   await page.locator('.mantine-Card-root', { hasText: supplier }).getByRole('link', { name: 'Lacak' }).click();
   await expect(page.getByRole('link', { name: `Roasting ${roast}` })).toBeVisible();

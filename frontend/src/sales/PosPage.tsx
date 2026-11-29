@@ -1,16 +1,17 @@
-import { ActionIcon, Alert, Button, Card, Group, Modal, NumberInput, SegmentedControl, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { ActionIcon, Alert, Button, Card, Group, Modal, NumberInput, SegmentedControl, SimpleGrid, Stack, Text, TextInput, Textarea, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, errorMessage } from '../api/client';
-import type { CreateSaleRequest, PaymentMethod, Sale, Sellable, SellableLot } from '../api/types';
+import type { CreateOrderRequest, CreateSaleRequest, PaymentMethod, Sale, Sellable, SellableLot } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
 import { PageTitle } from '../components/PageTitle';
 import { EmptyState, LoadingState, QueryError } from '../components/States';
 import { WeightInput } from '../components/WeightInput';
 import { today } from '../dates';
-import { addPiece, lineAmountCents, PAYMENT_LABELS, rupiahFromCents, setPieces, subtotalCents, type CartLine } from './cart';
+import { addPiece, lineAmountCents, rupiahFromCents, setPieces, subtotalCents, type CartLine } from './cart';
+import { changeCentsOf, PaymentFields } from './PaymentFields';
 import { rupiah } from './ProductsPage';
 
 export const sellableKey = ['sales', 'sellable'];
@@ -27,11 +28,16 @@ export function PosPage() {
   const [discountReason, setDiscountReason] = useState('');
   const [payment, setPayment] = useState<PaymentMethod>('CASH');
   const [cashReceived, setCashReceived] = useState<number | undefined>();
+  const [mode, setMode] = useState<'WALK_IN' | 'ORDER'>('WALK_IN');
+  const [customer, setCustomer] = useState({ name: '', phone: '', address: '' });
+  const [shipping, setShipping] = useState<number | undefined>();
+  const order = mode === 'ORDER';
 
   const subtotal = subtotalCents(lines);
   const discountCents = Math.round((discount ?? 0) * 100);
-  const total = subtotal - discountCents;
-  const change = cashReceived === undefined ? null : Math.round(cashReceived * 100) - total;
+  const shippingCents = order ? Math.round((shipping ?? 0) * 100) : 0;
+  const total = subtotal - discountCents + shippingCents;
+  const change = changeCentsOf(cashReceived, total);
   const problem =
     lines.length === 0
       ? 'Keranjang masih kosong'
@@ -39,29 +45,43 @@ export function PosPage() {
         ? 'Diskon melebihi subtotal'
         : discountCents > 0 && discountReason.trim() === ''
           ? 'Isi alasan diskon'
-          : payment === 'CASH' && (change === null || change < 0)
-            ? 'Uang diterima kurang dari total'
-            : null;
+          : order && (customer.name.trim() === '' || customer.phone.trim() === '')
+            ? 'Isi nama dan nomor HP pemesan'
+            : !order && payment === 'CASH' && (change === null || change < 0)
+              ? 'Uang diterima kurang dari total'
+              : null;
 
-  const create = useApiMutation((request: CreateSaleRequest) => api<Sale>('POST', '/api/v1/sales', request), {
-    invalidate: [sellableKey, ['sales']],
-    success: (sale) => `Nota ${sale.code} tersimpan`,
-    onSuccess: (sale) => {
-      setLines([]);
-      void queryClient.invalidateQueries({ queryKey: sellableKey });
-      navigate(`/sales/${sale.id}`);
+  const create = useApiMutation(
+    (request: CreateSaleRequest | CreateOrderRequest) => api<Sale>('POST', order ? '/api/v1/sales/orders' : '/api/v1/sales', request),
+    {
+      invalidate: [sellableKey, ['sales']],
+      success: (sale) => (order ? `Pesanan ${sale.code} tersimpan; stok sudah disisihkan` : `Nota ${sale.code} tersimpan`),
+      onSuccess: (sale) => {
+        setLines([]);
+        void queryClient.invalidateQueries({ queryKey: sellableKey });
+        navigate(`/sales/${sale.id}`);
+      },
     },
-  });
+  );
 
   function submit() {
-    create.mutate({
+    const common = {
       saleDate,
       lines: lines.map((line) => ({ lineType: line.lineType, sourceId: line.sourceId, quantity: line.quantity })),
       discount: discountCents > 0 ? discountCents / 100 : undefined,
       discountReason: discountCents > 0 ? discountReason.trim() : undefined,
-      paymentMethod: payment,
-      cashReceived: payment === 'CASH' ? cashReceived : undefined,
-    });
+    };
+    if (order) {
+      create.mutate({
+        ...common,
+        customerName: customer.name.trim(),
+        customerPhone: customer.phone.trim(),
+        customerAddress: customer.address.trim() || undefined,
+        shippingFee: shippingCents > 0 ? shippingCents / 100 : undefined,
+      });
+    } else {
+      create.mutate({ ...common, paymentMethod: payment, cashReceived: payment === 'CASH' ? cashReceived : undefined });
+    }
   }
 
   const empty = sellable.data && sellable.data.products?.length === 0 && sellable.data.lots?.length === 0;
@@ -69,6 +89,15 @@ export function PosPage() {
   return (
     <Stack>
       <PageTitle>Kasir</PageTitle>
+      <SegmentedControl
+        aria-label="Jenis transaksi"
+        value={mode}
+        onChange={(value) => setMode(value as 'WALK_IN' | 'ORDER')}
+        data={[
+          { value: 'WALK_IN', label: 'Beli langsung' },
+          { value: 'ORDER', label: 'Pesanan WA' },
+        ]}
+      />
       {sellable.isPending && <LoadingState label="Memuat barang…" />}
       {sellable.error && <QueryError error={sellable.error} onRetry={() => void sellable.refetch()} />}
       {empty && <EmptyState>Belum ada barang yang bisa dijual. Kemasan perlu dikemas dulu; curah perlu harga per kg dari Owner.</EmptyState>}
@@ -162,32 +191,25 @@ export function PosPage() {
           <Text fw={600}>Subtotal {rupiahFromCents(subtotal)}</Text>
           <NumberInput label="Diskon (Rp, opsional)" min={0} decimalScale={2} thousandSeparator="." decimalSeparator="," onChange={(value) => setDiscount(typeof value === 'number' ? value : undefined)} />
           {discountCents > 0 && <TextInput label="Alasan diskon" maxLength={200} value={discountReason} onChange={(e) => setDiscountReason(e.currentTarget.value)} required />}
+          {order && (
+            <>
+              <NumberInput label="Ongkir (Rp, opsional)" min={0} decimalScale={2} thousandSeparator="." decimalSeparator="," onChange={(value) => setShipping(typeof value === 'number' ? value : undefined)} />
+              <TextInput label="Nama pemesan" maxLength={100} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.currentTarget.value })} required />
+              <TextInput label="Nomor HP" type="tel" maxLength={30} value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.currentTarget.value })} required />
+              <Textarea label="Alamat kirim (opsional)" maxLength={500} value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.currentTarget.value })} />
+            </>
+          )}
           <Text fw={700} size="lg">
             Total {rupiahFromCents(total)}
           </Text>
-          <Stack gap={4}>
-            <Text size="sm" fw={500} id="payment-label">
-              Cara bayar
+          {order ? (
+            <Text size="sm" c="dimmed">
+              Stok langsung disisihkan. Tandai dibayar dari halaman Pesanan saat uang masuk.
             </Text>
-            <SegmentedControl
-              aria-labelledby="payment-label"
-              value={payment}
-              onChange={(value) => setPayment(value as PaymentMethod)}
-              data={Object.entries(PAYMENT_LABELS).map(([value, label]) => ({ value, label }))}
-            />
-          </Stack>
-          {payment === 'CASH' && (
-            <NumberInput
-              label="Uang diterima (Rp)"
-              min={0}
-              decimalScale={2}
-              thousandSeparator="."
-              decimalSeparator=","
-              onChange={(value) => setCashReceived(typeof value === 'number' ? value : undefined)}
-              description={change !== null && change >= 0 ? `Kembalian ${rupiahFromCents(change)}` : undefined}
-            />
+          ) : (
+            <PaymentFields payment={payment} onPayment={setPayment} onCash={setCashReceived} changeCents={change} />
           )}
-          <TextInput type="date" label="Tanggal jual" value={saleDate} max={today()} onChange={(e) => setSaleDate(e.currentTarget.value)} required />
+          <TextInput type="date" label={order ? 'Tanggal pesan' : 'Tanggal jual'} value={saleDate} max={today()} onChange={(e) => setSaleDate(e.currentTarget.value)} required />
           {create.error && <Alert color="red">{errorMessage(create.error)}</Alert>}
           {problem && lines.length > 0 && (
             <Text size="sm" c="red.9">
@@ -195,7 +217,7 @@ export function PosPage() {
             </Text>
           )}
           <Button size="md" onClick={submit} disabled={problem !== null} loading={create.isPending}>
-            Simpan & buat nota
+            {order ? 'Simpan pesanan' : 'Simpan & buat nota'}
           </Button>
         </Stack>
       </Card>

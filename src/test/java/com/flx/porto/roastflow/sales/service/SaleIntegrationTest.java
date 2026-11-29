@@ -241,7 +241,7 @@ class SaleIntegrationTest {
         assertThat(summary.total()).isEqualByComparingTo(kept.total());
         assertThat(summary.days().getFirst().totalByMethod()).containsOnlyKeys(PaymentMethod.CASH);
         assertThatThrownBy(() -> saleService.summarize(day, day.minusDays(1))).isInstanceOf(BusinessRuleViolationException.class);
-        assertThat(saleService.findAll(new com.flx.porto.roastflow.common.pagination.PageQuery(0, 100), day).content())
+        assertThat(saleService.findAll(new com.flx.porto.roastflow.common.pagination.PageQuery(0, 100), day, null, null).content())
                 .extracting(item -> item.id()).contains(kept.id(), dropped.id());
     }
 

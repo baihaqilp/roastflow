@@ -75,3 +75,24 @@ it('never adds more pieces than are in stock', async () => {
 
   expect(screen.getByText(/2 pcs ×/)).toBeInTheDocument();
 });
+
+it('takes a WhatsApp order with the customer and shipping and no payment', async () => {
+  const fetchMock = stubServer();
+  render();
+
+  await userEvent.click(await screen.findByText('Pesanan WA'));
+  await userEvent.click(screen.getByRole('button', { name: 'Tambah 1 Natural 250 g' }));
+  expect(screen.queryByLabelText(/Uang diterima/)).not.toBeInTheDocument();
+  expect(screen.getByText('Isi nama dan nomor HP pemesan')).toBeInTheDocument();
+
+  await userEvent.type(screen.getByLabelText(/Ongkir/), '15000');
+  await userEvent.type(screen.getByLabelText(/Nama pemesan/), 'Bu Rina');
+  await userEvent.type(screen.getByLabelText(/Nomor HP/), '0812-3456');
+  expect(screen.getByText(/Total Rp\s?100\.000/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan pesanan' }));
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/sales/orders', expect.objectContaining({ method: 'POST' })));
+  const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
+  expect(sent).toMatchObject({ customerName: 'Bu Rina', customerPhone: '0812-3456', shippingFee: 15000 });
+  expect(sent.paymentMethod).toBeUndefined();
+});

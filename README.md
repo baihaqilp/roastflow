@@ -75,7 +75,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-512 backend tests, 62 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
+521 backend tests, 65 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -140,7 +140,7 @@ Interactive docs (Swagger UI) are generated from the controllers and validation 
 | Roasting | `/roasting-batches`, `/{id}/traceability`, `/roasted-coffee-lots/{id}/weighings` |
 | Inventory | `GET /inventory/reconciliation` |
 | Sales (owner) | `POST/GET /products`, `PUT /products/{id}`, `GET /bulk-prices`, `PUT · DELETE /bulk-prices/{lotType}/{lotId}` |
-| Sales (owner, cashier) | `POST/GET /sales`, `/sales/sellable`, `/sales/{id}`; owner only: `/sales/summary`, `POST /sales/{id}/cancel` |
+| Sales (owner, cashier) | `POST/GET /sales`, `/sales/sellable`, `/sales/{id}`, `POST /sales/orders`, `POST /sales/{id}/pay · complete`; owner only: `/sales/summary`, `POST /sales/{id}/cancel` |
 | Packaging (owner, roasting operator) | `POST/GET /packaging-runs`, `/packaging-runs/products`, `/packaging-runs/{id}` |
 | Code formats (owner) | `GET /code-formats`, `PUT /code-formats/{type}`, `POST /code-formats/{type}/preview` |
 | Traceability (owner) | `GET /traceability/purchases/{id}`, `/traceability/farms/{id}` |

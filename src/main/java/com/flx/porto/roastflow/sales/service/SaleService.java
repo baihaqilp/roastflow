@@ -2,7 +2,11 @@ package com.flx.porto.roastflow.sales.service;
 
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.sales.common.SaleChannel;
+import com.flx.porto.roastflow.sales.common.SaleStatus;
 import com.flx.porto.roastflow.sales.model.dto.CancelSaleRequest;
+import com.flx.porto.roastflow.sales.model.dto.CreateOrderRequest;
+import com.flx.porto.roastflow.sales.model.dto.PaySaleRequest;
 import com.flx.porto.roastflow.sales.model.dto.CreateSaleRequest;
 import com.flx.porto.roastflow.sales.model.dto.SaleListItemResponse;
 import com.flx.porto.roastflow.sales.model.dto.SaleResponse;
@@ -16,11 +20,17 @@ public interface SaleService {
 
     SaleResponse create(CreateSaleRequest request);
 
+    SaleResponse createOrder(CreateOrderRequest request);
+
+    SaleResponse pay(UUID id, PaySaleRequest request);
+
+    SaleResponse complete(UUID id);
+
     SaleResponse cancel(UUID id, CancelSaleRequest request);
 
     SaleResponse findById(UUID id);
 
-    PageResponse<SaleListItemResponse> findAll(PageQuery query, LocalDate date);
+    PageResponse<SaleListItemResponse> findAll(PageQuery query, LocalDate date, SaleChannel channel, SaleStatus status);
 
     SellableResponse findSellable();
 

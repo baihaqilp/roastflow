@@ -33,6 +33,8 @@ services:
       ROASTFLOW_OWNER_PASSWORD: ${ROASTFLOW_OWNER_PASSWORD:-}
       # Trust X-Forwarded-For from Caddy on the private network, so login throttling sees the real client address.
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Business dates (@PastOrPresent, "today" in code previews) follow the shop's clock, not the container's UTC.
+      TZ: ${ROASTFLOW_TIMEZONE:-Asia/Jakarta}
     # No published port: reachable only through Caddy.
     expose:
       - "8080"

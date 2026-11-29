@@ -20,6 +20,7 @@ import { RoastingBatchDetailPage } from './roasting/RoastingBatchDetailPage';
 import { RoastingBatchesPage } from './roasting/RoastingBatchesPage';
 import { FarmTracePage, PurchaseTracePage } from './traceability/ForwardTracePage';
 import { PackagingPage } from './sales/PackagingPage';
+import { OrdersPage } from './sales/OrdersPage';
 import { PosPage } from './sales/PosPage';
 import { SaleReceiptPage } from './sales/SaleReceiptPage';
 import { SalesPage } from './sales/SalesPage';
@@ -63,6 +64,7 @@ const router = createBrowserRouter([
           { path: 'packaging-runs', element: <PackagingPage /> },
           { path: 'pos', element: <PosPage /> },
           { path: 'sales', element: <SalesPage /> },
+          { path: 'orders', element: <OrdersPage /> },
           { path: 'sales/:id', element: <SaleReceiptPage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },

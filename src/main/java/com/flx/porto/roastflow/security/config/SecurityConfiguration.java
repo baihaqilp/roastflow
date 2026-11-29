@@ -89,7 +89,8 @@ public class SecurityConfiguration {
 
     @Bean
     public Clock clock() {
-        return Clock.systemUTC();
+        // Instants (tokens) are zone-free; LocalDate.now(clock) must be the business day, so the JVM zone (TZ) applies.
+        return Clock.systemDefaultZone();
     }
 
     private static void writeError(ObjectMapper objectMapper, HttpServletRequest request, HttpServletResponse response,

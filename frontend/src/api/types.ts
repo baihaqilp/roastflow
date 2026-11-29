@@ -94,3 +94,5 @@ export type CreateSaleRequest = Schemas['CreateSaleRequest'];
 export type SaleLineType = NonNullable<SaleLine['lineType']>;
 export type PaymentMethod = NonNullable<Sale['paymentMethod']>;
 export type SaleStatus = NonNullable<Sale['status']>;
+export type CreateOrderRequest = Schemas['CreateOrderRequest'];
+export type PaySaleRequest = Schemas['PaySaleRequest'];

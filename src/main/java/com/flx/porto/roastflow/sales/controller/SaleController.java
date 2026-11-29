@@ -2,7 +2,11 @@ package com.flx.porto.roastflow.sales.controller;
 
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
+import com.flx.porto.roastflow.sales.common.SaleChannel;
+import com.flx.porto.roastflow.sales.common.SaleStatus;
 import com.flx.porto.roastflow.sales.model.dto.CancelSaleRequest;
+import com.flx.porto.roastflow.sales.model.dto.CreateOrderRequest;
+import com.flx.porto.roastflow.sales.model.dto.PaySaleRequest;
 import com.flx.porto.roastflow.sales.model.dto.CreateSaleRequest;
 import com.flx.porto.roastflow.sales.model.dto.SaleListItemResponse;
 import com.flx.porto.roastflow.sales.model.dto.SaleResponse;
@@ -34,10 +38,28 @@ public class SaleController {
         return ResponseEntity.created(URI.create("/api/v1/sales/" + response.id())).body(response);
     }
 
+    @PostMapping("/orders")
+    public ResponseEntity<SaleResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
+        SaleResponse response = saleService.createOrder(request);
+        return ResponseEntity.created(URI.create("/api/v1/sales/" + response.id())).body(response);
+    }
+
     @GetMapping
     public PageResponse<SaleListItemResponse> findAll(@Valid PageQuery query,
-                                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return saleService.findAll(query, date);
+                                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                                      @RequestParam(required = false) SaleChannel channel,
+                                                      @RequestParam(required = false) SaleStatus status) {
+        return saleService.findAll(query, date, channel, status);
+    }
+
+    @PostMapping("/{id}/pay")
+    public SaleResponse pay(@PathVariable UUID id, @Valid @RequestBody PaySaleRequest request) {
+        return saleService.pay(id, request);
+    }
+
+    @PostMapping("/{id}/complete")
+    public SaleResponse complete(@PathVariable UUID id) {
+        return saleService.complete(id);
     }
 
     @GetMapping("/sellable")

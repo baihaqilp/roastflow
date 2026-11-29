@@ -1,6 +1,8 @@
 package com.flx.porto.roastflow.sales.repository;
 
 import com.flx.porto.roastflow.sales.common.PaymentMethod;
+import com.flx.porto.roastflow.sales.common.SaleChannel;
+import com.flx.porto.roastflow.sales.common.SaleStatus;
 import com.flx.porto.roastflow.sales.model.Sale;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
@@ -28,7 +30,14 @@ public interface SaleRepository extends JpaRepository<Sale, UUID> {
     @Query("select s from Sale s where s.id = :id")
     Optional<Sale> findByIdForUpdate(@Param("id") UUID id);
 
-    Page<Sale> findBySaleDate(LocalDate saleDate, Pageable pageable);
+    // Enum filters may be null; the date gets its own query because PostgreSQL cannot type a null date parameter.
+    @Query("select s from Sale s where (:channel is null or s.channel = :channel) and (:status is null or s.status = :status)")
+    Page<Sale> findFiltered(@Param("channel") SaleChannel channel, @Param("status") SaleStatus status, Pageable pageable);
+
+    @Query("select s from Sale s where s.saleDate = :date and (:channel is null or s.channel = :channel)"
+            + " and (:status is null or s.status = :status)")
+    Page<Sale> findFilteredOn(@Param("date") LocalDate date, @Param("channel") SaleChannel channel, @Param("status") SaleStatus status,
+                              Pageable pageable);
 
     // Only money actually received counts: paid and completed sales.
     @Query("select s.saleDate as saleDate, s.paymentMethod as paymentMethod, count(s) as saleCount, sum(s.total) as total from Sale s"

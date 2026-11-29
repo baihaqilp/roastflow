@@ -98,4 +98,50 @@ class SaleTest {
 
         assertThatThrownBy(() -> Sale.walkIn("INV-2", DAY).price(null, null)).hasMessage("A sale needs at least one line");
     }
+
+    private static Sale orderOf(String kg, String price) {
+        Sale order = Sale.order("INV-3", DAY, " Bu Rina ", "0812 3456 789", "  ");
+        order.addLine(SaleLineType.ROASTED_BULK, UUID.randomUUID(), "Roasted", new BigDecimal(kg), new BigDecimal(price));
+        return order;
+    }
+
+    @Test
+    void shouldAddShippingToAnOrderAndWaitForPayment() {
+
+        Sale order = orderOf("1", "85000");
+        order.price(null, null, new BigDecimal("15000"));
+
+        assertThat(order.getTotal()).isEqualByComparingTo("100000");
+        assertThat(order.getStatus()).isEqualTo(SaleStatus.RESERVED);
+        assertThat(order.getCustomerName()).isEqualTo("Bu Rina");
+        assertThat(order.getCustomerAddress()).isNull();
+        assertThatThrownBy(() -> orderOf("1", "85000").price(null, null, new BigDecimal("-1"))).isInstanceOf(BusinessRuleViolationException.class);
+    }
+
+    @Test
+    void shouldMoveAnOrderFromReservedToPaidToCompletedOnly() {
+
+        Sale order = orderOf("1", "85000");
+        order.price(null, null, null);
+
+        assertThatThrownBy(order::complete).isInstanceOf(InvalidStateTransitionException.class);
+        order.pay(PaymentMethod.TRANSFER, null);
+        assertThat(order.getStatus()).isEqualTo(SaleStatus.PAID);
+        assertThatThrownBy(() -> order.pay(PaymentMethod.CASH, new BigDecimal("100000"))).isInstanceOf(InvalidStateTransitionException.class);
+        order.complete();
+        assertThat(order.getStatus()).isEqualTo(SaleStatus.COMPLETED);
+        assertThatThrownBy(order::complete).isInstanceOf(InvalidStateTransitionException.class);
+    }
+
+    @Test
+    void shouldRequireAnOrderCustomerAndNeverCompleteAWalkIn() {
+
+        assertThatThrownBy(() -> Sale.order("INV-4", DAY, " ", "0812", null)).hasMessage("Customer name is required for an order");
+        assertThatThrownBy(() -> Sale.order("INV-4", DAY, "Bu Rina", null, null)).hasMessage("Customer phone is required for an order");
+
+        Sale walkIn = saleOf("1@85000");
+        walkIn.price(null, null);
+        walkIn.pay(PaymentMethod.QRIS, null);
+        assertThatThrownBy(walkIn::complete).isInstanceOf(InvalidStateTransitionException.class);
+    }
 }

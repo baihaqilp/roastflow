@@ -4,13 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, errorMessage } from '../api/client';
-import type { Sale } from '../api/types';
+import type { PaySaleRequest, PaymentMethod, Sale } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
 import { hasAnyRole, useSession } from '../auth/useSession';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState, QueryError } from '../components/States';
 import { today } from '../dates';
 import { PAYMENT_LABELS, SALE_STATUS_LABELS } from './cart';
+import { changeCentsOf, PaymentFields } from './PaymentFields';
 import { sellableKey } from './PosPage';
 import { rupiah } from './ProductsPage';
 
@@ -22,7 +23,19 @@ function quantityText(line: NonNullable<Sale['lines']>[number]): string {
 export function receiptText(sale: Sale): string {
   const rows = (sale.lines ?? []).map((line) => `${line.description} ${quantityText(line)} × ${rupiah.format(line.unitPrice ?? 0)} = ${rupiah.format(line.lineAmount ?? 0)}`);
   const discount = (sale.discount ?? 0) > 0 ? [`Diskon −${rupiah.format(sale.discount ?? 0)} (${sale.discountReason})`] : [];
-  return [`Nota ${sale.code} · ${sale.saleDate}`, ...rows, ...discount, `Total ${rupiah.format(sale.total ?? 0)} (${sale.paymentMethod ? PAYMENT_LABELS[sale.paymentMethod] : ''})`].join('\n');
+  const shipping = (sale.shippingFee ?? 0) > 0 ? [`Ongkir ${rupiah.format(sale.shippingFee ?? 0)}`] : [];
+  const paid = sale.paymentMethod ? PAYMENT_LABELS[sale.paymentMethod] : 'belum dibayar';
+  return [`Nota ${sale.code} · ${sale.saleDate}`, ...rows, ...discount, ...shipping, `Total ${rupiah.format(sale.total ?? 0)} (${paid})`].join('\n');
+}
+
+export const STATUS_COLORS: Record<NonNullable<Sale['status']>, string> = { RESERVED: 'yellow', PAID: 'blue', COMPLETED: 'green', CANCELED: 'red' };
+
+// Only the step the server would accept next is offered, like the processing batch screen.
+function nextOrderAction(sale: Sale): 'pay' | 'complete' | null {
+  if (sale.channel !== 'ORDER') return null;
+  if (sale.status === 'RESERVED') return 'pay';
+  if (sale.status === 'PAID') return 'complete';
+  return null;
 }
 
 export function SaleReceiptPage() {
@@ -30,6 +43,11 @@ export function SaleReceiptPage() {
   const session = useSession();
   const narrow = useMediaQuery('(max-width: 600px)');
   const [canceling, setCanceling] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const complete = useApiMutation(() => api<Sale>('POST', `/api/v1/sales/${id}/complete`), {
+    invalidate: [['sales']],
+    success: (done) => `Pesanan ${done.code} selesai`,
+  });
   const sale = useQuery({ queryKey: ['sales', id], queryFn: () => api<Sale>('GET', `/api/v1/sales/${id}`) });
 
   if (sale.isPending) return <LoadingState label="Memuat nota…" />;
@@ -49,7 +67,7 @@ export function SaleReceiptPage() {
     <Stack>
       <Group justify="space-between">
         <PageTitle>{`Nota ${data.code ?? ''}`}</PageTitle>
-        {data.status && <Badge color={data.status === 'CANCELED' ? 'red' : 'green'}>{SALE_STATUS_LABELS[data.status]}</Badge>}
+        {data.status && <Badge color={STATUS_COLORS[data.status]}>{SALE_STATUS_LABELS[data.status]}</Badge>}
       </Group>
       {data.status === 'CANCELED' && (
         <Alert color="red" title="Transaksi dibatalkan">
@@ -61,6 +79,14 @@ export function SaleReceiptPage() {
           <Text size="sm" c="dimmed">
             {data.saleDate}
           </Text>
+          {data.channel === 'ORDER' && (
+            <Stack gap={0}>
+              <Text size="sm" fw={600}>
+                {data.customerName} · {data.customerPhone}
+              </Text>
+              {data.customerAddress && <Text size="sm">{data.customerAddress}</Text>}
+            </Stack>
+          )}
           {data.lines?.map((line) => (
             <Group key={line.lineNo} justify="space-between" wrap="nowrap" align="flex-start">
               <Stack gap={0}>
@@ -85,6 +111,12 @@ export function SaleReceiptPage() {
               <Text size="sm">−{rupiah.format(data.discount ?? 0)}</Text>
             </Group>
           )}
+          {(data.shippingFee ?? 0) > 0 && (
+            <Group justify="space-between">
+              <Text size="sm">Ongkir</Text>
+              <Text size="sm">{rupiah.format(data.shippingFee ?? 0)}</Text>
+            </Group>
+          )}
           <Group justify="space-between">
             <Text fw={700}>Total</Text>
             <Text fw={700}>{rupiah.format(data.total ?? 0)}</Text>
@@ -97,8 +129,17 @@ export function SaleReceiptPage() {
           )}
         </Stack>
       </Card>
+      {complete.error && <Alert color="red">{errorMessage(complete.error)}</Alert>}
       <Group className="no-print">
-        <Button onClick={() => window.print()}>Cetak</Button>
+        {nextOrderAction(data) === 'pay' && <Button onClick={() => setPaying(true)}>Tandai dibayar</Button>}
+        {nextOrderAction(data) === 'complete' && (
+          <Button onClick={() => complete.mutate(undefined)} loading={complete.isPending}>
+            Tandai selesai
+          </Button>
+        )}
+        <Button variant={nextOrderAction(data) ? 'light' : 'filled'} onClick={() => window.print()}>
+          Cetak
+        </Button>
         <Button variant="light" onClick={() => void share()}>
           Bagikan
         </Button>
@@ -111,6 +152,9 @@ export function SaleReceiptPage() {
           </Button>
         )}
       </Group>
+      <Modal opened={paying} onClose={() => setPaying(false)} title={`Pembayaran ${data.code}`} fullScreen={narrow}>
+        <PayForm sale={data} onDone={() => setPaying(false)} />
+      </Modal>
       <Modal opened={canceling} onClose={() => setCanceling(false)} title={`Batalkan ${data.code}`} fullScreen={narrow}>
         <CancelForm sale={data} onDone={() => setCanceling(false)} />
       </Modal>
@@ -139,6 +183,36 @@ function CancelForm({ sale, onDone }: { sale: Sale; onDone: () => void }) {
         <Textarea label="Alasan" maxLength={500} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.currentTarget.value })} required />
         <Button type="submit" color="red.9" loading={cancel.isPending}>
           Batalkan transaksi
+        </Button>
+      </Stack>
+    </form>
+  );
+}
+
+function PayForm({ sale, onDone }: { sale: Sale; onDone: () => void }) {
+  const [payment, setPayment] = useState<PaymentMethod>('TRANSFER');
+  const [cash, setCash] = useState<number | undefined>();
+  const totalCents = Math.round((sale.total ?? 0) * 100);
+  const change = changeCentsOf(cash, totalCents);
+  const short = payment === 'CASH' && (change === null || change < 0);
+  const pay = useApiMutation((request: PaySaleRequest) => api<Sale>('POST', `/api/v1/sales/${sale.id}/pay`, request), {
+    invalidate: [['sales']],
+    success: (paid) => `Pesanan ${paid.code} dibayar`,
+    onSuccess: onDone,
+  });
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        pay.mutate({ paymentMethod: payment, cashReceived: payment === 'CASH' ? cash : undefined });
+      }}
+    >
+      <Stack>
+        {pay.error && <Alert color="red">{errorMessage(pay.error)}</Alert>}
+        <Text fw={700}>Total {rupiah.format(sale.total ?? 0)}</Text>
+        <PaymentFields payment={payment} onPayment={setPayment} onCash={setCash} changeCents={change} />
+        <Button type="submit" disabled={short} loading={pay.isPending}>
+          Simpan pembayaran
         </Button>
       </Stack>
     </form>

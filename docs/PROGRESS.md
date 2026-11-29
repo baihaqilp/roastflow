@@ -3,7 +3,7 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-28 (Phase 5 selesai, kecuali traceability maju)
+**Terakhir diperbarui:** 2026-11-30 (POS tahap 1–4 selesai)
 
 ## Posisi sekarang
 
@@ -85,7 +85,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Tahap 1: peran `CASHIER`, produk kemasan (harga per pcs), harga curah per kg per lot (V20); layar Owner "Produk & harga"; kasir dibuat dari layar Pengguna. Mutation check 2 → test gagal. `./mvnw clean verify` 481/481
 - [x] Tahap 2: pengemasan roasted lot → pcs produk (V21), ledger `OUT_PACKAGING` + `IN PACKAGED_COFFEE`, susut kemasan dilaporkan, layar Pengemasan (Owner + operator roasting). Mutation check 2 → test gagal (tanpa lock 3/3). `./mvnw clean verify` 495/495
 - [x] Tahap 3: penjualan langsung + nota + batal Owner (V22), FIFO kemasan, concurrency stok terakhir; layar Kasir, Nota (cetak/bagikan), Penjualan + ringkasan harian Owner. Mutation check 4 + 1 frontend → test gagal. `./mvnw clean verify` 512/512
-- [ ] Tahap 4: pesanan online/WA (Dipesan → Dibayar → Selesai)
+- [x] Tahap 4: pesanan online/WA (Dipesan → Dibayar → Selesai), tanpa migration; layar Pesanan, mode Pesanan WA di Kasir, aksi bayar/selesai di Nota. Mutation check 2 → test gagal. `./mvnw clean verify` 521/521. **POS versi pertama selesai.**
 
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
 - [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
@@ -165,7 +165,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah POS tahap 3 → **512/512 lulus** (JDK 21); frontend 62/62 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,7%, branch 87,9% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-30 setelah POS tahap 4 → **521/521 lulus** (JDK 21); frontend 65/65 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,2% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -179,6 +179,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-30 — POS tahap 4 (ADR-031), tanpa migration. **API baru (OWNER, CASHIER):** `POST /sales/orders`, `/sales/{id}/pay`, `/sales/{id}/complete`; filter `GET /sales?channel=&status=`. **Dua bug ditemukan E2E dan diperbaiki:** (1) zona waktu — container UTC menolak tanggal hari ini antara 00.00–07.00 WIB di semua form; kini `TZ` dari `ROASTFLOW_TIMEZONE` (default `Asia/Jakarta`) dan `Clock.systemDefaultZone()`, dibuktikan E2E gagal → lulus pada 00.03 WIB; (2) menu Owner lebih tinggi dari layar HP dan tidak bisa digulir, tombol Keluar tak terjangkau — kini `ScrollArea`. Hasil: `./mvnw clean verify` 521/521, coverage baris 95,8% / branch 88,2%, frontend 65/65, E2E 2/2 (pesanan dibuat → dibayar QRIS → selesai, axe di Pesanan), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 3 (ADR-031), migration **V22** (kolom pesanan sudah disiapkan untuk tahap 4). **API baru:** `/sales` (OWNER, CASHIER), `/sales/summary` + `/sales/{id}/cancel` (OWNER). **Contract baru (`MANDATORY`, lock):** `RoastedCoffeeLotService.consumeForSale/returnFromSale`, `GreenBeanLotService.consumeForSale/returnFromSale` (GOOD saja), `findByIds`. **Ledger:** `OUT_SALE`; pembatalan `IN` reference `SALE_CANCELLATION`. **Perbaikan umum:** parameter wajib yang hilang kini 400, bukan 500. Kasir langsung diarahkan ke layar Kasir setelah login. Hasil: `./mvnw clean verify` 512/512, coverage baris 95,7% / branch 87,9%, frontend 62/62, E2E 2/2 (jual kemasan + curah, nota, batal, rekonsiliasi cocok, axe di 3 layar baru), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 2 (ADR-031), migration **V21**. **API baru (OWNER, ROASTING_OPERATOR):** `/packaging-runs`, `/packaging-runs/products` (tanpa harga). **Aturan peran:** `/packaging-runs/**` ditambahkan ke aturan roasting. **Contract baru:** `RoastedCoffeeLotService.consumeForPackaging` (`MANDATORY`, lock), `findSummaries` (satu query dengan batch); `RoastedCoffeeLotSummary` kini memuat tanggal roasting. **Ledger:** jenis lot `PACKAGED_COFFEE`, tipe `OUT_PACKAGING` (nama dikunci `InventoryEnumPersistenceTest`). Hasil: `./mvnw clean verify` 495/495, coverage baris 95,8% / branch 89,1%, frontend 53/53, E2E 2/2 (pengemasan + axe, rekonsiliasi tetap "Semua cocok"), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 1 (ADR-031), migration **V20**, modul baru `sales`, peran baru `CASHIER` (semua disetujui lewat plan mode). **API baru (OWNER):** `/products`, `/bulk-prices`. **Contract baru (read):** `RoastedCoffeeLotService.findSummary`. Kasir belum punya layar selain Ganti password (layar Kasir di tahap 3). `BackupRestoreIntegrationTest` kini membaca nomor migration terakhir dari folder migration, bukan angka tetap. Batas yang diketahui: layar harga curah memuat 100 lot/harga pertama. Hasil: `./mvnw clean verify` 481/481, coverage baris 95,9% / branch 88,8%, frontend 47/47, E2E 2/2 (produk + harga curah + axe), 0 `localhost:5432`.

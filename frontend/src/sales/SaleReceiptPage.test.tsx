@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setSession } from '../auth/session';
 import { jsonResponse, renderRoute } from '../test/render';
@@ -50,6 +51,27 @@ it('lets only the owner cancel', async () => {
   render();
 
   expect(await screen.findByRole('button', { name: 'Batalkan' })).toBeInTheDocument();
+});
+
+it('offers only the next step of an order and records the payment', async () => {
+  const order = { ...sale, channel: 'ORDER', status: 'RESERVED', paymentMethod: undefined, cashReceived: undefined, changeDue: undefined,
+    customerName: 'Bu Rina', customerPhone: '0812-3456', customerAddress: 'Jl. Melati 3', shippingFee: 15000 };
+  const fetchMock = vi.fn(async (_path: string, init?: RequestInit) =>
+    init?.method === 'POST' ? jsonResponse(200, { ...order, status: 'PAID', paymentMethod: 'TRANSFER' }) : jsonResponse(200, order),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  setSession(token('CASHIER'));
+  render();
+
+  expect(await screen.findByText('Bu Rina · 0812-3456')).toBeInTheDocument();
+  expect(screen.getByText('Ongkir')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Tandai selesai' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Tandai dibayar' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan pembayaran' }));
+
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/sales/s1/pay', expect.objectContaining({ body: JSON.stringify({ paymentMethod: 'TRANSFER' }) })),
+  );
 });
 
 it('writes the same receipt as plain text for sharing', () => {

@@ -1,4 +1,4 @@
-import { AppShell, Burger, Button, Group, NavLink, Stack, Text } from '@mantine/core';
+import { AppShell, Burger, Button, Group, NavLink, ScrollArea, Stack, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { NavLink as RouterLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { logout } from '../api/client';
@@ -33,6 +33,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Penjualan',
     items: [
       { to: '/pos', label: 'Kasir', roles: ['OWNER', 'CASHIER'] },
+      { to: '/orders', label: 'Pesanan', roles: ['OWNER', 'CASHIER'] },
       { to: '/sales', label: 'Penjualan', roles: ['OWNER', 'CASHIER'] },
     ],
   },
@@ -80,7 +81,8 @@ export function AppLayout() {
           </Group>
         </AppShell.Header>
         <AppShell.Navbar p="sm" id="app-nav" aria-label="Navigasi utama">
-          <Stack justify="space-between" h="100%">
+          {/* The owner's menu is taller than a phone screen: the links scroll, sign-out stays in view. */}
+          <AppShell.Section grow component={ScrollArea} type="auto">
             <Stack gap="md">
               {NAV_GROUPS.map((group) => {
                 const items = group.items.filter((item) => hasAnyRole(session, ...item.roles));
@@ -109,6 +111,8 @@ export function AppLayout() {
                 );
               })}
             </Stack>
+          </AppShell.Section>
+          <AppShell.Section pt="sm">
             <Stack gap="xs">
               <Text size="xs" c="dimmed">
                 {session?.roles.map((role) => ROLE_LABELS[role]).join(', ')}
@@ -117,7 +121,7 @@ export function AppLayout() {
                 Keluar
               </Button>
             </Stack>
-          </Stack>
+          </AppShell.Section>
         </AppShell.Navbar>
         <AppShell.Main id="main" tabIndex={-1}>
           <Outlet />

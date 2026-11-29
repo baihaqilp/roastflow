@@ -10,6 +10,7 @@ import { EmptyState, LoadingState, QueryError } from '../components/States';
 import { today } from '../dates';
 import { PAYMENT_LABELS, SALE_STATUS_LABELS } from './cart';
 import { rupiah } from './ProductsPage';
+import { STATUS_COLORS } from './SaleReceiptPage';
 
 export function SalesPage() {
   const session = useSession();
@@ -67,13 +68,16 @@ export function SalesPage() {
         <Card key={sale.id} withBorder component={Link} to={`/sales/${sale.id}`}>
           <Group justify="space-between" wrap="nowrap">
             <Stack gap={0}>
-              <Text fw={600}>{sale.code}</Text>
+              <Text fw={600}>
+                {sale.code}
+                {sale.customerName ? ` · ${sale.customerName}` : ''}
+              </Text>
               <Text size="sm" c="dimmed">
                 {sale.paymentMethod ? PAYMENT_LABELS[sale.paymentMethod] : 'Belum dibayar'}
               </Text>
             </Stack>
             <Group gap="xs" wrap="nowrap">
-              {sale.status && <Badge color={sale.status === 'CANCELED' ? 'red' : 'green'}>{SALE_STATUS_LABELS[sale.status]}</Badge>}
+              {sale.status && <Badge color={STATUS_COLORS[sale.status]}>{SALE_STATUS_LABELS[sale.status]}</Badge>}
               <Text fw={600}>{rupiah.format(sale.total ?? 0)}</Text>
             </Group>
           </Group>
