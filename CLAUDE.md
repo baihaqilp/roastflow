@@ -189,7 +189,7 @@ Aturan:
 | --- | --- |
 | `MethodArgumentNotValidException`, `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException` | 400 |
 | `AuthenticationFailedException`, token tidak ada/tidak valid/kedaluwarsa (filter security) | 401 |
-| Peran tidak berhak (filter security) | 403 |
+| Peran tidak berhak (filter security), `CrossSiteRequestException` (refresh/logout dengan cookie dari origin lain, ADR-029) | 403 |
 | `ResourceNotFoundException`, `NoResourceFoundException`, `NoHandlerFoundException` | 404 |
 | `HttpRequestMethodNotSupportedException` | 405 |
 | `DuplicateResourceException`, `InvalidStateTransitionException`, `DataIntegrityViolationException`, `PessimisticLockingFailureException` (lock timeout 3 s / deadlock) | 409 |

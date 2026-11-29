@@ -33,6 +33,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(CrossSiteRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleCrossSiteRequest(
+            CrossSiteRequestException exception,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.FORBIDDEN, exception.getMessage(), request);
+    }
+
     @ExceptionHandler(TooManyLoginAttemptsException.class)
     public ResponseEntity<ApiErrorResponse> handleTooManyLoginAttempts(
             TooManyLoginAttemptsException exception,

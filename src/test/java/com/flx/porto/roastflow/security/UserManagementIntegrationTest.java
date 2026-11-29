@@ -191,7 +191,8 @@ class UserManagementIntegrationTest {
     // Each test logs in from its own address so login throttling in the shared context never interferes.
     private MockHttpServletRequestBuilder loginRequest(String username, String password) throws Exception {
         String address = "10.9." + (Math.abs(username.hashCode()) % 250) + ".1";
-        return post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        // These tests exercise the body transport; the cookie transport is covered by RefreshTokenCookieIntegrationTest.
+        return post("/api/v1/auth/login").header("X-Refresh-Token-Transport", "body").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(java.util.Map.of("username", username, "password", password)))
                 .with(request -> {
                     request.setRemoteAddr(address);

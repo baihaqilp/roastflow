@@ -232,7 +232,8 @@ class SecurityIntegrationTest {
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder loginRequest(String username, String password) {
-        return post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        // These tests exercise the body transport; the cookie transport is covered by RefreshTokenCookieIntegrationTest.
+        return post("/api/v1/auth/login").header("X-Refresh-Token-Transport", "body").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}");
     }
 }

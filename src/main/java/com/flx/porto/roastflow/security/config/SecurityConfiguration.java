@@ -39,8 +39,11 @@ public class SecurityConfiguration {
             @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled
     ) throws Exception {
         http
-                // Bearer tokens in a header are not sent automatically by browsers, so CSRF does not apply.
+                // API calls carry a bearer header, which browsers never attach on their own. The one cookie (refresh token)
+                // is SameSite=Strict, scoped to /api/v1/auth and checked with Sec-Fetch-Site in AuthController.
                 .csrf(csrf -> csrf.disable())
+                // Frontend and API share one origin behind Caddy, so no cross-origin access is granted (ADR-029).
+                .cors(cors -> cors.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
                     // A browser cannot attach a bearer token when opening Swagger UI, so the docs are public while enabled.
