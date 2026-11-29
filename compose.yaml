@@ -39,7 +39,9 @@ services:
     restart: unless-stopped
 
   caddy:
-    image: caddy:2
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
     depends_on:
       - app
     environment:
@@ -47,7 +49,6 @@ services:
     ports:
       - "${HTTPS_PORT:-8443}:443"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
     restart: unless-stopped
 

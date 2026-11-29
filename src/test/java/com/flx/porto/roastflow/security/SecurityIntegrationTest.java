@@ -113,6 +113,7 @@ class SecurityIntegrationTest {
         String token = accessToken(createUser(Role.PROCESSING_OPERATOR));
 
         mockMvc.perform(get("/api/v1/processing-batches").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/processing-batches/methods").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/cherry-lots").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/purchases").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/roasting-batches").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());

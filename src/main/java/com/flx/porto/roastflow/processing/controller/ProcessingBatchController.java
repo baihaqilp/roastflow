@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.List;
+import com.flx.porto.roastflow.processing.common.ProcessingMethod;
+import com.flx.porto.roastflow.processing.model.dto.ProcessingMethodResponse;
+import java.util.Arrays;
 import java.util.UUID;
 
 @RestController
@@ -49,6 +52,11 @@ public class ProcessingBatchController {
     @GetMapping
     public PageResponse<ProcessingBatchResponse> findAll(@Valid PageQuery query) {
         return processingBatchService.findAll(query);
+    }
+
+    @GetMapping("/methods")
+    public List<ProcessingMethodResponse> methods() {
+        return Arrays.stream(ProcessingMethod.values()).map(ProcessingMethodResponse::from).toList();
     }
 
     @GetMapping("/{id}")

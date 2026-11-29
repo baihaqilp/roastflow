@@ -33,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,6 +49,18 @@ class ProcessingBatchControllerTest {
 
     @MockitoBean
     private ProcessingBatchService processingBatchService;
+
+    // The literal path must win over /{id}; otherwise "methods" would fail UUID conversion with 400.
+    @Test
+    void shouldListStepsBeforeDryingPerMethod() throws Exception {
+        mockMvc.perform(get("/api/v1/processing-batches/methods"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[?(@.method == 'WASHED')].stepsBeforeDrying[*]")
+                        .value(org.hamcrest.Matchers.contains("DEPULPING", "SORTING", "WASHING", "SOAKING")))
+                .andExpect(jsonPath("$[?(@.method == 'NATURAL')].stepsBeforeDrying[*]")
+                        .value(org.hamcrest.Matchers.contains("SORTING")));
+    }
 
     @Test
     void shouldStartProcessing() throws Exception {

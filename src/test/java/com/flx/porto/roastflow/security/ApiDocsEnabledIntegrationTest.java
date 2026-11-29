@@ -50,6 +50,19 @@ class ApiDocsEnabledIntegrationTest {
         mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
     }
 
+    // The frontend generates its TypeScript types from this file (npm run gen:api), so they follow the real controllers.
+    @Test
+    void shouldExportSpecForFrontendTypes() throws Exception {
+        String spec = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        java.nio.file.Path target = java.nio.file.Path.of("target", "openapi", "openapi.json");
+        java.nio.file.Files.createDirectories(target.getParent());
+        java.nio.file.Files.writeString(target, spec);
+        org.assertj.core.api.Assertions.assertThat(spec).contains("\"/api/v1/processing-batches/methods\"");
+    }
+
     @Test
     void shouldStillRequireTokenForApiWhenDocsAreEnabled() throws Exception {
 

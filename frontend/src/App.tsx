@@ -1,0 +1,57 @@
+import { Center, Loader } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router';
+import { refreshSession } from './api/client';
+import { hasAnyRole, useSession } from './auth/useSession';
+import { AppLayout } from './layout/AppLayout';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { LoginPage } from './pages/LoginPage';
+import { ProcessingBatchDetailPage } from './processing/ProcessingBatchDetailPage';
+import { ProcessingBatchesPage } from './processing/ProcessingBatchesPage';
+
+function RequireSession() {
+  const session = useSession();
+  return session ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+function Home() {
+  const session = useSession();
+  if (hasAnyRole(session, 'OWNER', 'PROCESSING_OPERATOR')) return <Navigate to="/processing-batches" replace />;
+  return <Navigate to="/change-password" replace />;
+}
+
+const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <RequireSession />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <Home /> },
+          { path: 'processing-batches', element: <ProcessingBatchesPage /> },
+          { path: 'processing-batches/:id', element: <ProcessingBatchDetailPage /> },
+          { path: 'change-password', element: <ChangePasswordPage /> },
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
+    ],
+  },
+]);
+
+// A reload loses the in-memory access token; the HttpOnly refresh cookie restores the session once at start-up.
+export function App() {
+  const [restoring, setRestoring] = useState(true);
+  useEffect(() => {
+    void refreshSession().finally(() => setRestoring(false));
+  }, []);
+
+  if (restoring) {
+    return (
+      <Center h="100vh">
+        <Loader />
+      </Center>
+    );
+  }
+  return <RouterProvider router={router} />;
+}
