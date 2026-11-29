@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/code-formats/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -324,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/code-formats/{type}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cherry-lots": {
         parameters: {
             query?: never;
@@ -612,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/code-formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findAll_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cherry-lots/{id}": {
         parameters: {
             query?: never;
@@ -632,6 +680,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateCodeFormatRequest: {
+            pattern: string;
+        };
+        CodeFormatResponse: {
+            /** @enum {string} */
+            codeType?: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH";
+            pattern?: string;
+            nextExample?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         CreateUserRequest: {
             username: string;
             password: string;
@@ -668,7 +727,7 @@ export interface components {
             updatedAt?: string;
         };
         CreateRoastingBatchRequest: {
-            batchCode: string;
+            batchCode?: string;
             /** Format: uuid */
             greenBeanLotId: string;
             /** Format: date */
@@ -764,7 +823,7 @@ export interface components {
         CreateProcessingBatchRequest: {
             /** Format: uuid */
             cherryLotId: string;
-            batchCode: string;
+            batchCode?: string;
             /** @enum {string} */
             processingMethod: "NATURAL" | "HONEY" | "WASHED" | "ANAEROBIC_NATURAL";
             inputWeightKg: number;
@@ -835,7 +894,7 @@ export interface components {
             dryingEndDate: string;
             /** Format: date */
             hullingDate: string;
-            greenBeanLotCode: string;
+            greenBeanLotCode?: string;
         };
         CancelProcessingBatchRequest: {
             /** Format: date */
@@ -845,7 +904,7 @@ export interface components {
         CreateGreenBeanLotRequest: {
             /** Format: uuid */
             purchaseId: string;
-            lotCode: string;
+            lotCode?: string;
             initialWeightKg: number;
             /** @enum {string} */
             processingMethod: "NATURAL" | "HONEY" | "WASHED" | "ANAEROBIC_NATURAL";
@@ -953,10 +1012,14 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        CodeFormatPreviewResponse: {
+            pattern?: string;
+            nextExample?: string;
+        };
         CreateCherryLotRequest: {
             /** Format: uuid */
             purchaseId: string;
-            lotCode: string;
+            lotCode?: string;
             initialWeightKg: number;
         };
         CherryLotResponse: {
@@ -1306,6 +1369,32 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCodeFormatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CodeFormatResponse"];
+                };
+            };
+        };
+    };
     findAll: {
         parameters: {
             query: {
@@ -2087,6 +2176,32 @@ export interface operations {
             };
         };
     };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "SORTED_GOOD" | "SORTED_DEFECT" | "ROASTING_BATCH";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCodeFormatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CodeFormatPreviewResponse"];
+                };
+            };
+        };
+    };
     findAll_8: {
         parameters: {
             query: {
@@ -2510,6 +2625,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CoffeeVarietyResponse"];
+                };
+            };
+        };
+    };
+    findAll_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CodeFormatResponse"][];
                 };
             };
         };

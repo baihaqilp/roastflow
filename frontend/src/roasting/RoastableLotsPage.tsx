@@ -93,7 +93,7 @@ function RoastForm({ lot, onDone }: { lot: GreenBeanLot; onDone: () => void }) {
     <form onSubmit={handleSubmit}>
       <Stack>
         {create.error && <Alert color="red">{errorMessage(create.error)}</Alert>}
-        <TextInput label="Kode roasting" maxLength={50} value={form.batchCode ?? ''} onChange={(e) => setForm({ ...form, batchCode: e.currentTarget.value })} required />
+        <TextInput label="Kode roasting" description="Kosongkan untuk dibuat otomatis" maxLength={50} value={form.batchCode ?? ''} onChange={(e) => setForm({ ...form, batchCode: e.currentTarget.value })} />
         <TextInput
           type="date"
           label="Tanggal roasting"

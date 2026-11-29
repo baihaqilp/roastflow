@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.roasting.service.impl;
 
+import com.flx.porto.roastflow.codeformat.common.CodeType;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import java.util.stream.Collectors;
 import java.util.function.Function;
 import java.util.Map;
@@ -39,13 +41,16 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
     private final RoastedCoffeeLotRepository roastedCoffeeLotRepository;
     private final GreenBeanLotService greenBeanLotService;
     private final InventoryService inventoryService;
+    private final CodeFormatService codeFormatService;
 
     public RoastingBatchServiceImpl(
             RoastingBatchRepository roastingBatchRepository,
             RoastedCoffeeLotRepository roastedCoffeeLotRepository,
             GreenBeanLotService greenBeanLotService,
-            InventoryService inventoryService
+            InventoryService inventoryService,
+            CodeFormatService codeFormatService
     ) {
+        this.codeFormatService = codeFormatService;
         this.roastingBatchRepository = roastingBatchRepository;
         this.roastedCoffeeLotRepository = roastedCoffeeLotRepository;
         this.greenBeanLotService = greenBeanLotService;
@@ -56,8 +61,9 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
     @Override
     public RoastingBatchResponse create(CreateRoastingBatchRequest request) {
 
-        if (roastingBatchRepository.existsByBatchCodeIgnoreCase(request.batchCode())) {
-            throw new DuplicateResourceException("Roasting batch already exists: " + request.batchCode());
+        String manualCode = request.batchCode() == null ? "" : request.batchCode().trim();
+        if (!manualCode.isEmpty() && roastingBatchRepository.existsByBatchCodeIgnoreCase(manualCode)) {
+            throw new DuplicateResourceException("Roasting batch already exists: " + manualCode);
         }
 
         GreenBeanLot greenBeanLot = greenBeanLotService.consumeForRoasting(
@@ -66,8 +72,13 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
                 request.roastDate()
         );
 
+        String batchCode = manualCode.isEmpty()
+                ? codeFormatService.generate(CodeType.ROASTING_BATCH, request.roastDate(), Map.of(),
+                        roastingBatchRepository::existsByBatchCodeIgnoreCase)
+                : manualCode;
+
         RoastingBatch batch = roastingBatchRepository.save(new RoastingBatch(
-                request.batchCode(),
+                batchCode,
                 greenBeanLot,
                 request.roastDate(),
                 request.inputWeightKg(),

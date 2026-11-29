@@ -70,3 +70,7 @@ export type PurchaseForwardTrace = Schemas['PurchaseForwardTraceResponse'];
 export type FarmForwardTrace = Schemas['FarmForwardTraceResponse'];
 export type ForwardTraceSummary = Schemas['ForwardTraceSummary'];
 export type GreenBeanLotNode = Schemas['GreenBeanLotNode'];
+
+export type CodeFormat = Schemas['CodeFormatResponse'];
+export type CodeType = NonNullable<CodeFormat['codeType']>;
+export type CodeFormatPreview = Schemas['CodeFormatPreviewResponse'];

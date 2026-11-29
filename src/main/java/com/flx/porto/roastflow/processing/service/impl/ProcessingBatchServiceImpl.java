@@ -1,6 +1,8 @@
 package com.flx.porto.roastflow.processing.service.impl;
 
 import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.codeformat.common.CodeType;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
@@ -29,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -55,6 +58,7 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     private final InventoryService inventoryService;
     private final ProcessingStepRepository processingStepRepository;
     private final AuditorAware<UUID> auditorAware;
+    private final CodeFormatService codeFormatService;
 
     public ProcessingBatchServiceImpl(
             ProcessingBatchRepository processingBatchRepository,
@@ -62,9 +66,11 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
             GreenBeanLotService greenBeanLotService,
             InventoryService inventoryService,
             ProcessingStepRepository processingStepRepository,
-            AuditorAware<UUID> auditorAware
+            AuditorAware<UUID> auditorAware,
+            CodeFormatService codeFormatService
     ) {
         this.auditorAware = auditorAware;
+        this.codeFormatService = codeFormatService;
         this.processingStepRepository = processingStepRepository;
         this.processingBatchRepository = processingBatchRepository;
         this.cherryLotService = cherryLotService;
@@ -76,12 +82,9 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
     @Override
     public ProcessingBatchResponse create(CreateProcessingBatchRequest request) {
 
-        if (processingBatchRepository.existsByBatchCodeIgnoreCase(
-                request.batchCode())) {
-
-            throw new DuplicateResourceException(
-                    "Processing batch already exists: "
-                            + request.batchCode());
+        String manualCode = request.batchCode() == null ? "" : request.batchCode().trim();
+        if (!manualCode.isEmpty() && processingBatchRepository.existsByBatchCodeIgnoreCase(manualCode)) {
+            throw new DuplicateResourceException("Processing batch already exists: " + manualCode);
         }
 
         CherryLot cherryLot = cherryLotService.consumeForProcessing(
@@ -90,9 +93,15 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
                 request.startDate()
         );
 
+        String batchCode = manualCode.isEmpty()
+                ? codeFormatService.generate(CodeType.PROCESSING_BATCH, request.startDate(),
+                        Map.of("METHOD", request.processingMethod().codeAbbreviation()),
+                        processingBatchRepository::existsByBatchCodeIgnoreCase)
+                : manualCode;
+
         ProcessingBatch batch = new ProcessingBatch(
                 cherryLot,
-                request.batchCode(),
+                batchCode,
                 request.processingMethod(),
                 request.inputWeightKg(),
                 request.startDate()

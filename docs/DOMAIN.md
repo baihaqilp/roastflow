@@ -108,6 +108,8 @@ Rekonsiliasi (`GET /api/v1/inventory/reconciliation`): saldo ledger per lot haru
 - Endpoint mundur (ADR-019): `GET /api/v1/roasting-batches/{id}/traceability`, `GET /api/v1/green-bean-lots/{id}/traceability`.
 - Endpoint maju (ADR-028): `GET /api/v1/traceability/purchases/{id}`, `GET /api/v1/traceability/farms/{id}` — pohon sampai setiap roasting dan disposisi, plus total green bean masuk stok dan roasted output.
 
+- **Kode lot/batch (ADR-030):** dibuat otomatis dari format Owner bila kolom kode dikosongkan, misalnya `CH-2026-0001`; tahun di kode adalah tahun kejadian (beli, mulai proses, hulling, sortir, roasting) dan nomor urut mulai dari 1 setiap tahun. Hasil sortir memakai kode lot induk (`GB-2026-0001-G1`). Kode manual tetap boleh, asal belum dipakai.
+
 ## 9. Aktor
 
 - **Owner** — semua data, laporan, biaya.
@@ -128,6 +130,7 @@ Akses (ADR-021, deny-by-default):
 | Rekonsiliasi inventory | ✅ | ❌ | ❌ |
 | Traceability maju (purchase/farm → roasting) | ✅ | ❌ | ❌ |
 | Kelola user (tambah operator, nonaktif, reset password) | ✅ | ❌ | ❌ |
+| Atur format kode lot/batch (kode otomatis tetap dipakai semua peran) | ✅ | ❌ | ❌ |
 | Ganti password sendiri | ✅ | ✅ | ✅ |
 
 ## 10. Kandidat entity

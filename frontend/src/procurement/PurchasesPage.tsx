@@ -4,9 +4,11 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, errorMessage } from '../api/client';
 import type {
+  CherryLot,
   CreateCherryLotRequest,
   CreateGreenBeanLotRequest,
   CreatePurchaseRequest,
+  GreenBeanLot,
   ProcessingMethod,
   Purchase,
   PurchaseCommodity,
@@ -134,9 +136,9 @@ function CreatePurchaseForm({ onDone }: { onDone: () => void }) {
 
 function CherryLotForm({ purchase, onDone }: { purchase: Purchase; onDone: () => void }) {
   const [form, setForm] = useState<Partial<CreateCherryLotRequest>>({ purchaseId: purchase.id });
-  const create = useApiMutation((request: CreateCherryLotRequest) => api('POST', '/api/v1/cherry-lots', request), {
+  const create = useApiMutation((request: CreateCherryLotRequest) => api<CherryLot>('POST', '/api/v1/cherry-lots', request), {
     invalidate: [['cherry-lots']],
-    success: () => `Cherry lot ${form.lotCode} dibuat`,
+    success: (lot) => `Cherry lot ${lot.lotCode} dibuat`,
     onSuccess: onDone,
   });
   function handleSubmit(event: FormEvent) {
@@ -150,7 +152,7 @@ function CherryLotForm({ purchase, onDone }: { purchase: Purchase; onDone: () =>
           Purchase {purchase.totalWeightKg} kg dari {purchase.supplierName}. Total semua lot tidak boleh melebihi berat purchase.
         </Text>
         {create.error && <Alert color="red">{errorMessage(create.error)}</Alert>}
-        <TextInput label="Kode cherry lot" maxLength={50} value={form.lotCode ?? ''} onChange={(e) => setForm({ ...form, lotCode: e.currentTarget.value })} required />
+        <TextInput label="Kode cherry lot" description="Kosongkan untuk dibuat otomatis" maxLength={50} value={form.lotCode ?? ''} onChange={(e) => setForm({ ...form, lotCode: e.currentTarget.value })} />
         <WeightInput label="Berat (kg)" min={0.001} max={purchase.totalWeightKg} onChange={(kg) => setForm({ ...form, initialWeightKg: kg })} required />
         <Button type="submit" loading={create.isPending}>
           Simpan
@@ -162,9 +164,9 @@ function CherryLotForm({ purchase, onDone }: { purchase: Purchase; onDone: () =>
 
 function GreenBeanLotForm({ purchase, onDone }: { purchase: Purchase; onDone: () => void }) {
   const [form, setForm] = useState<Partial<CreateGreenBeanLotRequest>>({ purchaseId: purchase.id });
-  const create = useApiMutation((request: CreateGreenBeanLotRequest) => api('POST', '/api/v1/green-bean-lots', request), {
+  const create = useApiMutation((request: CreateGreenBeanLotRequest) => api<GreenBeanLot>('POST', '/api/v1/green-bean-lots', request), {
     invalidate: [['green-bean-lots']],
-    success: () => `Lot green bean ${form.lotCode} dibuat`,
+    success: (lot) => `Lot green bean ${lot.lotCode} dibuat`,
     onSuccess: onDone,
   });
   function handleSubmit(event: FormEvent) {
@@ -178,7 +180,7 @@ function GreenBeanLotForm({ purchase, onDone }: { purchase: Purchase; onDone: ()
           Pembelian green bean {purchase.totalWeightKg} kg dari {purchase.supplierName}.
         </Text>
         {create.error && <Alert color="red">{errorMessage(create.error)}</Alert>}
-        <TextInput label="Kode lot" maxLength={50} value={form.lotCode ?? ''} onChange={(e) => setForm({ ...form, lotCode: e.currentTarget.value })} required />
+        <TextInput label="Kode lot" description="Kosongkan untuk dibuat otomatis" maxLength={50} value={form.lotCode ?? ''} onChange={(e) => setForm({ ...form, lotCode: e.currentTarget.value })} />
         <WeightInput label="Berat (kg)" min={0.001} max={purchase.totalWeightKg} onChange={(kg) => setForm({ ...form, initialWeightKg: kg })} required />
         <Select
           label="Metode proses (dari penjual)"

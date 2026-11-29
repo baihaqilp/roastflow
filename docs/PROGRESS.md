@@ -47,7 +47,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Sorting di `greenbean/` (ADR-016)
 - [x] Sorting (V14): `POST/GET /green-bean-lots/{id}/sortings`, sebagian lot, setelah resting, lot anak GOOD/DEFECT, GOOD + DEFECT ≤ input (domain + CHECK), unaccounted dilaporkan; disposisi DEFECT `POST /green-bean-lots/{id}/dispositions`. Ledger `OUT_SORTING`/`IN`/`OUT_DISPOSAL`. K6 siap sebagai kolom tambahan. Mutation check: 2 test gagal. `./mvnw clean verify` 295/295
 - [ ] **K4** (ditunda) lot green bean dari reject rimbang — saat ini reject hanya angka laporan (ADR-014)
-- [ ] (opsional) Kode lot green bean di-generate server (SEQUENCE)
+- [x] Kode lot/batch otomatis (V19, ADR-030, rencana disetujui di plan mode): semua 7 kode boleh dikosongkan → dibuat dari format Owner (`/code-formats`), nomor urut per tahun kejadian (hasil sortir per lot induk), upsert atomik di transaksi pembuat, kode manual tetap boleh dan dilompati generator. Mutation check 3 → test gagal (counter baca-lalu-tulis memberi dua `CH-2015-0001`). `./mvnw clean verify` 467/467
 
 ### Phase 4 — Roasting Management (✅ selesai 2026-11-28)
 - [x] RoastingBatch (V15, ADR-017): `POST/GET /roasting-batches`, satu lot GOOD, input/output aktual, loss kg & %, roast level, catatan profil; output < input (domain + CHECK). Mutation check: 4 test gagal. `./mvnw clean verify` 313/313
@@ -159,7 +159,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah pencarian master data → **435/435 lulus** (JDK 21); frontend 41/41 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 86,5% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah kode otomatis → **467/467 lulus** (JDK 21); frontend 44/44 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 96,1%, branch 88,3% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -173,6 +173,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Kode lot/batch otomatis, migration **V19** dan modul baru `codeformat` (disetujui pemilik lewat plan mode: semua kode, layar Owner, boleh diganti manual, mulai lagi tiap tahun). **API (aditif):** field kode di 7 request opsional; `GET/PUT /code-formats`, `POST /code-formats/{type}/preview` (OWNER). **Perubahan aturan:** sortir tanpa kode untuk output berberat tidak lagi 422, kodenya dibuat. Test lama yang menguji kode wajib diganti dengan test perilaku baru (tidak ada yang dihapus tanpa pengganti); `BackupRestoreIntegrationTest` kini mengharapkan Flyway 19. Hasil: `./mvnw clean verify` 467/467, coverage baris 96,1% / branch 88,3%, frontend 44/44, E2E 2/2 (cherry lot dan batch tanpa kode, axe di Format kode), 0 `localhost:5432`.
 - 2026-11-29 — Operasional di PC ini (pilihan pemilik: stack compose untuk data sungguhan, salinan luar PC ditunda). `.env` dengan secret acak (izin 600, gitignored), alamat `192.168.1.16:8443`; DB compose V18, Owner pertama dibuat. **Bug ditemukan:** akses lewat IP gagal handshake TLS karena client tidak mengirim SNI untuk IP; E2E tidak menangkapnya karena memakai `localhost`. Diperbaiki dengan `default_sni` di `deploy/Caddyfile`; E2E 2/2 tetap lulus. Backup pertama ke `backups/production/` lolos `verify-backup.sh` (selisih 0); timer backup (21:00) dan healthcheck (15 menit) aktif, healthcheck OK. **Belum:** Telegram, linger (`sudo`), port firewall untuk LAN, reservasi IP di router, salinan luar PC.
 - 2026-11-29 — Penyebab E2E gagal di CI ditemukan lewat reporter `github` (run `bb8e77d`): axe memindai notifikasi "Disposisi tersimpan" saat sedang memudar (teks hitam pada opacity ±0,45 terbaca `#8b8b8b`, 3,4:1). Dalam keadaan diam teksnya hitam (21:1), jadi bukan pelanggaran nyata; kegagalan bergantung pada waktu (notifikasi tutup otomatis 4 detik). Probe sementara: dengan motion biasa frame setengah transparan tertangkap (opacity 0,45 dikunci → axe "incomplete" di layar itu); dengan reduced motion tidak pernah ada frame transparan selama 7 detik. Perbaikan: Playwright `reducedMotion: 'reduce'` (aplikasi sudah `respectReducedMotion`), tanpa retry dan tanpa melemahkan aturan axe. E2E lokal 2/2. Kegagalan `2928272` kemungkinan sama, tapi lognya tidak terbaca.
 - 2026-11-29 — Hasil CI di GitHub (dicek lewat API publik). Run `c8dae0d`: `verify`, `frontend`, `e2e` semua hijau; E2E terbukti jalan di runner GitHub (128 s). Run `2928272` gagal di job `e2e`; log dan artifact butuh login sehingga penyebabnya **belum diketahui**. Di lokal E2E lulus 3/3 berturut-turut dan run berikutnya hijau, jadi kemungkinan tidak stabil di runner, tapi belum terbukti. Tindakan: reporter `github` di CI agar kegagalan berikutnya terbaca publik, tanpa retry otomatis. PR Dependabot TypeScript 7 gagal di CI (sesuai harapan, `openapi-typescript` butuh TS 5); major TypeScript kini diabaikan di `dependabot.yml`. Job Dependabot Maven juga gagal; lognya perlu dibuka pemilik di GitHub.

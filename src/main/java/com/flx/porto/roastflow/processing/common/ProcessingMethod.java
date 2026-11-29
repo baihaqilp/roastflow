@@ -11,15 +11,22 @@ import static com.flx.porto.roastflow.processing.common.ProcessingStepType.WASHI
 // Steps before drying, in the order they happen (docs/DOMAIN.md §4). A new method only adds an entry here.
 public enum ProcessingMethod {
 
-    NATURAL(List.of(SORTING)),
-    HONEY(List.of(DEPULPING, SORTING)),
-    WASHED(List.of(DEPULPING, SORTING, WASHING, SOAKING)),
-    ANAEROBIC_NATURAL(List.of(SORTING, FERMENTATION));
+    NATURAL("NAT", List.of(SORTING)),
+    HONEY("HON", List.of(DEPULPING, SORTING)),
+    WASHED("WAS", List.of(DEPULPING, SORTING, WASHING, SOAKING)),
+    ANAEROBIC_NATURAL("ANA", List.of(SORTING, FERMENTATION));
 
+    private final String codeAbbreviation;
     private final List<ProcessingStepType> stepsBeforeDrying;
 
-    ProcessingMethod(List<ProcessingStepType> stepsBeforeDrying) {
+    ProcessingMethod(String codeAbbreviation, List<ProcessingStepType> stepsBeforeDrying) {
+        this.codeAbbreviation = codeAbbreviation;
         this.stepsBeforeDrying = stepsBeforeDrying;
+    }
+
+    // The {METHOD} value in generated lot and batch codes (ADR-030).
+    public String codeAbbreviation() {
+        return codeAbbreviation;
     }
 
     public List<ProcessingStepType> stepsBeforeDrying() {

@@ -123,6 +123,10 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/v1/cherry-lots").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/purchases").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/roasting-batches").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        // Operators get generated codes without seeing or changing the formats.
+        mockMvc.perform(get("/api/v1/code-formats").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/code-formats").header("Authorization", "Bearer " + accessToken(createUser(Role.OWNER))))
+                .andExpect(status().isOk());
     }
 
     @Test

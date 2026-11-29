@@ -34,6 +34,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/green-bean-lots', label: 'Green bean', roles: ['OWNER'] },
       { to: '/reconciliation', label: 'Rekonsiliasi', roles: ['OWNER'] },
       { to: '/master-data', label: 'Data master', roles: ['OWNER'] },
+      { to: '/code-formats', label: 'Format kode', roles: ['OWNER'] },
       { to: '/users', label: 'Pengguna', roles: ['OWNER'] },
     ],
   },

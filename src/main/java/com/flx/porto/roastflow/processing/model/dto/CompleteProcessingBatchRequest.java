@@ -2,7 +2,6 @@ package com.flx.porto.roastflow.processing.model.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
@@ -28,7 +27,7 @@ public record CompleteProcessingBatchRequest(
         @PastOrPresent(message = "Hulling date cannot be in the future")
         LocalDate hullingDate,
 
-        @NotBlank
+        // Empty: generated from the GREEN_BEAN_LOT code format (ADR-030).
         @Size(max = 50, message = "Green bean lot code must not exceed 50 characters")
         String greenBeanLotCode
 ) {

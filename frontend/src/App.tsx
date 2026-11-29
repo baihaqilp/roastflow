@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router';
 import { refreshSession } from './api/client';
 import { hasAnyRole, useSession } from './auth/useSession';
+import { CodeFormatsPage } from './codeformat/CodeFormatsPage';
 import { GreenBeanLotDetailPage } from './greenbean/GreenBeanLotDetailPage';
 import { ReconciliationPage } from './inventory/ReconciliationPage';
 import { GreenBeanLotsPage } from './greenbean/GreenBeanLotsPage';
@@ -51,6 +52,7 @@ const router = createBrowserRouter([
           { path: 'traceability/farms/:id', element: <FarmTracePage /> },
           { path: 'reconciliation', element: <ReconciliationPage /> },
           { path: 'users', element: <UsersPage /> },
+          { path: 'code-formats', element: <CodeFormatsPage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },
           { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },

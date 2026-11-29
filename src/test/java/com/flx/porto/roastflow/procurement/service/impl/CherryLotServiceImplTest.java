@@ -2,6 +2,7 @@ package com.flx.porto.roastflow.procurement.service.impl;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
@@ -48,6 +49,9 @@ class CherryLotServiceImplTest {
 
     @Mock
     private InventoryService inventoryService;
+
+    @Mock
+    private CodeFormatService codeFormatService;
 
     @InjectMocks
     private CherryLotServiceImpl cherryLotService;
@@ -117,6 +121,7 @@ class CherryLotServiceImplTest {
 
         assertThat(response.status())
                 .isEqualTo(CherryLotStatus.AVAILABLE);
+        verifyNoInteractions(codeFormatService);
 
         verify(cherryLotRepository).save(any(CherryLot.class));
         verify(purchaseRepository, never()).findById(any());

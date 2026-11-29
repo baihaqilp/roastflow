@@ -30,6 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
@@ -118,7 +119,12 @@ class CherryLotControllerTest {
     }
 
     @Test
-    void shouldRejectBlankLotCode() throws Exception {
+    void shouldPassAnEmptyLotCodeToTheServiceToBeGenerated() throws Exception {
+
+        UUID purchaseId = UUID.randomUUID();
+        UUID lotId = UUID.randomUUID();
+        when(cherryLotService.create(any())).thenReturn(new CherryLotResponse(lotId, purchaseId, "CH-2026-0001",
+                new BigDecimal("20.000"), new BigDecimal("20.000"), CherryLotStatus.AVAILABLE, OffsetDateTime.now(), OffsetDateTime.now()));
 
         String request = """
                 {
@@ -126,14 +132,17 @@ class CherryLotControllerTest {
                     "lotCode": "",
                     "initialWeightKg": 20.000
                 }
-                """.formatted(UUID.randomUUID());
+                """.formatted(purchaseId);
 
         mockMvc.perform(
                         post("/api/v1/cherry-lots")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(request)
                 )
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lotCode").value("CH-2026-0001"));
+
+        verify(cherryLotService).create(argThat(sent -> sent.lotCode().isEmpty()));
     }
 
     @Test

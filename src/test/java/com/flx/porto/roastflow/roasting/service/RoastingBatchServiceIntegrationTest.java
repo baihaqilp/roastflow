@@ -103,6 +103,17 @@ class RoastingBatchServiceIntegrationTest {
     }
 
     @Test
+    void shouldGenerateTheBatchCodeFromTheRoastYearWhenNoneIsTyped() {
+
+        UUID goodLotId = sortedGoodLot(new BigDecimal("5.000"));
+
+        RoastingBatchResponse batch = roastingBatchService.create(new CreateRoastingBatchRequest(null, goodLotId, ROASTED,
+                new BigDecimal("1.000"), new BigDecimal("0.800"), RoastLevel.LIGHT, null));
+
+        assertThat(batch.batchCode()).matches("RB-" + ROASTED.getYear() + "-\\d{4}");
+    }
+
+    @Test
     void shouldRejectRoastingAnUnsortedLotWithoutTouchingStock() {
 
         GreenBeanLotResponse unsorted = purchasedLot(new BigDecimal("5.000"));

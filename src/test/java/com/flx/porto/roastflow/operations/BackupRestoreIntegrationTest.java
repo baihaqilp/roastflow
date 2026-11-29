@@ -71,7 +71,7 @@ class BackupRestoreIntegrationTest {
         assertThat(finished).as("verify-backup.sh timed out").isTrue();
         assertThat(verify.exitValue()).as(output).isZero();
         assertThat(output)
-                .contains("Checksum OK", "Restore OK", "Flyway version: 18", "Backup verified")
+                .contains("Checksum OK", "Restore OK", "Flyway version: 19", "Backup verified")
                 .containsPattern("Ledger vs stock mismatches: \\d+")
                 .containsPattern("cherry_lots: [1-9]\\d*");
     }

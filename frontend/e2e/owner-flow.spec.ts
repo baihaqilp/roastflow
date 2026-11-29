@@ -7,8 +7,6 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   const supplier = `Pak Budi ${run}`;
   const farm = `Kebun Budi ${run}`;
   const variety = `Sigarar ${run}`;
-  const cherryLot = `CH-${run}`;
-  const batch = `PB-${run}`;
   const greenLot = `GB-${run}`;
   const roast = `RB-${run}`;
 
@@ -29,6 +27,10 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await page.getByRole('button', { name: 'Tambah' }).click();
   await expect(page.getByText(variety, { exact: true })).toBeVisible();
 
+  await goTo(page, 'Format kode');
+  await expect(page.getByLabel('Cherry lot', { exact: true })).toHaveValue('CH-{YYYY}-{SEQ:4}');
+  await expectAccessible(page, 'code formats');
+
   await goTo(page, 'Purchase');
   await page.getByRole('button', { name: 'Purchase baru' }).click();
   await search(page, 'Supplier', supplier);
@@ -42,20 +44,23 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(purchaseCard).toContainText('1.050.000');
 
   await purchaseCard.getByRole('button', { name: 'Buat cherry lot' }).click();
-  await page.getByLabel('Kode cherry lot').fill(cherryLot);
+  // Code left empty: the server generates it from the owner's format (ADR-030).
   await page.getByLabel('Berat (kg)').fill('30');
   await page.getByRole('button', { name: 'Simpan' }).click();
-  await expect(page.getByText(`Cherry lot ${cherryLot} dibuat`)).toBeVisible();
+  const created = page.getByText(/^Cherry lot CH-\d{4}-0001 dibuat$/);
+  await expect(created).toBeVisible();
+  const cherryLot = (await created.textContent())!.match(/CH-\d{4}-0001/)![0];
 
   await goTo(page, 'Processing batch');
   await page.getByRole('button', { name: 'Batch baru' }).click();
   await pick(page, 'Cherry lot', new RegExp(cherryLot));
-  await page.getByLabel('Kode batch').fill(batch);
   await pick(page, 'Metode', 'Natural');
   await page.getByLabel('Berat cherry masuk (kg)').fill('25');
   await page.getByLabel('Tanggal mulai').fill(daysAgo(60));
   await page.getByRole('button', { name: 'Simpan' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: batch })).toBeVisible();
+  const batchHeading = page.getByRole('heading', { level: 1, name: /^PB-\d{4}-0001$/ });
+  await expect(batchHeading).toBeVisible();
+  const batch = (await batchHeading.textContent())!;
 
   await page.getByRole('button', { name: 'Mulai proses' }).click();
   await page.getByRole('button', { name: 'Simpan' }).click();

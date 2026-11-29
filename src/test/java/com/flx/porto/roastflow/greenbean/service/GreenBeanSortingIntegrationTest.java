@@ -1,7 +1,6 @@
 package com.flx.porto.roastflow.greenbean.service;
 
 import com.flx.porto.roastflow.TestcontainersConfiguration;
-import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.greenbean.common.DispositionType;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
@@ -102,16 +101,19 @@ class GreenBeanSortingIntegrationTest {
     }
 
     @Test
-    void shouldRequireLotCodeForEveryWeighedOutput() {
+    void shouldNumberGeneratedSortedLotCodesPerParentLot() {
 
         GreenBeanLotResponse source = purchasedLot(new BigDecimal("10.000"));
 
-        assertThatThrownBy(() -> greenBeanLotService.sort(source.id(), new SortGreenBeanLotRequest(
-                RESTED, new BigDecimal("10.000"), new BigDecimal("8.000"), new BigDecimal("1.000"), code("GOOD"), null, null)))
-                .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessage("DEFECT lot code is required when DEFECT weight is above zero");
+        GreenBeanSortingResponse first = greenBeanLotService.sort(source.id(), new SortGreenBeanLotRequest(
+                RESTED, new BigDecimal("5.000"), new BigDecimal("4.000"), new BigDecimal("1.000"), null, " ", null));
+        GreenBeanSortingResponse second = greenBeanLotService.sort(source.id(), new SortGreenBeanLotRequest(
+                RESTED, new BigDecimal("5.000"), new BigDecimal("4.500"), new BigDecimal("0.500"), null, null, null));
 
-        assertThat(greenBeanLotService.findById(source.id()).remainingWeightKg()).isEqualByComparingTo("10.000");
+        assertThat(greenBeanLotService.findById(first.goodLotId()).lotCode()).isEqualTo(source.lotCode() + "-G1");
+        assertThat(greenBeanLotService.findById(first.defectLotId()).lotCode()).isEqualTo(source.lotCode() + "-D1");
+        assertThat(greenBeanLotService.findById(second.goodLotId()).lotCode()).isEqualTo(source.lotCode() + "-G2");
+        assertThat(greenBeanLotService.findById(second.defectLotId()).lotCode()).isEqualTo(source.lotCode() + "-D2");
     }
 
     @Test

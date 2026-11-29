@@ -4,8 +4,8 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 
 ## Aturan
 
-1. Migration yang sudah diterapkan (**V1–V18**) **tidak boleh diedit**. Perubahan = migration baru.
-2. Migration berikutnya: **V19**. Cek folder migration dulu untuk memastikan nomor terakhir.
+1. Migration yang sudah diterapkan (**V1–V19**) **tidak boleh diedit**. Perubahan = migration baru.
+2. Migration berikutnya: **V20**. Cek folder migration dulu untuk memastikan nomor terakhir.
 3. Jangan `flyway repair` tanpa persetujuan pemilik.
 4. Tabel plural snake_case; FK singular `<entity>_id`; `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` (extension `pgcrypto` dibuat di V1).
 5. Timestamp: `created_at` / `updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`.
@@ -35,6 +35,7 @@ PostgreSQL 18 · Flyway · `ddl-auto=validate`. Lokasi migration: `src/main/reso
 | V16 | `V16__create_stock_weighings.sql` | green_bean_weighings, roasted_coffee_weighings |
 | V17 | `V17__create_users_and_refresh_tokens.sql` | users, refresh_tokens |
 | V18 | `V18__add_audit_actor_columns.sql` | `created_by` → users di 15 tabel bisnis + `started_by`/`drying_started_by`/`completed_by`/`canceled_by` di processing_batches |
+| V19 | `V19__create_code_formats_and_counters.sql` | code_formats (6 format awal, `updated_by` → users), code_counters (PK jenis + lingkup, `last_value > 0`) — kode otomatis (ADR-030) |
 
 > Catatan sejarah: kolom `purchases.farms_id` pernah salah nama dan diperbaiki menjadi `farm_id`; checksum V4 pernah di-repair. Nama yang benar: `farm_id`.
 
@@ -200,6 +201,16 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at
     }
+    code_formats ||--o{ code_counters : "numbers"
+    code_formats {
+        varchar code_type PK
+        varchar pattern
+    }
+    code_counters {
+        varchar code_type PK, FK
+        varchar scope_key PK "year or parent lot code"
+        integer last_value "> 0"
+    }
 ```
 
 Yang tidak terlihat dari garis relasi:
@@ -207,6 +218,7 @@ Yang tidak terlihat dari garis relasi:
 - **`inventory_transactions.lot_id` tanpa FK** karena menunjuk ke tiga tabel lot (polimorfik lewat `lot_type`). Kecocokan ledger dengan stok dibuktikan lewat `GET /inventory/reconciliation` (ADR-018), bukan oleh DB.
 - `processing_batches → green_bean_lots` maksimal satu (`uk_green_bean_lots_processing_batch_id`, K4), begitu pula `roasting_batches → roasted_coffee_lots`.
 - Semua kolom aktor nullable dan ber-FK ke `users` (ADR-022); `users` tidak ber-FK ke tabel bisnis.
+- `code_formats`/`code_counters` (V19, ADR-030) tidak ber-FK ke tabel lot: kode hasil generator disimpan sebagai teks di tabel lot, dan unique index `lower(...)` V9 tetap menjaga keunikannya.
 
 ## Skema ringkas
 

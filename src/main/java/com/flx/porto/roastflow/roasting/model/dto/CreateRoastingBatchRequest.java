@@ -3,7 +3,6 @@ package com.flx.porto.roastflow.roasting.model.dto;
 import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
@@ -14,7 +13,7 @@ import java.util.UUID;
 
 public record CreateRoastingBatchRequest(
 
-        @NotBlank(message = "Batch code is required")
+        // Empty: generated from the ROASTING_BATCH code format (ADR-030).
         @Size(max = 50, message = "Batch code must not exceed 50 characters")
         String batchCode,
 

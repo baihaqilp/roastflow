@@ -191,11 +191,11 @@ function SortForm({ lot, onDone }: { lot: GreenBeanLot; onDone: () => void }) {
         <WeightInput label="Green bean yang disortir (kg)" description={`Sisa lot ${lot.remainingWeightKg} kg; boleh sebagian`} min={0.001} max={lot.remainingWeightKg} onChange={(kg) => setForm({ ...form, inputWeightKg: kg })} required />
         <WeightInput label="GOOD (kg)" min={0} onChange={(kg) => setForm({ ...form, goodWeightKg: kg })} required />
         {(form.goodWeightKg ?? 0) > 0 && (
-          <TextInput label="Kode lot GOOD" maxLength={50} value={form.goodLotCode ?? ''} onChange={(e) => setForm({ ...form, goodLotCode: e.currentTarget.value })} required />
+          <TextInput label="Kode lot GOOD" description="Kosongkan untuk dibuat otomatis dari kode lot ini" maxLength={50} value={form.goodLotCode ?? ''} onChange={(e) => setForm({ ...form, goodLotCode: e.currentTarget.value })} />
         )}
         <WeightInput label="DEFECT (kg)" min={0} onChange={(kg) => setForm({ ...form, defectWeightKg: kg })} required />
         {(form.defectWeightKg ?? 0) > 0 && (
-          <TextInput label="Kode lot DEFECT" maxLength={50} value={form.defectLotCode ?? ''} onChange={(e) => setForm({ ...form, defectLotCode: e.currentTarget.value })} required />
+          <TextInput label="Kode lot DEFECT" description="Kosongkan untuk dibuat otomatis dari kode lot ini" maxLength={50} value={form.defectLotCode ?? ''} onChange={(e) => setForm({ ...form, defectLotCode: e.currentTarget.value })} />
         )}
         {rest !== null && (
           <Text size="sm" c={rest < 0 ? 'red' : 'dimmed'}>

@@ -2,7 +2,6 @@ package com.flx.porto.roastflow.procurement.model.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -14,7 +13,7 @@ public record CreateCherryLotRequest(
         @NotNull
         UUID purchaseId,
 
-        @NotBlank
+        // Empty: generated from the CHERRY_LOT code format (ADR-030).
         @Size(max = 50, message = "Lot code must not exceed 50 characters")
         String lotCode,
 

@@ -99,10 +99,10 @@ function CreateBatchForm({ onDone }: { onDone: () => void }) {
         />
         <TextInput
           label="Kode batch"
+          description="Kosongkan untuk dibuat otomatis"
           value={form.batchCode ?? ''}
           onChange={(e) => setForm({ ...form, batchCode: e.currentTarget.value })}
           maxLength={50}
-          required
         />
         <Select
           label="Metode"

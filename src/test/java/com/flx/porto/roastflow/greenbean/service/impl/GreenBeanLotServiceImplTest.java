@@ -2,6 +2,8 @@ package com.flx.porto.roastflow.greenbean.service.impl;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageImpl;
+import com.flx.porto.roastflow.codeformat.common.CodeType;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
@@ -61,6 +63,9 @@ class GreenBeanLotServiceImplTest {
 
     @Mock
     private InventoryService inventoryService;
+
+    @Mock
+    private CodeFormatService codeFormatService;
 
     @InjectMocks
     private GreenBeanLotServiceImpl greenBeanLotService;
@@ -151,6 +156,37 @@ class GreenBeanLotServiceImplTest {
         assertThat(lot.getRemainingWeightKg()).isEqualByComparingTo("4.000");
         assertThat(lot.getHullingDate()).isEqualTo(LocalDate.of(2026, 9, 3));
         assertThat(lot.getStatus()).isEqualTo(GreenBeanLotStatus.AVAILABLE);
+    }
+
+    @Test
+    void shouldGenerateTheLotCodeFromTheHullingDateAndBatchMethodWhenNoneIsTyped() {
+
+        ProcessingBatch batch = completedBatch("PB-2026-012");
+        when(codeFormatService.generate(eq(CodeType.GREEN_BEAN_LOT), eq(LocalDate.of(2026, 9, 3)),
+                eq(java.util.Map.of("METHOD", "HON")), any())).thenReturn("GB-2026-0003");
+        when(greenBeanLotRepository.save(any(GreenBeanLot.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        GreenBeanLot lot = greenBeanLotService.createFromProcessingBatch(batch, null, LocalDate.of(2026, 9, 3));
+
+        assertThat(lot.getLotCode()).isEqualTo("GB-2026-0003");
+        verify(greenBeanLotRepository, never()).existsByLotCodeIgnoreCase(any());
+    }
+
+    @Test
+    void shouldGenerateAPurchasedLotCodeFromThePurchaseDate() {
+
+        UUID purchaseId = UUID.randomUUID();
+        Purchase purchase = greenBeanPurchase(purchaseId);
+        when(purchaseService.lockGreenBeanPurchaseForAllocation(purchaseId)).thenReturn(purchase);
+        when(greenBeanLotRepository.sumInitialWeightKgByPurchaseId(purchaseId)).thenReturn(BigDecimal.ZERO);
+        when(codeFormatService.generate(eq(CodeType.GREEN_BEAN_LOT), eq(LocalDate.of(2026, 10, 10)),
+                eq(java.util.Map.of("METHOD", "WAS")), any())).thenReturn("GB-2026-0004");
+        when(greenBeanLotRepository.save(any(GreenBeanLot.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        GreenBeanLotResponse response = greenBeanLotService.createFromPurchase(new CreateGreenBeanLotRequest(
+                purchaseId, "", new BigDecimal("5.000"), ProcessingMethod.WASHED, null));
+
+        assertThat(response.lotCode()).isEqualTo("GB-2026-0004");
     }
 
     @Test

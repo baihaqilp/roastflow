@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.processing.service;
 
+import com.flx.porto.roastflow.codeformat.common.CodeType;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.processing.common.ProcessingStepType;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
@@ -61,6 +63,9 @@ class ProcessingBatchServiceTest {
     @Mock
     private AuditorAware<UUID> auditorAware;
 
+    @Mock
+    private CodeFormatService codeFormatService;
+
     @InjectMocks
     private ProcessingBatchServiceImpl processingBatchService;
 
@@ -69,6 +74,24 @@ class ProcessingBatchServiceTest {
     @BeforeEach
     void setUp() {
         cherryLot = org.mockito.Mockito.mock(CherryLot.class);
+    }
+
+    @Test
+    void shouldGenerateTheBatchCodeFromTheStartDateAndMethodWhenNoneIsTyped() {
+
+        UUID cherryLotId = UUID.randomUUID();
+        when(cherryLot.getId()).thenReturn(cherryLotId);
+        when(cherryLotService.consumeForProcessing(eq(cherryLotId), any(BigDecimal.class), eq(LocalDate.of(2025, 12, 30))))
+                .thenReturn(cherryLot);
+        when(codeFormatService.generate(eq(CodeType.PROCESSING_BATCH), eq(LocalDate.of(2025, 12, 30)),
+                eq(java.util.Map.of("METHOD", "WAS")), any())).thenReturn("PB-2025-0042");
+        when(processingBatchRepository.save(any(ProcessingBatch.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProcessingBatchResponse response = processingBatchService.create(new CreateProcessingBatchRequest(
+                cherryLotId, " ", ProcessingMethod.WASHED, new BigDecimal("20.000"), LocalDate.of(2025, 12, 30)));
+
+        assertThat(response.batchCode()).isEqualTo("PB-2025-0042");
+        verify(processingBatchRepository, never()).existsByBatchCodeIgnoreCase(any());
     }
 
     @Test

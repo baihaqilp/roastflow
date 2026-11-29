@@ -1,6 +1,8 @@
 package com.flx.porto.roastflow.procurement.service.impl;
 
 import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.codeformat.common.CodeType;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
@@ -25,6 +27,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import java.util.UUID;
 
@@ -48,23 +51,27 @@ public class CherryLotServiceImpl implements CherryLotService {
     private final CherryLotRepository cherryLotRepository;
     private final PurchaseRepository purchaseRepository;
     private final InventoryService inventoryService;
+    private final CodeFormatService codeFormatService;
 
     public CherryLotServiceImpl(
             CherryLotRepository cherryLotRepository,
             PurchaseRepository purchaseRepository,
-            InventoryService inventoryService
+            InventoryService inventoryService,
+            CodeFormatService codeFormatService
     ) {
         this.cherryLotRepository = cherryLotRepository;
         this.purchaseRepository = purchaseRepository;
         this.inventoryService = inventoryService;
+        this.codeFormatService = codeFormatService;
     }
 
     @Override
     public CherryLotResponse create(CreateCherryLotRequest request) {
 
-        if (cherryLotRepository.existsByLotCodeIgnoreCase(request.lotCode())) {
+        String manualCode = request.lotCode() == null ? "" : request.lotCode().trim();
+        if (!manualCode.isEmpty() && cherryLotRepository.existsByLotCodeIgnoreCase(manualCode)) {
             throw new DuplicateResourceException(
-                    "Cherry lot with code '" + request.lotCode() + "' already exists"
+                    "Cherry lot with code '" + manualCode + "' already exists"
             );
         }
 
@@ -81,9 +88,15 @@ public class CherryLotServiceImpl implements CherryLotService {
                 request.initialWeightKg()
         );
 
+        // Generated after the purchase lock, since {YYYY} is the purchase year.
+        String lotCode = manualCode.isEmpty()
+                ? codeFormatService.generate(CodeType.CHERRY_LOT, purchase.getPurchaseDate(), Map.of(),
+                        cherryLotRepository::existsByLotCodeIgnoreCase)
+                : manualCode;
+
         CherryLot cherryLot = new CherryLot(
                 purchase,
-                request.lotCode(),
+                lotCode,
                 request.initialWeightKg()
         );
 

@@ -170,7 +170,7 @@ function ActionModal({ batch, action, onClose }: { batch: ProcessingBatch; actio
               <WeightField label="Green bean hasil (kg)" onChange={(v) => set('outputGreenBeanKg', v)} required />
               <DateField label="Tanggal selesai jemur" value={text('dryingEndDate')} onChange={(v) => set('dryingEndDate', v)} required />
               <DateField label="Tanggal hulling" value={text('hullingDate')} onChange={(v) => set('hullingDate', v)} required />
-              <TextInput label="Kode lot green bean" maxLength={50} value={text('greenBeanLotCode')} onChange={(e) => set('greenBeanLotCode', e.currentTarget.value)} required />
+              <TextInput label="Kode lot green bean" description="Kosongkan untuk dibuat otomatis" maxLength={50} value={text('greenBeanLotCode')} onChange={(e) => set('greenBeanLotCode', e.currentTarget.value)} />
             </>
           )}
           {action.kind === 'cancel' && (

@@ -3,7 +3,6 @@ package com.flx.porto.roastflow.greenbean.model.dto;
 import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
@@ -17,7 +16,7 @@ public record CreateGreenBeanLotRequest(
         @NotNull(message = "Purchase ID is required")
         UUID purchaseId,
 
-        @NotBlank(message = "Lot code is required")
+        // Empty: generated from the GREEN_BEAN_LOT code format (ADR-030).
         @Size(max = 50, message = "Lot code must not exceed 50 characters")
         String lotCode,
 

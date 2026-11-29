@@ -1,6 +1,9 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
 import org.springframework.data.domain.Sort;
+import com.flx.porto.roastflow.codeformat.common.CodeType;
+import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
+import com.flx.porto.roastflow.processing.common.ProcessingMethod;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
@@ -98,14 +101,18 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
     private final GreenBeanDispositionRepository greenBeanDispositionRepository;
     private final GreenBeanWeighingRepository greenBeanWeighingRepository;
 
+    private final CodeFormatService codeFormatService;
+
     public GreenBeanLotServiceImpl(
             GreenBeanLotRepository greenBeanLotRepository,
             PurchaseService purchaseService,
             InventoryService inventoryService,
             GreenBeanSortingRepository greenBeanSortingRepository,
             GreenBeanDispositionRepository greenBeanDispositionRepository,
-            GreenBeanWeighingRepository greenBeanWeighingRepository
+            GreenBeanWeighingRepository greenBeanWeighingRepository,
+            CodeFormatService codeFormatService
     ) {
+        this.codeFormatService = codeFormatService;
         this.greenBeanWeighingRepository = greenBeanWeighingRepository;
         this.greenBeanSortingRepository = greenBeanSortingRepository;
         this.greenBeanDispositionRepository = greenBeanDispositionRepository;
@@ -126,11 +133,7 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
     @Override
     public GreenBeanLotResponse createFromPurchase(CreateGreenBeanLotRequest request) {
 
-        if (greenBeanLotRepository.existsByLotCodeIgnoreCase(request.lotCode())) {
-            throw new DuplicateResourceException(
-                    "Green bean lot already exists: " + request.lotCode()
-            );
-        }
+        String manualCode = manualCode(request.lotCode());
 
         Purchase purchase = purchaseService.lockGreenBeanPurchaseForAllocation(request.purchaseId());
         purchase.ensureCanAllocate(
@@ -138,9 +141,13 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
                 request.initialWeightKg()
         );
 
+        String lotCode = manualCode.isEmpty()
+                ? generateLotCode(purchase.getPurchaseDate(), request.processingMethod())
+                : manualCode;
+
         GreenBeanLot saved = greenBeanLotRepository.save(new GreenBeanLot(
                 purchase,
-                request.lotCode(),
+                lotCode,
                 request.initialWeightKg(),
                 request.processingMethod(),
                 request.hullingDate()
@@ -191,23 +198,23 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
             LocalDate hullingDate
     ) {
 
-        if (greenBeanLotRepository.existsByLotCodeIgnoreCase(lotCode)) {
-            throw new DuplicateResourceException(
-                    "Green bean lot already exists: " + lotCode
-            );
-        }
+        String manualCode = manualCode(lotCode);
+        String code = manualCode.isEmpty()
+                ? generateLotCode(hullingDate, completedBatch.getProcessingMethod())
+                : manualCode;
 
         return greenBeanLotRepository.save(
-                new GreenBeanLot(completedBatch, lotCode, hullingDate)
+                new GreenBeanLot(completedBatch, code, hullingDate)
         );
     }
 
     @Override
     public GreenBeanSortingResponse sort(UUID lotId, SortGreenBeanLotRequest request) {
 
-        String goodLotCode = requireCodeWhenWeighed("GOOD", request.goodWeightKg(), request.goodLotCode());
-        String defectLotCode = requireCodeWhenWeighed("DEFECT", request.defectWeightKg(), request.defectLotCode());
-        if (goodLotCode != null && goodLotCode.equalsIgnoreCase(defectLotCode)) {
+        // A code typed for a zero-weight output is ignored, as no lot is created for it.
+        String goodManual = request.goodWeightKg().signum() > 0 ? manualCode(request.goodLotCode()) : "";
+        String defectManual = request.defectWeightKg().signum() > 0 ? manualCode(request.defectLotCode()) : "";
+        if (!goodManual.isEmpty() && goodManual.equalsIgnoreCase(defectManual)) {
             throw new BusinessRuleViolationException("GOOD and DEFECT lots need different lot codes");
         }
 
@@ -223,7 +230,9 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
         inventoryService.record(source.getId(), InventoryLotType.GREEN_BEAN, InventoryTransactionType.OUT_SORTING,
                 sorting.getInputWeightKg(), "GREEN_BEAN_SORTING", sorting.getId());
 
+        String goodLotCode = sortedLotCode(CodeType.SORTED_GOOD, sorting, source, goodManual, defectManual);
         UUID goodLotId = createSortedLot(sorting, goodLotCode, sorting.getGoodWeightKg(), GreenBeanGrade.GOOD);
+        String defectLotCode = sortedLotCode(CodeType.SORTED_DEFECT, sorting, source, defectManual, goodLotCode);
         UUID defectLotId = createSortedLot(sorting, defectLotCode, sorting.getDefectWeightKg(), GreenBeanGrade.DEFECT);
 
         return GreenBeanSortingResponse.from(sorting, goodLotId, defectLotId);
@@ -317,17 +326,31 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
                 .orElseThrow(() -> new ResourceNotFoundException("Green bean lot not found: " + lotId));
     }
 
-    private String requireCodeWhenWeighed(String grade, BigDecimal weightKg, String lotCode) {
+    // Trimmed hand-typed code, or "" when the code should be generated; a taken code is refused before any stock moves.
+    private String manualCode(String lotCode) {
+        String code = lotCode == null ? "" : lotCode.trim();
+        if (!code.isEmpty() && greenBeanLotRepository.existsByLotCodeIgnoreCase(code)) {
+            throw new DuplicateResourceException("Green bean lot already exists: " + code);
+        }
+        return code;
+    }
+
+    private String generateLotCode(LocalDate eventDate, ProcessingMethod method) {
+        return codeFormatService.generate(CodeType.GREEN_BEAN_LOT, eventDate, Map.of("METHOD", method.codeAbbreviation()),
+                greenBeanLotRepository::existsByLotCodeIgnoreCase);
+    }
+
+    // A zero-weight output creates no lot, so it gets no code and uses up no number.
+    private String sortedLotCode(CodeType type, GreenBeanSorting sorting, GreenBeanLot source, String manual, String siblingCode) {
+        BigDecimal weightKg = type == CodeType.SORTED_GOOD ? sorting.getGoodWeightKg() : sorting.getDefectWeightKg();
         if (weightKg.signum() <= 0) {
             return null;
         }
-        if (lotCode == null || lotCode.isBlank()) {
-            throw new BusinessRuleViolationException(grade + " lot code is required when " + grade + " weight is above zero");
+        if (!manual.isEmpty()) {
+            return manual;
         }
-        if (greenBeanLotRepository.existsByLotCodeIgnoreCase(lotCode)) {
-            throw new DuplicateResourceException("Green bean lot already exists: " + lotCode);
-        }
-        return lotCode;
+        return codeFormatService.generate(type, sorting.getSortedDate(), Map.of("PARENT", source.getLotCode()),
+                code -> code.equalsIgnoreCase(siblingCode) || greenBeanLotRepository.existsByLotCodeIgnoreCase(code));
     }
 
     private UUID createSortedLot(GreenBeanSorting sorting, String lotCode, BigDecimal weightKg, GreenBeanGrade grade) {

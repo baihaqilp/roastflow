@@ -19,7 +19,7 @@ async function openSortForm() {
   await userEvent.click(await screen.findByRole('button', { name: 'Sortir' }));
 }
 
-it('asks for a lot code only for outputs that have weight and previews the unaccounted rest', async () => {
+it('offers an optional lot code only for outputs that have weight and previews the unaccounted rest', async () => {
   await openSortForm();
   expect(screen.queryByLabelText(/Kode lot GOOD/)).not.toBeInTheDocument();
 
@@ -27,8 +27,9 @@ it('asks for a lot code only for outputs that have weight and previews the unacc
   await userEvent.type(screen.getByLabelText(/^GOOD/), '4.2');
   await userEvent.type(screen.getByLabelText(/^DEFECT/), '0.6');
 
-  expect(screen.getByLabelText(/Kode lot GOOD/)).toBeRequired();
-  expect(screen.getByLabelText(/Kode lot DEFECT/)).toBeRequired();
+  // Left empty, the server generates the code from this lot's code (ADR-030).
+  expect(screen.getByLabelText(/Kode lot GOOD/)).not.toBeRequired();
+  expect(screen.getByLabelText(/Kode lot DEFECT/)).not.toBeRequired();
   expect(screen.getByText(/Tak terhitung .*: 0.2 kg/)).toBeInTheDocument();
 });
 

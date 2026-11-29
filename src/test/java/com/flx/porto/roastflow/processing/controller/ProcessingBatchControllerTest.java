@@ -279,8 +279,14 @@ class ProcessingBatchControllerTest {
     }
 
     @Test
-    void shouldRejectCompleteRequestWhenGreenBeanLotCodeIsBlank() throws Exception {
+    void shouldPassABlankGreenBeanLotCodeToTheServiceToBeGenerated() throws Exception {
         UUID id = UUID.randomUUID();
+        when(processingBatchService.complete(
+                org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.any(CompleteProcessingBatchRequest.class)
+        )).thenReturn(new ProcessingBatchResponse(id, UUID.randomUUID(), "PB-2026-0001", ProcessingMethod.NATURAL,
+                new BigDecimal("20.000"), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 25),
+                new BigDecimal("4.000"), ProcessingStatus.COMPLETED, null, null, OffsetDateTime.now(), OffsetDateTime.now()));
 
         mockMvc.perform(
                         post("/api/v1/processing-batches/{id}/complete", id)
@@ -294,7 +300,10 @@ class ProcessingBatchControllerTest {
                                         }
                                         """)
                 )
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk());
+
+        org.mockito.Mockito.verify(processingBatchService).complete(org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.argThat(sent -> sent.greenBeanLotCode().isBlank()));
     }
 
     @Test
