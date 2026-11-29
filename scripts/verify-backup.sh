@@ -12,7 +12,8 @@ echo "Checksum OK"
 
 trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=verify-only "$IMAGE" >/dev/null
-until docker exec "$CONTAINER" pg_isready -U postgres -q; do sleep 1; done
+# Over TCP: the image first runs a socket-only init server and restarts it, so a socket check can pass too early.
+until docker exec "$CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q; do sleep 1; done
 
 docker cp "$DUMP" "$CONTAINER:/tmp/backup.dump"
 docker exec "$CONTAINER" createdb -U postgres roastflow
