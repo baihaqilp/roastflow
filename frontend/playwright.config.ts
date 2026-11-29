@@ -15,6 +15,8 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // A fading notification is half transparent, and axe scanning it mid-fade reported 3.4:1 on CI.
+    reducedMotion: 'reduce',
   },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome' } }],
 });
