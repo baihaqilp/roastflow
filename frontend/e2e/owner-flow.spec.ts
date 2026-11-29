@@ -98,6 +98,9 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await page.getByLabel('Berat (kg)').fill('0.6');
   await page.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.getByText('Disposisi tersimpan')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Dijual' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '0.6 kg' })).toBeVisible();
+  await expectAccessible(page, 'DEFECT lot with disposition history');
 
   await goTo(page, 'Siap roasting');
   const goodCard = page.locator('.mantine-Card-root', { hasText: `${greenLot}-G` });

@@ -12,9 +12,10 @@ import { METHOD_LABELS } from '../processing/labels';
 import { ADJUSTMENT_REASON_LABELS } from '../roasting/labels';
 import { lotActions, unaccountedKg, type LotAction } from './greenBeanRules';
 import { DISPOSITION_LABELS, GRADE_LABELS } from './labels';
-import { greenBeanKeys, useGreenBeanLot, useGreenBeanWeighings, useSortings } from './queries';
+import { greenBeanKeys, useDispositions, useGreenBeanLot, useGreenBeanWeighings, useSortings } from './queries';
 import { PageTitle } from '../components/PageTitle';
-import { LoadingState } from '../components/States';
+import { EmptyState, LoadingState, QueryError } from '../components/States';
+import { ScrollTable } from '../components/ScrollTable';
 
 const ACTION_LABELS: Record<LotAction['kind'], string> = { sort: 'Sortir', dispose: 'Bagikan / jual', weigh: 'Timbang ulang' };
 
@@ -23,6 +24,7 @@ export function GreenBeanLotDetailPage() {
   const lot = useGreenBeanLot(id);
   const sortings = useSortings(id);
   const weighings = useGreenBeanWeighings(id);
+  const dispositions = useDispositions(id, lot.data?.grade === 'DEFECT');
   const [action, setAction] = useState<LotAction['kind'] | null>(null);
 
   if (lot.isPending) return <LoadingState label="Memuat…" />;
@@ -95,12 +97,47 @@ export function GreenBeanLotDetailPage() {
         </Card>
       )}
 
+      {data.grade === 'DEFECT' && (
+        <Card withBorder>
+          <Text fw={600} mb="xs">
+            Riwayat disposisi
+          </Text>
+          {dispositions.isPending && <LoadingState label="Memuat riwayat disposisi…" />}
+          {dispositions.error && <QueryError error={dispositions.error} onRetry={() => void dispositions.refetch()} />}
+          {dispositions.data?.length === 0 && <EmptyState>Belum ada yang dibagikan atau dijual dari lot ini.</EmptyState>}
+          {(dispositions.data?.length ?? 0) > 0 && (
+            <ScrollTable label="Riwayat disposisi" minWidth={420}>
+              <Table>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Tanggal</Table.Th>
+                    <Table.Th>Jenis</Table.Th>
+                    <Table.Th>Berat</Table.Th>
+                    <Table.Th>Catatan</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {dispositions.data?.map((d) => (
+                    <Table.Tr key={d.id}>
+                      <Table.Td>{d.dispositionDate}</Table.Td>
+                      <Table.Td>{d.dispositionType && DISPOSITION_LABELS[d.dispositionType]}</Table.Td>
+                      <Table.Td>{d.weightKg} kg</Table.Td>
+                      <Table.Td>{d.notes ?? '—'}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </ScrollTable>
+          )}
+        </Card>
+      )}
+
       {(weighings.data?.length ?? 0) > 0 && (
         <Card withBorder>
           <Text fw={600} mb="xs">
             Penimbangan ulang
           </Text>
-          <Table.ScrollContainer minWidth={420}>
+          <ScrollTable label="Penimbangan ulang" minWidth={420}>
           <Table>
             <Table.Tbody>
               {weighings.data?.map((w) => (
@@ -112,7 +149,7 @@ export function GreenBeanLotDetailPage() {
               ))}
             </Table.Tbody>
           </Table>
-          </Table.ScrollContainer>
+          </ScrollTable>
         </Card>
       )}
 

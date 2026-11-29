@@ -14,6 +14,7 @@ import { ADJUSTMENT_REASON_LABELS, ROAST_LEVEL_LABELS } from './labels';
 import { roastingKeys, useRoastedWeighings, useRoastingTrace } from './queries';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState } from '../components/States';
+import { ScrollTable } from '../components/ScrollTable';
 
 export function RoastingBatchDetailPage() {
   const { id = '' } = useParams();
@@ -59,7 +60,7 @@ export function RoastingBatchDetailPage() {
           </Button>
         </Group>
         {weighings.data?.length ? (
-          <Table.ScrollContainer minWidth={420}>
+          <ScrollTable label="Penimbangan ulang roasted coffee" minWidth={420}>
           <Table>
             <Table.Thead>
               <Table.Tr>
@@ -78,7 +79,7 @@ export function RoastingBatchDetailPage() {
               ))}
             </Table.Tbody>
           </Table>
-          </Table.ScrollContainer>
+          </ScrollTable>
         ) : (
           <Text size="sm" c="dimmed">
             Belum pernah ditimbang ulang.

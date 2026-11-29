@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import type { LotMismatch, Reconciliation } from '../api/types';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState, QueryError } from '../components/States';
+import { ScrollTable } from '../components/ScrollTable';
 
 const LOT_TYPE_LABELS: Record<NonNullable<LotMismatch['lotType']>, string> = {
   CHERRY: 'Cherry',
@@ -44,7 +45,7 @@ export function ReconciliationPage() {
             </Group>
           </Card>
           {(report.data.mismatches?.length ?? 0) > 0 && (
-            <Table.ScrollContainer minWidth={520}>
+            <ScrollTable label="Selisih per lot" minWidth={520}>
               <Table striped>
                 <Table.Thead>
                   <Table.Tr>
@@ -68,7 +69,7 @@ export function ReconciliationPage() {
                   ))}
                 </Table.Tbody>
               </Table>
-            </Table.ScrollContainer>
+            </ScrollTable>
           )}
         </>
       )}

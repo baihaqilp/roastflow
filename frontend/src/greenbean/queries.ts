@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
-import type { GreenBeanGrade, GreenBeanLot, GreenBeanLotStatus, GreenBeanSorting, Page, Weighing } from '../api/types';
+import type { GreenBeanDisposition, GreenBeanGrade, GreenBeanLot, GreenBeanLotStatus, GreenBeanSorting, Page, Weighing } from '../api/types';
 
 export const greenBeanKeys = { all: ['green-bean-lots'] as const };
 
@@ -24,4 +24,13 @@ export function useSortings(id: string) {
 
 export function useGreenBeanWeighings(id: string) {
   return useQuery({ queryKey: [...greenBeanKeys.all, id, 'weighings'], queryFn: () => api<Weighing[]>('GET', `/api/v1/green-bean-lots/${id}/weighings`) });
+}
+
+// Owner only on the server: disposition notes may name the buyer and the price.
+export function useDispositions(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...greenBeanKeys.all, id, 'dispositions'],
+    queryFn: () => api<GreenBeanDisposition[]>('GET', `/api/v1/green-bean-lots/${id}/dispositions`),
+    enabled,
+  });
 }

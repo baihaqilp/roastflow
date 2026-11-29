@@ -54,6 +54,7 @@ export type CreatePurchaseRequest = Schemas['CreatePurchaseRequest'];
 export type CreateCherryLotRequest = Schemas['CreateCherryLotRequest'];
 export type CreateGreenBeanLotRequest = Schemas['CreateGreenBeanLotRequest'];
 export type GreenBeanSorting = Schemas['GreenBeanSortingResponse'];
+export type GreenBeanDisposition = Schemas['GreenBeanDispositionResponse'];
 export type SortGreenBeanLotRequest = Schemas['SortGreenBeanLotRequest'];
 export type DisposeGreenBeanRequest = Schemas['DisposeGreenBeanRequest'];
 export type DispositionType = DisposeGreenBeanRequest['dispositionType'];

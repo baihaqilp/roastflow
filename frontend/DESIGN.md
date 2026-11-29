@@ -32,4 +32,5 @@ These Mantine defaults fail and must not come back: white on green or yellow at 
 - **Weights** use `WeightInput`, which keeps the raw text while typing (`1.` is not a number yet).
 - **Navigation** is grouped by who uses it, the current page is marked by weight as well as tint, and a skip link leads to the content.
 - **Motion:** Mantine transitions only, disabled under `prefers-reduced-motion`. There are no decorative animations.
+- **Tables** that scroll sideways on a phone use `ScrollTable`: a named region that can be focused and scrolled with the keyboard.
 - **Type:** system fonts, so nothing has to download over mobile data.

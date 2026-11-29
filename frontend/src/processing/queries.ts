@@ -36,7 +36,6 @@ export function useProcessingMethods() {
 export function useAvailableCherryLots() {
   return useQuery({
     queryKey: ['cherry-lots', 'available'],
-    queryFn: async () =>
-      (await api<Page<CherryLot>>('GET', '/api/v1/cherry-lots?page=0&size=100')).content.filter((lot) => lot.status === 'AVAILABLE'),
+    queryFn: async () => (await api<Page<CherryLot>>('GET', '/api/v1/cherry-lots?status=AVAILABLE&page=0&size=100')).content,
   });
 }
