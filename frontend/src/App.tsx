@@ -3,11 +3,15 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router';
 import { refreshSession } from './api/client';
 import { hasAnyRole, useSession } from './auth/useSession';
+import { GreenBeanLotDetailPage } from './greenbean/GreenBeanLotDetailPage';
+import { GreenBeanLotsPage } from './greenbean/GreenBeanLotsPage';
 import { AppLayout } from './layout/AppLayout';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProcessingBatchDetailPage } from './processing/ProcessingBatchDetailPage';
 import { ProcessingBatchesPage } from './processing/ProcessingBatchesPage';
+import { MasterDataPage } from './procurement/MasterDataPage';
+import { PurchasesPage } from './procurement/PurchasesPage';
 import { RoastableLotsPage } from './roasting/RoastableLotsPage';
 import { RoastingBatchDetailPage } from './roasting/RoastingBatchDetailPage';
 import { RoastingBatchesPage } from './roasting/RoastingBatchesPage';
@@ -35,6 +39,10 @@ const router = createBrowserRouter([
           { index: true, element: <Home /> },
           { path: 'processing-batches', element: <ProcessingBatchesPage /> },
           { path: 'processing-batches/:id', element: <ProcessingBatchDetailPage /> },
+          { path: 'master-data', element: <MasterDataPage /> },
+          { path: 'purchases', element: <PurchasesPage /> },
+          { path: 'green-bean-lots', element: <GreenBeanLotsPage /> },
+          { path: 'green-bean-lots/:id', element: <GreenBeanLotDetailPage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },
           { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },

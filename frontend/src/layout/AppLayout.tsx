@@ -36,6 +36,13 @@ export function AppLayout() {
       <AppShell.Navbar p="sm">
         <Stack justify="space-between" h="100%">
           <Stack gap={4}>
+            {hasAnyRole(session, 'OWNER') && (
+              <>
+                <NavLink component={RouterLink} to="/purchases" label="Purchase" onClick={close} />
+                <NavLink component={RouterLink} to="/master-data" label="Data master" onClick={close} />
+                <NavLink component={RouterLink} to="/green-bean-lots" label="Green bean" onClick={close} />
+              </>
+            )}
             {hasAnyRole(session, 'OWNER', 'PROCESSING_OPERATOR') && (
               <NavLink component={RouterLink} to="/processing-batches" label="Processing batch" onClick={close} />
             )}

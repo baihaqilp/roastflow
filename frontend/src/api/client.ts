@@ -70,3 +70,7 @@ export async function logout(): Promise<void> {
     setSession(null);
   }
 }
+
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Tidak dapat terhubung ke server';
+}

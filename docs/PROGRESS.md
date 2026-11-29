@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** frontend langkah 4 — layar Owner.
+**Task berikutnya:** frontend langkah 4b — rekonsiliasi, traceability, kelola user.
 
 ## Roadmap per phase
 
@@ -75,7 +75,8 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Frontend langkah 1 (ADR-029, desain disetujui pemilik): satu origin tanpa CORS (`.cors(disable)` + test), refresh token di cookie HttpOnly/Secure/SameSite=Strict untuk browser, `X-Refresh-Token-Transport: body` untuk client lain, refresh cookie ditolak 403 bila `Sec-Fetch-Site` bukan `same-origin`. `RefreshTokenCookieIntegrationTest` 8. Mutation check: 4 mutasi → test gagal. `./mvnw clean verify` 419/419
 - [x] Frontend langkah 2 (ADR-029, tooling npm disetujui pemilik): `frontend/` React/TS/Vite/Mantine, login + pemulihan sesi dari cookie, ganti password, daftar/buat processing batch, detail batch dengan hanya aksi berikutnya yang sah; `GET /processing-batches/methods` (baru); Caddy menyajikan SPA + CSP; CI job frontend (audit, cek drift tipe API, typecheck, test, build). Frontend 14 test; mutation check 3 → test gagal. Uji stack nyata + Chrome headless: 0 pelanggaran CSP. `./mvnw clean verify` 421/421
 - [x] Frontend langkah 3: alur roasting operator (siap roasting, catat roasting dengan perkiraan susut, daftar/detail roasting, timbang ulang roasted coffee, asal-usul). Backend: filter `?grade=&status=` di `GET /green-bean-lots` (PostgreSQL test untuk parameter enum null); nama record ganda `TracedPurchase` diperbaiki + `ApiSchemaNameUniquenessTest`. Bug input berat desimal ditemukan test komponen dan diperbaiki (`WeightInput`). Frontend 22 test; mutation check 4 → test gagal. `./mvnw clean verify` 425/425
-- [ ] Frontend langkah 4: layar Owner (procurement, sorting/disposisi, timbang ulang green bean, rekonsiliasi, traceability, user)
+- [x] Frontend langkah 4a: layar Owner — data master (supplier/farm/varietas), purchase + alokasi ke cherry lot / lot green bean, green bean (filter, sortir dengan pratinjau tak terhitung, disposisi DEFECT, timbang ulang). Frontend 31 test; mutation check 3 → test gagal. Tanpa perubahan backend
+- [ ] Frontend langkah 4b: rekonsiliasi, pohon traceability maju, kelola user
 
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
 - [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
@@ -155,7 +156,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah frontend langkah 3 → **425/425 lulus** (JDK 21); frontend 22/22 (Vitest). Coverage JaCoCo: baris 95,8%, branch 86,5% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah frontend langkah 3 → **425/425 lulus** (JDK 21); frontend 31/31 (Vitest). Coverage JaCoCo: baris 95,8%, branch 86,5% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -169,6 +170,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-11-29 — Frontend langkah 4a, tanpa perubahan backend (`./mvnw verify` tidak dijalankan ulang; terakhir 425/425 di `f3cacc5`). Pemeriksaan frontend seperti CI: audit 0 kerentanan, typecheck, 31/31 test, build. Field harga purchase dibiarkan uncontrolled agar tidak mengulang bug desimal langkah 3.
 - 2026-11-29 — Frontend langkah 3. **API (aditif):** `GET /green-bean-lots?grade=&status=` (tanpa parameter = perilaku lama; nilai tidak dikenal → 400). **Perbaikan spec:** schema `TracedPurchase` sebelumnya tertimpa versi traceability maju (tanpa `farmOrigin`); JSON endpoint tidak berubah. **Temuan saat implementasi:** default method di interface service tidak tercakup `@Transactional` class impl (proxy) → `LazyInitializationException`; overload dipindah ke impl. Hasil: `./mvnw clean verify` 425/425, frontend 22/22, coverage baris 95,8% / branch 86,5%, 0 `localhost:5432`.
 - 2026-11-29 — Frontend langkah 2. **API baru:** `GET /api/v1/processing-batches/methods` (tahap per metode; di bawah aturan akses processing yang sudah ada, tanpa ubah peran). **Deploy:** image Caddy kini dibangun dengan frontend (`deploy/caddy.Dockerfile`), Caddyfile tidak lagi di-mount. Uji nyata (project `roastflow-check`, dihapus setelahnya): CSP + cache header, rute SPA, `/actuator/info` tidak sampai ke app, cookie lewat proxy, cross-site 403, tanpa CORS, Chrome headless merender login tanpa pelanggaran CSP. **Bug lama ditemukan:** `verify-backup.sh` kadang gagal (`database system is starting up`) karena `pg_isready` lewat socket lolos saat server init sementara; dibuktikan dengan mengukur socket vs TCP, diperbaiki dengan cek lewat TCP; test lulus 3/3. Hasil: `./mvnw clean verify` 421/421, frontend 14/14, coverage baris 95,8% / branch 86,5%, 0 `localhost:5432`.
 - 2026-11-29 — Frontend langkah 1 (rencana auth disetujui di plan mode), tanpa migration/dependency. **Perubahan API (breaking):** `POST /auth/login` tanpa header kini mengirim refresh token di cookie `roastflow_refresh`, `refreshToken` di body `null`; client lama menambah `X-Refresh-Token-Transport: body`. Refresh/logout menerima cookie atau body; tanpa keduanya → 401; cookie dari origin lain → 403. Service auth tidak berubah. Hasil: `./mvnw clean verify` 419/419, coverage baris 95,8% / branch 86,5%, 0 `localhost:5432`.
