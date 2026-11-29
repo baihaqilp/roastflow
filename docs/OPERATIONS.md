@@ -108,7 +108,8 @@ docker compose up -d --build
 docker compose logs -f app  # tunggu "Started RoastFlowApplication"
 ```
 
-- Alamat: `https://<ROASTFLOW_SITE_ADDRESS>:8443` (port dari `HTTPS_PORT`; 443 di PC ini sudah dipakai program lain).
+- Image Caddy dibangun bersama frontend (`deploy/caddy.Dockerfile`), jadi `docker compose up -d --build` mengirim aplikasi web dan API sekaligus. Caddy hanya meneruskan `/api/*` dan `/actuator/health` ke aplikasi; jalur lain adalah aplikasi web.
+- Alamat: `https://<ROASTFLOW_SITE_ADDRESS>:8443` — buka alamat ini di browser HP/laptop untuk memakai aplikasi web (port dari `HTTPS_PORT`; 443 di PC ini sudah dipakai program lain).
 - Compose menolak start bila `DB_PASSWORD` atau `ROASTFLOW_JWT_SECRET` kosong. `.env` ada di `.gitignore`.
 - Database compose **terpisah** dari PostgreSQL yang terpasang langsung di PC (volume `db-data`). Memindahkan data lama: `backup.sh` dari DB lama, lalu `restore.sh` ke DB compose (`PGPORT=5434`).
 - Backup DB compose: `PGPORT=5434 PGPASSWORD=<DB_PASSWORD> ./scripts/backup.sh`.

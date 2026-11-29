@@ -67,11 +67,11 @@ Each module is `controller → service interface → service impl → repository
 
 ## Tech stack
 
-Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) · PostgreSQL 18 · Flyway · Maven · springdoc-openapi · JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo · Docker Compose, Caddy · GitHub Actions
+Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) · PostgreSQL 18 · Flyway · Maven · springdoc-openapi · JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo · React 19, TypeScript, Vite, Mantine, Vitest · Docker Compose, Caddy · GitHub Actions
 
 ## Testing
 
-419 tests run on every push ([CI](.github/workflows/ci.yml)):
+421 backend tests and 14 frontend tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -84,6 +84,17 @@ Dependabot proposes Maven and GitHub Actions updates weekly; each PR runs the sa
 
 ```bash
 ./mvnw verify   # needs Docker; coverage report in target/site/jacoco/index.html
+```
+
+## Frontend
+
+A React + TypeScript web app in [`frontend/`](frontend/) (Vite, Mantine, TanStack Query), mobile-first so operators can use it on a phone. It is served by Caddy from the same origin as the API, so the API grants no CORS at all; the access token stays in memory and the refresh token is an HttpOnly cookie ([ADR-029](docs/DECISIONS.md)). API types are generated from the backend's OpenAPI spec and CI fails if they drift.
+
+The first screens cover login, password change and the processing operator's flow: batches, and a batch page that offers only the next valid lifecycle action for its method.
+
+```bash
+cd frontend && npm ci && npm run dev   # http://localhost:5173, proxies /api to the backend on :8080
+npm test && npm run typecheck          # unit and component tests, strict TypeScript
 ```
 
 ## Running locally
@@ -99,7 +110,7 @@ Or the full HTTPS stack:
 
 ```bash
 cp .env.example .env   # fill in the secrets
-docker compose up -d --build   # https://localhost:8443
+docker compose up -d --build   # https://localhost:8443 serves the web app and the API
 ```
 
 Then log in and call the API with the token:

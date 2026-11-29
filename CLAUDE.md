@@ -71,6 +71,7 @@ Saya (pemilik repo) belajar dengan **learning by doing**. Saya punya 3 tahun pen
 | Validation | Jakarta Validation |
 | Test | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers (PostgreSQL) |
 | Security | Spring Security 7, JWT HS256 via `spring-boot-starter-oauth2-resource-server` (ADR-021) |
+| Frontend | React 19 + TypeScript 5.9 + Vite 8, Mantine 9, TanStack Query, React Router 8, Vitest (folder `frontend/`, ADR-029) |
 | Lainnya | Spring Boot Actuator (health), Docker, springdoc-openapi 3.2.0 (mati default, ADR-025), JaCoCo |
 
 Belum dipakai (kandidat nanti, sesuai phase di `AGENTS.md` §11): Redis, Kafka, cloud. CI (GitHub Actions), JaCoCo, dan OpenAPI sudah dipakai.
@@ -87,7 +88,9 @@ ROASTFLOW_JWT_SECRET=<32+ byte> ROASTFLOW_OWNER_USERNAME=owner ROASTFLOW_OWNER_P
 ./mvnw verify                                # verifikasi penuh + coverage JaCoCo (gagal bila < 90% baris / 80% branch)
 ./scripts/backup.sh                          # backup DB (read-only); uji dengan ./scripts/verify-backup.sh <file> (docs/OPERATIONS.md)
 ./scripts/offsite-copy.sh <folder>           # salinan terenkripsi gpg ke luar PC; healthcheck.sh / notify.sh / nightly.sh + systemd timer (ADR-027)
-docker compose up -d --build                 # stack HTTPS: Caddy → app → PostgreSQL 18; secret dari .env (lihat .env.example)
+docker compose up -d --build                 # stack HTTPS: Caddy (frontend + proxy /api) → app → PostgreSQL 18; secret dari .env
+cd frontend && npm ci && npm run dev         # frontend dev di :5173 (proxy /api → :8080); npm test, npm run typecheck
+npm run gen:api                              # (di frontend/) tipe API dari target/openapi/openapi.json — hasil ApiDocsEnabledIntegrationTest
 ```
 
 Database development: `jdbc:postgresql://localhost:5432/roastflow` (user `postgres`, password dari env `DB_PASSWORD`, default `postgres`).
