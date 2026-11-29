@@ -32,3 +32,12 @@ export type RecordProcessingStepRequest = Schemas['RecordProcessingStepRequest']
 export type StartDryingRequest = Schemas['StartDryingRequest'];
 export type CompleteProcessingBatchRequest = Schemas['CompleteProcessingBatchRequest'];
 export type CancelProcessingBatchRequest = Schemas['CancelProcessingBatchRequest'];
+
+export type GreenBeanLot = Schemas['GreenBeanLotResponse'];
+export type RoastingBatch = Schemas['RoastingBatchResponse'];
+export type RoastingTrace = Schemas['RoastingTraceabilityResponse'];
+export type RoastLevel = NonNullable<RoastingBatch['roastLevel']>;
+export type CreateRoastingBatchRequest = Schemas['CreateRoastingBatchRequest'];
+export type Weighing = Schemas['WeighingResponse'];
+export type RecordWeighingRequest = Schemas['RecordWeighingRequest'];
+export type AdjustmentReason = RecordWeighingRequest['reason'];

@@ -8,6 +8,9 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProcessingBatchDetailPage } from './processing/ProcessingBatchDetailPage';
 import { ProcessingBatchesPage } from './processing/ProcessingBatchesPage';
+import { RoastableLotsPage } from './roasting/RoastableLotsPage';
+import { RoastingBatchDetailPage } from './roasting/RoastingBatchDetailPage';
+import { RoastingBatchesPage } from './roasting/RoastingBatchesPage';
 
 function RequireSession() {
   const session = useSession();
@@ -17,6 +20,7 @@ function RequireSession() {
 function Home() {
   const session = useSession();
   if (hasAnyRole(session, 'OWNER', 'PROCESSING_OPERATOR')) return <Navigate to="/processing-batches" replace />;
+  if (hasAnyRole(session, 'ROASTING_OPERATOR')) return <Navigate to="/roastable-lots" replace />;
   return <Navigate to="/change-password" replace />;
 }
 
@@ -31,6 +35,9 @@ const router = createBrowserRouter([
           { index: true, element: <Home /> },
           { path: 'processing-batches', element: <ProcessingBatchesPage /> },
           { path: 'processing-batches/:id', element: <ProcessingBatchDetailPage /> },
+          { path: 'roastable-lots', element: <RoastableLotsPage /> },
+          { path: 'roasting-batches', element: <RoastingBatchesPage /> },
+          { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },
           { path: 'change-password', element: <ChangePasswordPage /> },
           { path: '*', element: <Navigate to="/" replace /> },
         ],

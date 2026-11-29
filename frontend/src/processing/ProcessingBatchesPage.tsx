@@ -1,10 +1,11 @@
-import { Alert, Badge, Button, Card, Group, Loader, Modal, NumberInput, Pagination, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Group, Loader, Modal, Pagination, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, api } from '../api/client';
+import { WeightInput } from '../components/WeightInput';
 import type { CreateProcessingBatchRequest, ProcessingBatch, ProcessingMethod } from '../api/types';
 import { today } from '../dates';
 import { METHOD_LABELS, STATUS_LABELS } from './labels';
@@ -108,14 +109,12 @@ function CreateBatchForm({ onDone }: { onDone: () => void }) {
           onChange={(value) => setForm({ ...form, processingMethod: (value as ProcessingMethod) ?? undefined })}
           required
         />
-        <NumberInput
+        <WeightInput
           label="Berat cherry masuk (kg)"
           description={selectedLot ? `Sisa lot ${selectedLot.remainingWeightKg} kg` : undefined}
-          decimalScale={3}
           min={0.001}
           max={selectedLot?.remainingWeightKg}
-          value={form.inputWeightKg ?? ''}
-          onChange={(value) => setForm({ ...form, inputWeightKg: typeof value === 'number' ? value : undefined })}
+          onChange={(kg) => setForm({ ...form, inputWeightKg: kg })}
           required
         />
         <TextInput

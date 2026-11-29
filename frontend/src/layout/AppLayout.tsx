@@ -39,6 +39,12 @@ export function AppLayout() {
             {hasAnyRole(session, 'OWNER', 'PROCESSING_OPERATOR') && (
               <NavLink component={RouterLink} to="/processing-batches" label="Processing batch" onClick={close} />
             )}
+            {hasAnyRole(session, 'OWNER', 'ROASTING_OPERATOR') && (
+              <>
+                <NavLink component={RouterLink} to="/roastable-lots" label="Siap roasting" onClick={close} />
+                <NavLink component={RouterLink} to="/roasting-batches" label="Roasting batch" onClick={close} />
+              </>
+            )}
             <NavLink component={RouterLink} to="/change-password" label="Ganti password" onClick={close} />
           </Stack>
           <Stack gap="xs">

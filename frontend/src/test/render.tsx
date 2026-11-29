@@ -7,7 +7,8 @@ export function renderRoute(routes: RouteObject[], path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(
-    <MantineProvider>
+    // env="test" turns off transitions and portals, so a modal's focus trap cannot steal keystrokes mid-animation.
+    <MantineProvider env="test">
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>

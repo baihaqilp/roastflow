@@ -1,10 +1,12 @@
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Modal, NumberInput, SimpleGrid, Stack, Text, TextInput, Textarea, Timeline, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Card, Group, Loader, Modal, SimpleGrid, Stack, Text, TextInput, Textarea, Timeline, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError, api } from '../api/client';
+import { Field } from '../components/Field';
+import { WeightInput } from '../components/WeightInput';
 import type {
   CancelProcessingBatchRequest,
   CompleteProcessingBatchRequest,
@@ -90,16 +92,6 @@ export function ProcessingBatchDetailPage() {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Stack gap={0}>
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Text>{children}</Text>
-    </Stack>
-  );
-}
 
 function actionLabel(action: BatchAction): string {
   switch (action.kind) {
@@ -164,7 +156,7 @@ function ActionModal({ batch, action, onClose }: { batch: ProcessingBatch; actio
             <>
               <DateField label="Tanggal mulai" value={text('startDate')} onChange={(v) => set('startDate', v)} required />
               <DateField label="Tanggal selesai (opsional)" value={text('endDate')} onChange={(v) => set('endDate', v || undefined)} />
-              <WeightField label="Berat setelah tahap ini (kg, opsional)" value={body.weightKg} onChange={(v) => set('weightKg', v)} />
+              <WeightField label="Berat setelah tahap ini (kg, opsional)" onChange={(v) => set('weightKg', v)} />
               <Textarea label="Catatan" maxLength={500} value={text('notes')} onChange={(e) => set('notes', e.currentTarget.value || undefined)} />
             </>
           )}
@@ -173,7 +165,7 @@ function ActionModal({ batch, action, onClose }: { batch: ProcessingBatch; actio
           )}
           {action.kind === 'complete' && (
             <>
-              <WeightField label="Green bean hasil (kg)" value={body.outputGreenBeanKg} onChange={(v) => set('outputGreenBeanKg', v)} required />
+              <WeightField label="Green bean hasil (kg)" onChange={(v) => set('outputGreenBeanKg', v)} required />
               <DateField label="Tanggal selesai jemur" value={text('dryingEndDate')} onChange={(v) => set('dryingEndDate', v)} required />
               <DateField label="Tanggal hulling" value={text('hullingDate')} onChange={(v) => set('hullingDate', v)} required />
               <TextInput label="Kode lot green bean" maxLength={50} value={text('greenBeanLotCode')} onChange={(e) => set('greenBeanLotCode', e.currentTarget.value)} required />
@@ -214,15 +206,6 @@ function DateField(props: { label: string; value: string; onChange: (value: stri
   return <TextInput type="date" label={props.label} value={props.value} onChange={(e) => props.onChange(e.currentTarget.value)} required={props.required} max={today()} />;
 }
 
-function WeightField(props: { label: string; value: unknown; onChange: (value: number | undefined) => void; required?: boolean }) {
-  return (
-    <NumberInput
-      label={props.label}
-      decimalScale={3}
-      min={0.001}
-      value={typeof props.value === 'number' ? props.value : ''}
-      onChange={(value) => props.onChange(typeof value === 'number' ? value : undefined)}
-      required={props.required}
-    />
-  );
+function WeightField(props: { label: string; onChange: (value: number | undefined) => void; required?: boolean }) {
+  return <WeightInput label={props.label} min={0.001} onChange={props.onChange} required={props.required} />;
 }
