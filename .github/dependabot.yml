@@ -20,6 +20,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # openapi-typescript (API type generation) supports TypeScript 5 only; CI rejects 7 (ADR-029).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]

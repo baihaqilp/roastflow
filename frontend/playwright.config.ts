@@ -7,7 +7,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 120_000,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // On CI the github reporter turns each failure into a public annotation; job logs need a login to read.
+  reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'https://localhost:18443',
     // Caddy's internal CA is not trusted by the test browser.
