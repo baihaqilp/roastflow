@@ -1,5 +1,17 @@
 package com.flx.porto.roastflow.greenbean.controller;
 
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
+import com.flx.porto.roastflow.greenbean.common.DispositionType;
+import com.flx.porto.roastflow.greenbean.model.dto.DisposeGreenBeanRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanDispositionResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanTraceResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
+import com.flx.porto.roastflow.inventory.common.AdjustmentReason;
+import com.flx.porto.roastflow.inventory.model.dto.RecordWeighingRequest;
+import com.flx.porto.roastflow.inventory.model.dto.WeighingResponse;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
+import org.mockito.ArgumentCaptor;
 import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
@@ -26,7 +38,10 @@ import java.util.UUID;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -205,5 +220,155 @@ class GreenBeanLotControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(greenBeanLotService);
+    }
+
+    @Test
+    void shouldSortLotAndReturnCreatedWithLocation() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        UUID goodLotId = UUID.randomUUID();
+        UUID defectLotId = UUID.randomUUID();
+        when(greenBeanLotService.sort(eq(lotId), any(SortGreenBeanLotRequest.class))).thenReturn(new GreenBeanSortingResponse(
+                UUID.randomUUID(), lotId, LocalDate.of(2026, 10, 15), new BigDecimal("10.000"), new BigDecimal("8.500"),
+                new BigDecimal("1.200"), new BigDecimal("0.300"), goodLotId, defectLotId, null));
+
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/sortings", lotId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "sortedDate": "2026-10-15", "inputWeightKg": 10.000, "goodWeightKg": 8.500,
+                                  "defectWeightKg": 1.200, "goodLotCode": "GB-G-001", "defectLotCode": "GB-D-001" }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/green-bean-lots/" + lotId + "/sortings"))
+                .andExpect(jsonPath("$.goodLotId").value(goodLotId.toString()))
+                .andExpect(jsonPath("$.defectLotId").value(defectLotId.toString()))
+                .andExpect(jsonPath("$.unaccountedWeightKg").value(0.300));
+
+        ArgumentCaptor<SortGreenBeanLotRequest> request = ArgumentCaptor.forClass(SortGreenBeanLotRequest.class);
+        verify(greenBeanLotService).sort(eq(lotId), request.capture());
+        assertThat(request.getValue().goodWeightKg()).isEqualByComparingTo("8.500");
+        assertThat(request.getValue().goodLotCode()).isEqualTo("GB-G-001");
+        assertThat(request.getValue().defectLotCode()).isEqualTo("GB-D-001");
+    }
+
+    @Test
+    void shouldReturn422WhenSortingBreaksBusinessRule() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.sort(eq(lotId), any(SortGreenBeanLotRequest.class)))
+                .thenThrow(new BusinessRuleViolationException("GOOD and DEFECT weight exceed the sorted input weight"));
+
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/sortings", lotId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "sortedDate": "2026-10-15", "inputWeightKg": 10.000, "goodWeightKg": 9.000,
+                                  "defectWeightKg": 2.000, "goodLotCode": "GB-G-001", "defectLotCode": "GB-D-001" }
+                                """))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("GOOD and DEFECT weight exceed the sorted input weight"));
+    }
+
+    @Test
+    void shouldListSortingsOfLot() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.findSortings(lotId)).thenReturn(List.of(new GreenBeanSortingResponse(
+                UUID.randomUUID(), lotId, LocalDate.of(2026, 10, 15), new BigDecimal("10.000"), new BigDecimal("10.000"),
+                BigDecimal.ZERO, BigDecimal.ZERO, UUID.randomUUID(), null, "Only GOOD")));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/sortings", lotId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].sourceLotId").value(lotId.toString()))
+                .andExpect(jsonPath("$[0].defectLotId").doesNotExist());
+    }
+
+    @Test
+    void shouldDisposeDefectAndReturnCreatedWithLocation() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.dispose(eq(lotId), any(DisposeGreenBeanRequest.class))).thenReturn(new GreenBeanDispositionResponse(
+                UUID.randomUUID(), lotId, DispositionType.SOLD, LocalDate.of(2026, 10, 20), new BigDecimal("1.000"),
+                new BigDecimal("0.200"), "Sold to neighbour"));
+
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/dispositions", lotId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "dispositionType": "SOLD", "dispositionDate": "2026-10-20", "weightKg": 1.000,
+                                  "notes": "Sold to neighbour" }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/green-bean-lots/" + lotId + "/dispositions"))
+                .andExpect(jsonPath("$.dispositionType").value("SOLD"))
+                .andExpect(jsonPath("$.lotRemainingWeightKg").value(0.200));
+    }
+
+    @Test
+    void shouldRecordWeighingAndReturnCreatedWithLocation() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.recordWeighing(eq(lotId), any(RecordWeighingRequest.class))).thenReturn(new WeighingResponse(
+                UUID.randomUUID(), lotId, LocalDate.of(2026, 10, 20), new BigDecimal("10.000"), new BigDecimal("9.600"),
+                new BigDecimal("-0.400"), AdjustmentReason.MOISTURE_LOSS, null));
+
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/weighings", lotId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "weighedDate": "2026-10-20", "measuredWeightKg": 9.600, "reason": "MOISTURE_LOSS" }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/green-bean-lots/" + lotId + "/weighings"))
+                .andExpect(jsonPath("$.differenceKg").value(-0.400))
+                .andExpect(jsonPath("$.reason").value("MOISTURE_LOSS"));
+    }
+
+    @Test
+    void shouldReturn422WhenWeighingBreaksBusinessRule() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.recordWeighing(eq(lotId), any(RecordWeighingRequest.class)))
+                .thenThrow(new BusinessRuleViolationException("Measured weight cannot exceed the lot's initial weight"));
+
+        mockMvc.perform(post("/api/v1/green-bean-lots/{id}/weighings", lotId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "weighedDate": "2026-10-20", "measuredWeightKg": 99.000, "reason": "INPUT_ERROR" }
+                                """))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Measured weight cannot exceed the lot's initial weight"));
+    }
+
+    @Test
+    void shouldListWeighingsOfLot() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.findWeighings(lotId)).thenReturn(List.of(new WeighingResponse(
+                UUID.randomUUID(), lotId, LocalDate.of(2026, 10, 20), new BigDecimal("10.000"), new BigDecimal("10.000"),
+                BigDecimal.ZERO, AdjustmentReason.INPUT_ERROR, null)));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/weighings", lotId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].lotId").value(lotId.toString()));
+    }
+
+    @Test
+    void shouldReturnTraceabilityOfLot() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.trace(lotId)).thenReturn(new GreenBeanTraceResponse(
+                List.of(new GreenBeanTraceResponse.TracedLot(lotId, "GB-BUY-001", GreenBeanGrade.UNSORTED,
+                        ProcessingMethod.WASHED, new BigDecimal("12.500"), LocalDate.of(2026, 9, 3), null, null)),
+                new GreenBeanTraceResponse.TracedOrigin("PURCHASE", null, null, new GreenBeanTraceResponse.TracedPurchase(
+                        UUID.randomUUID(), PurchaseCommodity.GREEN_BEAN, LocalDate.of(2026, 9, 1), "Pak Budi",
+                        "Kebun Budi", "Banjarnegara", "Sigarar Utang", new BigDecimal("12.500")))));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/traceability", lotId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lineage[0].lotCode").value("GB-BUY-001"))
+                .andExpect(jsonPath("$.origin.sourceType").value("PURCHASE"))
+                .andExpect(jsonPath("$.origin.processingBatch").doesNotExist())
+                .andExpect(jsonPath("$.origin.purchase.supplierName").value("Pak Budi"));
+    }
+
+    @Test
+    void shouldReturn404WhenTracingUnknownLot() throws Exception {
+        UUID lotId = UUID.randomUUID();
+        when(greenBeanLotService.trace(lotId)).thenThrow(new ResourceNotFoundException("Green bean lot not found: " + lotId));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots/{id}/traceability", lotId))
+                .andExpect(status().isNotFound());
     }
 }

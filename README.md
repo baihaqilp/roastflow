@@ -67,14 +67,14 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-374 tests run on every push ([CI](.github/workflows/ci.yml)):
+388 tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
 - **Integration** tests on PostgreSQL 18 via Testcontainers: constraints, rollbacks, concurrency, lock timeouts, security with real tokens, an end-to-end purchase-to-roast flow that checks the ledger against stock, and a backup round-trip through the real verify script.
 - Tests can never reach a developer database: the test configuration blanks the datasource, so a test without the Testcontainers import fails instead.
 - New rules are **mutation-checked** — the rule is removed, the test must fail, then the rule is restored. Results are logged in [docs/PROGRESS.md](docs/PROGRESS.md).
-- JaCoCo coverage: 94% of lines and 86% of branches. The build fails below 90% / 80%, so coverage cannot drop silently.
+- JaCoCo coverage: 95% of lines and 86% of branches. The build fails below 90% / 80%, so coverage cannot drop silently.
 
 ```bash
 ./mvnw verify   # needs Docker; coverage report in target/site/jacoco/index.html
