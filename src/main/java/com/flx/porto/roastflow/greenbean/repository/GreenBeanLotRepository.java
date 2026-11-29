@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 import java.util.UUID;
 
 public interface GreenBeanLotRepository
@@ -31,4 +32,13 @@ public interface GreenBeanLotRepository
 
     @Query("select coalesce(sum(g.initialWeightKg), 0) from GreenBeanLot g where g.purchase.id = :purchaseId")
     BigDecimal sumInitialWeightKgByPurchaseId(@Param("purchaseId") UUID purchaseId);
+
+    @Query("""
+            select g from GreenBeanLot g
+            where g.processingBatch.id in :processingBatchIds or g.purchase.id in :purchaseIds
+            order by g.createdAt, g.id""")
+    List<GreenBeanLot> findEnteringStockFrom(@Param("processingBatchIds") Collection<UUID> processingBatchIds,
+                                             @Param("purchaseIds") Collection<UUID> purchaseIds);
+
+    List<GreenBeanLot> findBySourceSortingIdInOrderByCreatedAtAscIdAsc(Collection<UUID> sourceSortingIds);
 }

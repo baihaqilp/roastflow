@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 public interface ProcessingBatchRepository
@@ -22,4 +24,6 @@ public interface ProcessingBatchRepository
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
     @Query("select b from ProcessingBatch b where b.id = :id")
     Optional<ProcessingBatch> findByIdForUpdate(@Param("id") UUID id);
+
+    List<ProcessingBatch> findByCherryLotIdInOrderByStartDateAscCreatedAtAscIdAsc(Collection<UUID> cherryLotIds);
 }

@@ -39,11 +39,54 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanForwardTrace;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class GreenBeanLotServiceImpl implements GreenBeanLotService {
+
+    // Only UNSORTED lots can be sorted (GreenBeanLot.sort), so GOOD/DEFECT outputs are leaves: one sorting level.
+    @Override
+    @Transactional(readOnly = true)
+    public GreenBeanForwardTrace traceForward(Collection<UUID> processingBatchIds, Collection<UUID> purchaseIds) {
+        if (processingBatchIds.isEmpty() && purchaseIds.isEmpty()) {
+            return GreenBeanForwardTrace.empty();
+        }
+        List<GreenBeanLot> roots = greenBeanLotRepository.findEnteringStockFrom(nonEmpty(processingBatchIds), nonEmpty(purchaseIds));
+        List<GreenBeanSorting> sortings = roots.isEmpty() ? List.of()
+                : greenBeanSortingRepository.findBySourceLotIdInOrderBySortedDateAscCreatedAtAscIdAsc(
+                        roots.stream().map(GreenBeanLot::getId).toList());
+        List<GreenBeanLot> outputs = sortings.isEmpty() ? List.of()
+                : greenBeanLotRepository.findBySourceSortingIdInOrderByCreatedAtAscIdAsc(
+                        sortings.stream().map(GreenBeanSorting::getId).toList());
+        Map<UUID, List<GreenBeanLot>> outputsBySorting = outputs.stream()
+                .collect(Collectors.groupingBy(lot -> lot.getSourceSorting().getId()));
+
+        List<GreenBeanLot> lots = new ArrayList<>(roots);
+        lots.addAll(outputs);
+        List<GreenBeanDispositionResponse> dispositions = lots.isEmpty() ? List.of()
+                : greenBeanDispositionRepository.findByLotIdInOrderByDispositionDateAscCreatedAtAscIdAsc(
+                        lots.stream().map(GreenBeanLot::getId).toList())
+                .stream().map(GreenBeanDispositionResponse::from).toList();
+        return new GreenBeanForwardTrace(
+                lots.stream().map(GreenBeanLotResponse::from).toList(),
+                sortings.stream().map(sorting -> {
+                    List<GreenBeanLot> sortingOutputs = outputsBySorting.getOrDefault(sorting.getId(), List.of());
+                    return GreenBeanSortingResponse.from(sorting, outputLotId(sortingOutputs, GreenBeanGrade.GOOD),
+                            outputLotId(sortingOutputs, GreenBeanGrade.DEFECT));
+                }).toList(),
+                dispositions);
+    }
+
+    // Never binds an empty list to IN; a nil UUID matches no row.
+    private static Collection<UUID> nonEmpty(Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of(new UUID(0, 0)) : ids;
+    }
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 

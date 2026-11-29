@@ -23,11 +23,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class CherryLotServiceImpl implements CherryLotService {
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CherryLotResponse> findByPurchaseIds(Collection<UUID> purchaseIds) {
+        if (purchaseIds.isEmpty()) {
+            return List.of();
+        }
+        return cherryLotRepository.findByPurchaseIdInOrderByCreatedAtAscIdAsc(purchaseIds).stream()
+                .map(CherryLotResponse::from)
+                .toList();
+    }
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 

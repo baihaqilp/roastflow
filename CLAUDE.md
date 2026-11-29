@@ -119,6 +119,7 @@ com.flx.porto.roastflow
 │   ├── common/           # enum: InventoryLotType, InventoryTransactionType
 │   ├── model/  repository/  service/
 ├── roasting/             # RoastingBatch, RoastedCoffeeLot (ADR-017)
+├── traceability/         # read-only, tanpa tabel: traceability maju purchase/farm → roasting (ADR-028)
 └── security/             # UserAccount, RefreshToken, login/refresh/logout, SecurityConfiguration (ADR-021)
     ├── config/           # SecurityConfiguration, JwtConfiguration, SecurityProperties
 ```

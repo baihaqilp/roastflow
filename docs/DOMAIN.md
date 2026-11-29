@@ -105,7 +105,8 @@ Rekonsiliasi (`GET /api/v1/inventory/reconciliation`): saldo ledger per lot haru
 
 - **Backward:** Roasted Coffee → Green Bean Lot → Processing Batch → Cherry Lot → Purchase → Supplier / Farm / Variety.
 - **Forward:** Farm → Cherry Lot → Processing Batch → Green Bean Lot → Sorting (GOOD/DEFECT) → Roasting.
-- Endpoint (mundur, ADR-019): `GET /api/v1/roasting-batches/{id}/traceability`, `GET /api/v1/green-bean-lots/{id}/traceability`. Arah maju belum dibuat.
+- Endpoint mundur (ADR-019): `GET /api/v1/roasting-batches/{id}/traceability`, `GET /api/v1/green-bean-lots/{id}/traceability`.
+- Endpoint maju (ADR-028): `GET /api/v1/traceability/purchases/{id}`, `GET /api/v1/traceability/farms/{id}` — pohon sampai setiap roasting dan disposisi, plus total green bean masuk stok dan roasted output.
 
 ## 9. Aktor
 
@@ -124,6 +125,7 @@ Akses (ADR-021, deny-by-default):
 | Green bean: beli, sortir, disposisi, timbang ulang | ✅ | ❌ | ❌ |
 | Roasting batch, roasted coffee lot (termasuk timbang ulang) | ✅ | ❌ | ✅ |
 | Rekonsiliasi inventory | ✅ | ❌ | ❌ |
+| Traceability maju (purchase/farm → roasting) | ✅ | ❌ | ❌ |
 | Kelola user (tambah operator, nonaktif, reset password) | ✅ | ❌ | ❌ |
 | Ganti password sendiri | ✅ | ✅ | ✅ |
 

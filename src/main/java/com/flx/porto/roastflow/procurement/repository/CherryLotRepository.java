@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 public interface CherryLotRepository extends JpaRepository<CherryLot, UUID> {
@@ -25,4 +27,6 @@ public interface CherryLotRepository extends JpaRepository<CherryLot, UUID> {
 
     @Query("select coalesce(sum(c.initialWeightKg), 0) from CherryLot c where c.purchase.id = :purchaseId")
     BigDecimal sumInitialWeightKgByPurchaseId(@Param("purchaseId") UUID purchaseId);
+
+    List<CherryLot> findByPurchaseIdInOrderByCreatedAtAscIdAsc(Collection<UUID> purchaseIds);
 }

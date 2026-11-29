@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 public interface PurchaseRepository extends JpaRepository<Purchase, UUID> {
@@ -28,4 +29,7 @@ public interface PurchaseRepository extends JpaRepository<Purchase, UUID> {
     @EntityGraph(attributePaths = {"supplier", "farm", "variety"})
     @Query("select p from Purchase p")
     Page<Purchase> findAllWithDetails(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"supplier", "farm", "variety"})
+    List<Purchase> findByFarmIdOrderByPurchaseDateAscCreatedAtAscIdAsc(UUID farmId);
 }

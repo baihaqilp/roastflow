@@ -8,6 +8,8 @@ import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 public interface CherryLotService {
@@ -23,4 +25,6 @@ public interface CherryLotService {
 
     // Reverses consumeForProcessing for a batch canceled before processing began; caller records the ledger entry.
     CherryLot returnFromCanceledProcessing(UUID cherryLotId, BigDecimal quantityKg);
+
+    List<CherryLotResponse> findByPurchaseIds(Collection<UUID> purchaseIds);
 }

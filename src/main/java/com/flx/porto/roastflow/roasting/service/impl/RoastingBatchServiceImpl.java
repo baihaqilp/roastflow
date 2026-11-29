@@ -25,6 +25,8 @@ import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -87,11 +89,30 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
     @Transactional(readOnly = true)
     public PageResponse<RoastingBatchResponse> findAll(PageQuery query) {
         Page<RoastingBatch> batches = roastingBatchRepository.findAll(query.toPageable(LIST_ORDER));
-        // One query for the page's roasted lots instead of one per batch.
-        Map<UUID, RoastedCoffeeLot> roastedLots = roastedCoffeeLotRepository
-                .findByRoastingBatchIdIn(batches.map(RoastingBatch::getId).getContent()).stream()
-                .collect(Collectors.toMap(lot -> lot.getRoastingBatch().getId(), Function.identity()));
+        Map<UUID, RoastedCoffeeLot> roastedLots = roastedLotsOf(batches.getContent());
         return PageResponse.of(batches, batch -> RoastingBatchResponse.from(batch, roastedLotOf(batch, roastedLots.get(batch.getId()))));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoastingBatchResponse> findByGreenBeanLotIds(Collection<UUID> greenBeanLotIds) {
+        if (greenBeanLotIds.isEmpty()) {
+            return List.of();
+        }
+        List<RoastingBatch> batches = roastingBatchRepository.findByGreenBeanLotIdInOrderByRoastDateAscCreatedAtAscIdAsc(greenBeanLotIds);
+        Map<UUID, RoastedCoffeeLot> roastedLots = roastedLotsOf(batches);
+        return batches.stream()
+                .map(batch -> RoastingBatchResponse.from(batch, roastedLotOf(batch, roastedLots.get(batch.getId()))))
+                .toList();
+    }
+
+    // One query for all roasted lots of these batches instead of one per batch.
+    private Map<UUID, RoastedCoffeeLot> roastedLotsOf(List<RoastingBatch> batches) {
+        if (batches.isEmpty()) {
+            return Map.of();
+        }
+        return roastedCoffeeLotRepository.findByRoastingBatchIdIn(batches.stream().map(RoastingBatch::getId).toList()).stream()
+                .collect(Collectors.toMap(lot -> lot.getRoastingBatch().getId(), Function.identity()));
     }
 
     @Override

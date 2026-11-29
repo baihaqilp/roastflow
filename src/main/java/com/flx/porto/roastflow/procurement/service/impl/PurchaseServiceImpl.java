@@ -20,11 +20,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class PurchaseServiceImpl implements PurchaseService {
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PurchaseResponse> findByFarmId(UUID farmId) {
+        if (!farmRepository.existsById(farmId)) {
+            throw new ResourceNotFoundException("Farm not found: " + farmId);
+        }
+        return purchaseRepository.findByFarmIdOrderByPurchaseDateAscCreatedAtAscIdAsc(farmId).stream()
+                .map(PurchaseResponse::from)
+                .toList();
+    }
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("purchaseDate"), Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 

@@ -9,7 +9,7 @@
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** pemilik mengaktifkan timer + Telegram; lalu pilih: traceability maju (Phase 5) atau CORS + frontend web.
+**Task berikutnya:** pemilik mengaktifkan timer + Telegram; lalu CORS + persiapan frontend web.
 
 ## Roadmap per phase
 
@@ -54,11 +54,11 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Resting ≥ 14 hari dan tanggal roasting ≥ tanggal sorting (`GreenBeanLot.consumeForRoasting`)
 - [x] Inventory `OUT_ROASTING` (green bean) + `IN ROASTED_COFFEE`, reference `ROASTING_BATCH`, satu transaksi
 
-### Phase 5 — End-to-End Business Workflow (✅ selesai 2026-11-28, traceability maju ditunda)
+### Phase 5 — End-to-End Business Workflow (✅ selesai 2026-11-28; traceability maju 2026-11-29)
 - [x] `EndToEndWorkflowIntegrationTest`: supplier → purchase → cherry lot → batch NATURAL (tahap SORTING) → jemur → green bean → sorting GOOD/DEFECT → roasting, lewat service contract; saldo ledger (IN − OUT) = sisa stok di 5 lot. Mutation check: tanpa `OUT_SORTING` test gagal di lot sumber. `./mvnw clean verify` 314/314
 - [x] Rekonsiliasi (ADR-018): `GET /api/v1/inventory/reconciliation` lewat `LotStockProvider` per modul; melaporkan lot tanpa ledger, ledger tanpa lot, dan selisih saldo. Mutation check: 2 test gagal. `./mvnw clean verify` 319/319
 - [x] Traceability mundur (ADR-019): `GET /roasting-batches/{id}/traceability`, `GET /green-bean-lots/{id}/traceability` (lineage lot + origin batch/tahap/cherry/purchase atau purchase langsung). Mutation check: 2 test gagal. `./mvnw clean verify` 321/321
-- [ ] Traceability maju (farm/purchase → semua roasting) — ditunda
+- [x] Traceability maju (ADR-028, 2026-11-29; modul baru + cakupan purchase & farm disetujui pemilik): `GET /traceability/purchases/{id}`, `/traceability/farms/{id}`; pohon sampai roasting/disposisi + total terukur; query per tingkat, bukan per node. `ForwardTraceabilityIntegrationTest` 7. Mutation check: 5 mutasi → test gagal. `./mvnw clean verify` 411/411
 - [x] Tipe ledger berarah: `ADJUSTMENT` → `ADJUSTMENT_IN`/`ADJUSTMENT_OUT` + `isInbound()` (ADR-018). Test arah semua tipe; mutation check: tanpa `ADJUSTMENT_IN` di query test gagal. `./mvnw clean verify` 322/322
 - [x] Penimbangan ulang (V16, ADR-020): `POST/GET /green-bean-lots/{id}/weighings`, `POST/GET /roasted-coffee-lots/{id}/weighings`; selisih → `ADJUSTMENT_IN`/`OUT`, rekonsiliasi tetap cocok; berat timbang ≤ berat awal. Mutation check: 2 test gagal. `./mvnw clean verify` 332/332
 
@@ -96,6 +96,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 | Green Bean | ✅ Dasar | GreenBeanLot dari `complete` batch atau dari pembelian langsung (`POST`), endpoint baca |
 | Sorting | ✅ Dasar | Lot anak GOOD/DEFECT, disposisi DEFECT (ADR-016) |
 | Roasting | ✅ Dasar | RoastingBatch + RoastedCoffeeLot dari lot GOOD (ADR-017) |
+| Traceability | ✅ Maju + mundur | Pohon purchase/farm → roasting (ADR-028); mundur dari roasting/green bean lot (ADR-019) |
 | Security | ✅ Dasar | JWT + refresh token, peran OWNER/PROCESSING_OPERATOR/ROASTING_OPERATOR (ADR-021) |
 | CI / docs portfolio | ⬜ Belum | — |
 
@@ -151,7 +152,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah backup luar PC + pemantauan → **404/404 lulus** (JDK 21). Coverage JaCoCo: baris 95,5%, branch 86,4% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 setelah traceability maju → **411/411 lulus** (JDK 21). Coverage JaCoCo: baris 95,7%, branch 86,4% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -159,12 +160,13 @@ Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-29 set
 | Service unit | `LoginAttemptLimiterTest` 6, `OwnerBootstrapTest` 4, `JwtConfigurationTest` 3, `StockAdjustmentTest` 3, procurement 5 class (`CherryLotServiceImplTest` 15), `ProcessingBatchServiceTest` 14, `GreenBeanLotServiceImplTest` 8, `InventoryServiceImplTest` 1 |
 | Controller | procurement 5 class (`PurchaseControllerTest` 14, `CherryLotControllerTest` 12, `SupplierControllerTest` 9), `ProcessingBatchControllerTest` 28, `GreenBeanLotControllerTest` 19, `RoastedCoffeeLotControllerTest` 5, `GlobalExceptionHandlerTest` 9, `RoastingBatchControllerTest` 5, `InventoryReconciliationControllerTest` 1 |
 | Repository integration | `CaseInsensitiveUniqueIndexIntegrationTest` 6, procurement 4 class (`PurchaseRepositoryIntegrationTest` 4), `ProcessingBatchRepositoryIntegrationTest` 6, `GreenBeanLotRepositoryIntegrationTest` 7 |
-| Service integration | `OperationsScriptsTest` 11 (salinan terenkripsi + dekripsi ulang, tujuan hilang, checksum salah, salinan rusak, retensi, peringatan hanya saat berubah, Telegram palsu, nightly gagal), `PaginationIntegrationTest` 3 (9 list di skema nyata, parameter tidak sah, telusur halaman), `PurchaseQueryCountIntegrationTest` 1 (statement 1 baris = 3 baris), `ApiDocsEnabledIntegrationTest` 4 + `ApiDocsDisabledIntegrationTest` 1 (spec, bearer, endpoint publik, mati → 401), `BackupRestoreIntegrationTest` 2 (dump V1–V18 → `verify-backup.sh`; dump palsu ditolak), `AuditIntegrationTest` 2 (pelaku tiap baris, transisi, dan ledger lewat HTTP; tanpa login → null), `UserManagementIntegrationTest` 7 (buat operator, tolak OWNER/duplikat/password lemah/80 byte, nonaktif + aktif kembali, owner tak bisa dikelola, reset, ganti sendiri, wajib login), `SecurityIntegrationTest` 13 (tanpa token, login gagal sama, peran, token palsu/kunci lain/kedaluwarsa, rotasi + replay, logout, throttle login), `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 7 (list tanpa N+1, roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
+| Service integration | `ForwardTraceabilityIntegrationTest` 7 (pohon cherry + batch belum selesai, beli langsung, farm tanpa farm lain, farm kosong, statement tetap, 404, hanya OWNER), `OperationsScriptsTest` 11 (salinan terenkripsi + dekripsi ulang, tujuan hilang, checksum salah, salinan rusak, retensi, peringatan hanya saat berubah, Telegram palsu, nightly gagal), `PaginationIntegrationTest` 3 (9 list di skema nyata, parameter tidak sah, telusur halaman), `PurchaseQueryCountIntegrationTest` 1 (statement 1 baris = 3 baris), `ApiDocsEnabledIntegrationTest` 4 + `ApiDocsDisabledIntegrationTest` 1 (spec, bearer, endpoint publik, mati → 401), `BackupRestoreIntegrationTest` 2 (dump V1–V18 → `verify-backup.sh`; dump palsu ditolak), `AuditIntegrationTest` 2 (pelaku tiap baris, transisi, dan ledger lewat HTTP; tanpa login → null), `UserManagementIntegrationTest` 7 (buat operator, tolak OWNER/duplikat/password lemah/80 byte, nonaktif + aktif kembali, owner tak bisa dikelola, reset, ganti sendiri, wajib login), `SecurityIntegrationTest` 13 (tanpa token, login gagal sama, peran, token palsu/kunci lain/kedaluwarsa, rotasi + replay, logout, throttle login), `StockWeighingIntegrationTest` 5 (susut sebelum roasting, cocok tanpa ledger, koreksi naik, habis → DEPLETED, roasted sesudah roasting), `InventoryReconciliationIntegrationTest` 5 (cocok, stok tanpa ledger, ledger yatim, IN−OUT, arah tiap tipe), `EndToEndWorkflowIntegrationTest` 1 (purchase → roasting, ledger = stok, traceability penuh), `RoastingBatchServiceIntegrationTest` 7 (list tanpa N+1, roasting + 2 ledger, lot belum disortir, rollback, sisa kurang, kode duplikat, CHECK output), `GreenBeanSortingIntegrationTest` 5 (split + ledger seimbang, hanya GOOD, kode wajib, disposisi DEFECT, trace ke purchase), `GreenBeanLotServiceIntegrationTest` 4 (lot beli + ledger, commodity salah dua arah, concurrency), `CherryLotServiceIntegrationTest` 6 (ledger `IN`, rollback bersama, batas alokasi, concurrency, lock timeout), `ProcessingBatchServiceIntegrationTest` 10 (alur WASHED lengkap, jemur sebelum tahap lengkap, create atomik, rollback, complete + rollback, kode lot duplikat, concurrency, mulai sebelum tanggal beli), `InventoryServiceIntegrationTest` 1 (`MANDATORY`), `ActuatorHealthIntegrationTest` 1 (tanpa detail health) |
 
 Semua integration test terverifikasi memakai DB container (`localhost:327xx/test`). Concurrency test: alokasi purchase (H2) dan pengurangan stok cherry saat processing.
 
 ## Log sesi
 
+- 2026-11-29 — Phase 5 / traceability maju, tanpa migration/dependency. **API baru:** 2 endpoint `/api/v1/traceability/*` (OWNER). **Contract internal baru (read-only):** `PurchaseService.findByFarmId`, `CherryLotService.findByPurchaseIds`, `ProcessingBatchService.findByCherryLotIds`, `GreenBeanLotService.traceForward`, `RoastingBatchService.findByGreenBeanLotIds`. Versi pertama menelusuri sorting berulang; diganti satu tingkat karena domain hanya mengizinkan lot UNSORTED disortir (perulangan tak pernah bisa diuji). Hasil: `./mvnw clean verify` 411/411, coverage baris 95,7% / branch 86,4%, 0 `localhost:5432`.
 - 2026-11-29 — Phase 6 / backup luar PC + pemantauan (pilihan pemilik: folder umum, Telegram). Tanpa perubahan kode Java/migration/dependency. Uji nyata di PC ini: unit systemd lolos `systemd-analyze verify`; `healthcheck.sh` terhadap folder backup asli melaporkan app tidak jalan (benar) dan backup lokal segar. Timer **belum** diaktifkan (butuh passphrase dan token milik pemilik).
 - 2026-11-29 — Phase 7 / Dependabot, tanpa perubahan kode. Catatan: PR untuk springdoc 3.2.1 akan gagal/berisiko karena butuh Spring Boot 4.2 — naikkan bersama parent Boot, jangan sendiri.
 - 2026-11-29 — Phase 7 / L4, tanpa migration. **Perubahan API (aditif):** create supplier/farm/varietas/purchase/cherry lot kini menyertakan header `Location`; status dan body tidak berubah. Hasil: `./mvnw clean verify` 393/393, coverage baris 95,5%, 0 `localhost:5432`.

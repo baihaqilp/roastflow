@@ -11,6 +11,7 @@ import com.flx.porto.roastflow.processing.model.dto.RecordProcessingStepRequest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
 import java.util.UUID;
 
 public interface ProcessingBatchService {
@@ -35,4 +36,6 @@ public interface ProcessingBatchService {
     List<ProcessingStepResponse> findSteps(UUID id);
 
     ProcessingBatchResponse cancel(UUID id, CancelProcessingBatchRequest request);
+
+    List<ProcessingBatchResponse> findByCherryLotIds(Collection<UUID> cherryLotIds);
 }

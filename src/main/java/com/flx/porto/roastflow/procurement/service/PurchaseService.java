@@ -6,6 +6,7 @@ import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface PurchaseService {
@@ -18,4 +19,7 @@ public interface PurchaseService {
 
     // Locks a GREEN_BEAN purchase so the caller can sum its existing lots without a stale read.
     Purchase lockGreenBeanPurchaseForAllocation(UUID purchaseId);
+
+    // Oldest first, for forward traceability of a farm.
+    List<PurchaseResponse> findByFarmId(UUID farmId);
 }

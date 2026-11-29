@@ -17,6 +17,8 @@ import com.flx.porto.roastflow.processing.model.ProcessingBatch;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanForwardTrace;
 import java.util.UUID;
 
 public interface GreenBeanLotService {
@@ -48,4 +50,7 @@ public interface GreenBeanLotService {
     WeighingResponse recordWeighing(UUID lotId, RecordWeighingRequest request);
 
     List<WeighingResponse> findWeighings(UUID lotId);
+
+    // Lots that entered stock from these batches or direct purchases, plus every sorting, child lot and disposition below them.
+    GreenBeanForwardTrace traceForward(Collection<UUID> processingBatchIds, Collection<UUID> purchaseIds);
 }

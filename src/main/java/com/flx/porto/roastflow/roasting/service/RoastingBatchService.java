@@ -6,6 +6,8 @@ import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingTraceabilityResponse;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 public interface RoastingBatchService {
@@ -17,4 +19,6 @@ public interface RoastingBatchService {
     RoastingBatchResponse findById(UUID id);
 
     RoastingTraceabilityResponse trace(UUID id);
+
+    List<RoastingBatchResponse> findByGreenBeanLotIds(Collection<UUID> greenBeanLotIds);
 }

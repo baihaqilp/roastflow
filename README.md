@@ -20,7 +20,7 @@ flowchart LR
     G --> RB[Roasting batch] --> RC[Roasted coffee lot]
 ```
 
-Each arrow that moves weight writes an `IN` or `OUT_*` row to the inventory ledger. Lots can be traced back from a roast to its farm and supplier.
+Each arrow that moves weight writes an `IN` or `OUT_*` row to the inventory ledger. Lots can be traced back from a roast to its farm and supplier, and forward from a purchase or farm to every roast.
 
 ## Highlights
 
@@ -31,7 +31,7 @@ Each arrow that moves weight writes an `IN` or `OUT_*` row to the inventory ledg
 | Domain rules | Rich entities: processing steps per method in a fixed order, resting before sorting, roasting only from sorted GOOD lots, measured weights only (no assumed yields) |
 | Money and weights | `BigDecimal` everywhere; `NUMERIC(15,3)` kg, `HALF_UP` to 2 decimals for amounts, request precision matched to columns ([ADR-013](docs/DECISIONS.md)) |
 | Reconciliation | `GET /api/v1/inventory/reconciliation` compares ledger balance with lot stock per lot ([ADR-018](docs/DECISIONS.md)) |
-| Traceability | Backward trace from a roasting batch or green bean lot to its batch, steps, cherry lot and purchase ([ADR-019](docs/DECISIONS.md)) |
+| Traceability | Backward trace from a roasting batch or green bean lot to its batch, steps, cherry lot and purchase; forward tree from a purchase or farm to every roast and disposition, loaded with a fixed number of queries ([ADR-019](docs/DECISIONS.md), [ADR-028](docs/DECISIONS.md)) |
 | Security | JWT access tokens (15 min) + single-use refresh tokens stored as hashes with replay detection, BCrypt, deny-by-default roles, login throttling keyed by user + address ([ADR-021](docs/DECISIONS.md)) |
 | Audit | `created_by` on every business row and ledger entry via JPA auditing, plus the actor of each batch transition ([ADR-022](docs/DECISIONS.md)) |
 | Operations | Tested backup/verify/restore scripts, encrypted offsite copies verified by decrypting them back, a health/backup-age check that alerts on Telegram only when the state changes, Docker Compose behind Caddy HTTPS ([docs/OPERATIONS.md](docs/OPERATIONS.md), [ADR-027](docs/DECISIONS.md)) |
@@ -52,12 +52,16 @@ flowchart TB
         greenbean --> inventory
         roasting --> greenbean
         roasting --> inventory
+        traceability --> procurement
+        traceability --> processing
+        traceability --> greenbean
+        traceability --> roasting
         security
     end
     app --> db[(PostgreSQL 18<br/>Flyway V1–V18)]
 ```
 
-All modules also use `common` (error handling). `processing` and `greenbean` reference each other on purpose: completing a batch creates its green bean lot through `GreenBeanLotService`, and the lot keeps a JPA reference back to its batch for traceability; replacing that reference with a plain id is deferred until it is needed (ADR-012).
+All modules also use `common` (error handling). `traceability` owns no tables: it only reads through the other modules' service contracts. `processing` and `greenbean` reference each other on purpose: completing a batch creates its green bean lot through `GreenBeanLotService`, and the lot keeps a JPA reference back to its batch for traceability; replacing that reference with a plain id is deferred until it is needed (ADR-012).
 
 Each module is `controller → service interface → service impl → repository`, with entities in `model/`, DTOs as records in `model/dto/`, and enums in `common/`.
 
@@ -67,7 +71,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-404 tests run on every push ([CI](.github/workflows/ci.yml)):
+411 tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -119,6 +123,7 @@ Interactive docs (Swagger UI) are generated from the controllers and validation 
 | Green bean | `/green-bean-lots`, `/{id}/sortings · dispositions · weighings · traceability` |
 | Roasting | `/roasting-batches`, `/{id}/traceability`, `/roasted-coffee-lots/{id}/weighings` |
 | Inventory | `GET /inventory/reconciliation` |
+| Traceability (owner) | `GET /traceability/purchases/{id}`, `/traceability/farms/{id}` |
 
 Top-level lists are paginated (`?page=0&size=20`, size up to 100) and return `{content, page, size, totalElements, totalPages}` in a fixed order per resource ([ADR-026](docs/DECISIONS.md)).
 
@@ -127,7 +132,7 @@ Errors share one JSON shape (`timestamp, status, error, message, path`): 400 val
 ## Documentation
 
 - [docs/DOMAIN.md](docs/DOMAIN.md) — business rules and vocabulary (in Indonesian, the owner's language)
-- [docs/DECISIONS.md](docs/DECISIONS.md) — 27 architecture decision records
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 28 architecture decision records
 - [docs/DATABASE.md](docs/DATABASE.md) — ERD, migration history and schema
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, backup, restore, HTTPS
 - [docs/PROGRESS.md](docs/PROGRESS.md) — roadmap and verified test results per task

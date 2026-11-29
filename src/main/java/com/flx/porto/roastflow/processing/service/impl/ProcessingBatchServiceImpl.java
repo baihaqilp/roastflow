@@ -29,11 +29,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class ProcessingBatchServiceImpl implements ProcessingBatchService {
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProcessingBatchResponse> findByCherryLotIds(Collection<UUID> cherryLotIds) {
+        if (cherryLotIds.isEmpty()) {
+            return List.of();
+        }
+        return processingBatchRepository.findByCherryLotIdInOrderByStartDateAscCreatedAtAscIdAsc(cherryLotIds).stream()
+                .map(ProcessingBatchResponse::from)
+                .toList();
+    }
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("startDate"), Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
