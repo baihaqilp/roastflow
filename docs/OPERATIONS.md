@@ -63,6 +63,8 @@ sudo loginctl enable-linger "$USER"   # agar timer tetap jalan walau belum login
 systemctl --user list-timers          # cek jadwal; log: journalctl --user -u roastflow-backup
 ```
 
+Untuk stack compose, isi juga `PGPORT=5434` dan `BACKUP_DIR=.../backups/production` di `ops.env`, agar dump produksi tidak tercampur dengan dump DB dev di `backups/`.
+
 Path repo di file `.service` diasumsikan `~/Documents/porto/RoastFlow`; ubah `ExecStart` bila berbeda.
 
 ## 3. Uji backup (bulanan, dan setiap habis migration baru)
@@ -116,7 +118,7 @@ docker compose logs -f app  # tunggu "Started RoastFlowApplication"
 
 ### Di jaringan lokal (Wi-Fi tempat usaha)
 
-1. Set `ROASTFLOW_SITE_ADDRESS` ke IP PC di LAN (mis. `192.168.1.10`; sebaiknya IP tetap dari router).
+1. Set `ROASTFLOW_SITE_ADDRESS` ke IP PC di LAN (mis. `192.168.1.10`). IP harus tetap (reservasi DHCP di router): sertifikat, alamat di HP, dan healthcheck terikat ke IP itu. Browser tidak mengirim SNI untuk alamat IP; `default_sni` di `deploy/Caddyfile` menangani itu.
 2. Caddy membuat sertifikat sendiri (`tls internal`). Agar HP/laptop lain percaya, pasang sertifikat root Caddy **sekali** di tiap perangkat:
    ```bash
    docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt

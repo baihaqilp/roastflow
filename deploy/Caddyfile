@@ -1,4 +1,9 @@
 # The only entry point. "tls internal" makes a local certificate for LAN use; drop it when the site address is a public domain.
+{
+	# Clients send no SNI when the address is an IP (LAN setup), and Caddy would then refuse the handshake.
+	default_sni {$ROASTFLOW_SITE_ADDRESS}
+}
+
 {$ROASTFLOW_SITE_ADDRESS} {
 	tls internal
 
