@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.stream.Collectors;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanForwardTrace;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import java.util.UUID;
 
 @Service
@@ -157,10 +158,18 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
         return GreenBeanLotResponse.from(saved);
     }
 
+    // Not a default method on the interface: the class-level @Transactional of this proxy would not cover it.
     @Override
     @Transactional(readOnly = true)
     public PageResponse<GreenBeanLotResponse> findAll(PageQuery query) {
-        return PageResponse.of(greenBeanLotRepository.findAll(query.toPageable(LIST_ORDER)), GreenBeanLotResponse::from);
+        return findAll(query, null, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<GreenBeanLotResponse> findAll(PageQuery query, GreenBeanGrade grade, GreenBeanLotStatus status) {
+        return PageResponse.of(greenBeanLotRepository.findAllFiltered(grade, status, query.toPageable(LIST_ORDER)),
+                GreenBeanLotResponse::from);
     }
 
     @Override

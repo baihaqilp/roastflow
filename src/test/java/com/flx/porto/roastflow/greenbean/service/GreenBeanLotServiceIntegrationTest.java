@@ -1,6 +1,11 @@
 package com.flx.porto.roastflow.greenbean.service;
 
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.greenbean.model.dto.SortGreenBeanLotRequest;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
+import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.greenbean.model.dto.CreateGreenBeanLotRequest;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
@@ -147,6 +152,31 @@ class GreenBeanLotServiceIntegrationTest {
         assertThat(succeeded).isEqualTo(1);
         assertThat(rejected).isEqualTo(1);
         assertThat(greenBeanLotRepository.sumInitialWeightKgByPurchaseId(purchase.getId())).isEqualByComparingTo("6.000");
+    }
+
+    // Null enum parameters in "(:grade is null or ...)" must bind on PostgreSQL, so this runs against the real database.
+    @Test
+    void shouldFilterLotsByGradeAndStatus() {
+        Purchase purchase = createPurchase(PurchaseCommodity.GREEN_BEAN, new BigDecimal("10.000"));
+        GreenBeanLotResponse source = greenBeanLotService.createFromPurchase(new CreateGreenBeanLotRequest(
+                purchase.getId(), uniqueCode(), new BigDecimal("10.000"), ProcessingMethod.NATURAL, LocalDate.of(2026, 10, 1)));
+        GreenBeanSortingResponse sorting = greenBeanLotService.sort(source.id(), new SortGreenBeanLotRequest(
+                LocalDate.of(2026, 10, 20), new BigDecimal("10.000"), new BigDecimal("8.000"), new BigDecimal("2.000"),
+                uniqueCode(), uniqueCode(), null));
+        PageQuery page = new PageQuery(0, 100);
+
+        List<GreenBeanLotResponse> roastable = greenBeanLotService.findAll(page, GreenBeanGrade.GOOD, GreenBeanLotStatus.AVAILABLE).content();
+        List<GreenBeanLotResponse> depleted = greenBeanLotService.findAll(page, null, GreenBeanLotStatus.DEPLETED).content();
+        List<GreenBeanLotResponse> all = greenBeanLotService.findAll(page, null, null).content();
+
+        assertThat(roastable).extracting(GreenBeanLotResponse::id).contains(sorting.goodLotId())
+                .doesNotContain(sorting.defectLotId(), source.id());
+        assertThat(roastable).allSatisfy(lot -> {
+            assertThat(lot.grade()).isEqualTo(GreenBeanGrade.GOOD);
+            assertThat(lot.status()).isEqualTo(GreenBeanLotStatus.AVAILABLE);
+        });
+        assertThat(depleted).extracting(GreenBeanLotResponse::id).contains(source.id());
+        assertThat(all).extracting(GreenBeanLotResponse::id).contains(source.id(), sorting.goodLotId(), sorting.defectLotId());
     }
 
     private Purchase createPurchase(PurchaseCommodity commodity, BigDecimal totalWeightKg) {

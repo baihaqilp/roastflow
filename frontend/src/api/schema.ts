@@ -1035,6 +1035,18 @@ export interface components {
             roastedOutputKg?: number;
             roastingBatchCodes?: string[];
         };
+        ForwardTracedPurchase: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            commodity?: "CHERRY" | "GREEN_BEAN";
+            /** Format: date */
+            purchaseDate?: string;
+            supplierName?: string;
+            farmName?: string;
+            varietyName?: string;
+            totalWeightKg?: number;
+        };
         GreenBeanLotNode: {
             /** Format: uuid */
             id?: string;
@@ -1062,7 +1074,7 @@ export interface components {
             greenBeanLot?: components["schemas"]["GreenBeanLotNode"];
         };
         PurchaseForwardTraceResponse: {
-            purchase?: components["schemas"]["TracedPurchase"];
+            purchase?: components["schemas"]["ForwardTracedPurchase"];
             cherryLots?: components["schemas"]["CherryLotNode"][];
             greenBeanLots?: components["schemas"]["GreenBeanLotNode"][];
             summary?: components["schemas"]["ForwardTraceSummary"];
@@ -1092,18 +1104,6 @@ export interface components {
             unaccountedWeightKg?: number;
             goodLot?: components["schemas"]["GreenBeanLotNode"];
             defectLot?: components["schemas"]["GreenBeanLotNode"];
-        };
-        TracedPurchase: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            commodity?: "CHERRY" | "GREEN_BEAN";
-            /** Format: date */
-            purchaseDate?: string;
-            supplierName?: string;
-            farmName?: string;
-            varietyName?: string;
-            totalWeightKg?: number;
         };
         FarmForwardTraceResponse: {
             /** Format: uuid */
@@ -1186,6 +1186,19 @@ export interface components {
             dryingEndDate?: string;
             inputWeightKg?: number;
             outputGreenBeanKg?: number;
+        };
+        TracedPurchase: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            commodity?: "CHERRY" | "GREEN_BEAN";
+            /** Format: date */
+            purchaseDate?: string;
+            supplierName?: string;
+            farmName?: string;
+            farmOrigin?: string;
+            varietyName?: string;
+            totalWeightKg?: number;
         };
         TracedStep: {
             /** @enum {string} */
@@ -1791,6 +1804,8 @@ export interface operations {
         parameters: {
             query: {
                 query: components["schemas"]["PageQuery"];
+                grade?: "UNSORTED" | "GOOD" | "DEFECT";
+                status?: "AVAILABLE" | "DEPLETED";
             };
             header?: never;
             path?: never;

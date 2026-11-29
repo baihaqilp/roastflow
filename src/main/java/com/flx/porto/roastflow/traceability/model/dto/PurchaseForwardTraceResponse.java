@@ -14,13 +14,14 @@ import java.util.UUID;
 
 // Forward tree: purchase → cherry lots → batches → green bean lot → sortings → GOOD/DEFECT lots → roasts and dispositions.
 public record PurchaseForwardTraceResponse(
-        TracedPurchase purchase,
+        ForwardTracedPurchase purchase,
         List<CherryLotNode> cherryLots,
         List<GreenBeanLotNode> greenBeanLots,
         ForwardTraceSummary summary
 ) {
 
-    public record TracedPurchase(UUID id, PurchaseCommodity commodity, LocalDate purchaseDate, String supplierName,
+    // Named apart from GreenBeanTraceResponse.TracedPurchase: OpenAPI schemas use simple names, so one would overwrite the other.
+    public record ForwardTracedPurchase(UUID id, PurchaseCommodity commodity, LocalDate purchaseDate, String supplierName,
                                  String farmName, String varietyName, BigDecimal totalWeightKg) {
     }
 

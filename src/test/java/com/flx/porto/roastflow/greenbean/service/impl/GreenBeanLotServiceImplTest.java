@@ -47,6 +47,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,7 +90,7 @@ class GreenBeanLotServiceImplTest {
     @Test
     void shouldFindAllGreenBeanLots() {
 
-        when(greenBeanLotRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
+        when(greenBeanLotRepository.findAllFiltered(isNull(), isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
                 createLot("PB-2026-001", "GB-2026-0001"),
                 createLot("PB-2026-002", "GB-2026-0002")
         )));

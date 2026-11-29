@@ -13,6 +13,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Collection;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.UUID;
 
 public interface GreenBeanLotRepository
@@ -41,4 +45,10 @@ public interface GreenBeanLotRepository
                                              @Param("purchaseIds") Collection<UUID> purchaseIds);
 
     List<GreenBeanLot> findBySourceSortingIdInOrderByCreatedAtAscIdAsc(Collection<UUID> sourceSortingIds);
+
+    @Query("""
+            select g from GreenBeanLot g
+            where (:grade is null or g.grade = :grade) and (:status is null or g.status = :status)""")
+    Page<GreenBeanLot> findAllFiltered(@Param("grade") GreenBeanGrade grade, @Param("status") GreenBeanLotStatus status,
+                                       Pageable pageable);
 }

@@ -160,6 +160,7 @@ Aturan:
 - Nilai turunan dihitung server (mis. `totalAmount = pricePerKg × totalWeightKg`), bukan dari client.
 
 ### DTO
+- Nama record harus unik di seluruh proyek, termasuk record bersarang: schema OpenAPI memakai nama tanpa package (dijaga `ApiSchemaNameUniquenessTest`).
 - Java `record`. Request: `CreateXxxRequest` dengan anotasi validasi (`@NotNull`, `@NotBlank`, `@Positive`, ...). Response: `XxxResponse` dengan factory `static XxxResponse from(Xxx entity)`.
 
 ### Repository

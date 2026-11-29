@@ -47,6 +47,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(GreenBeanLotController.class)
@@ -89,7 +90,7 @@ class GreenBeanLotControllerTest {
     @Test
     void shouldFindAllGreenBeanLots() throws Exception {
 
-        when(greenBeanLotService.findAll(any(PageQuery.class))).thenReturn(page(
+        when(greenBeanLotService.findAll(any(PageQuery.class), isNull(), isNull())).thenReturn(page(
                 response(UUID.randomUUID(), "GB-2026-0001"),
                 response(UUID.randomUUID(), "GB-2026-0002")
         ));
@@ -99,6 +100,24 @@ class GreenBeanLotControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].lotCode").value("GB-2026-0001"))
                 .andExpect(jsonPath("$.content[1].lotCode").value("GB-2026-0002"));
+    }
+
+    @Test
+    void shouldPassGradeAndStatusFiltersToService() throws Exception {
+        when(greenBeanLotService.findAll(any(PageQuery.class), eq(GreenBeanGrade.GOOD), eq(GreenBeanLotStatus.AVAILABLE)))
+                .thenReturn(page(response(UUID.randomUUID(), "GB-G-0001")));
+
+        mockMvc.perform(get("/api/v1/green-bean-lots").param("grade", "GOOD").param("status", "AVAILABLE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].lotCode").value("GB-G-0001"));
+    }
+
+    @Test
+    void shouldReturn400ForUnknownGradeFilter() throws Exception {
+        mockMvc.perform(get("/api/v1/green-bean-lots").param("grade", "PREMIUM"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(greenBeanLotService);
     }
 
     @Test

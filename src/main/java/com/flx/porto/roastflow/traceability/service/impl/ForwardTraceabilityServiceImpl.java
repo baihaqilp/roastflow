@@ -24,7 +24,7 @@ import com.flx.porto.roastflow.traceability.model.dto.PurchaseForwardTraceRespon
 import com.flx.porto.roastflow.traceability.model.dto.PurchaseForwardTraceResponse.ProcessingBatchNode;
 import com.flx.porto.roastflow.traceability.model.dto.PurchaseForwardTraceResponse.RoastingBatchNode;
 import com.flx.porto.roastflow.traceability.model.dto.PurchaseForwardTraceResponse.SortingNode;
-import com.flx.porto.roastflow.traceability.model.dto.PurchaseForwardTraceResponse.TracedPurchase;
+import com.flx.porto.roastflow.traceability.model.dto.PurchaseForwardTraceResponse.ForwardTracedPurchase;
 import com.flx.porto.roastflow.traceability.service.ForwardTraceabilityService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -108,7 +108,7 @@ public class ForwardTraceabilityServiceImpl implements ForwardTraceabilityServic
                             .map(ProcessingBatchNode::greenBeanLot).filter(Objects::nonNull),
                     directNodes.stream()).toList();
             return new PurchaseForwardTraceResponse(
-                    new TracedPurchase(purchase.id(), purchase.commodity(), purchase.purchaseDate(), purchase.supplierName(),
+                    new ForwardTracedPurchase(purchase.id(), purchase.commodity(), purchase.purchaseDate(), purchase.supplierName(),
                             purchase.farmName(), purchase.varietyName(), purchase.totalWeightKg()),
                     cherryNodes, directNodes, summarize(roots));
         }).toList();

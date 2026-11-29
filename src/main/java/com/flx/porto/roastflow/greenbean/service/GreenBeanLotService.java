@@ -19,11 +19,16 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Collection;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanForwardTrace;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
 import java.util.UUID;
 
 public interface GreenBeanLotService {
 
     PageResponse<GreenBeanLotResponse> findAll(PageQuery query);
+
+    // Null grade or status means no filter on it, e.g. GOOD + AVAILABLE lists what can be roasted.
+    PageResponse<GreenBeanLotResponse> findAll(PageQuery query, GreenBeanGrade grade, GreenBeanLotStatus status);
 
     GreenBeanLotResponse findById(UUID id);
 

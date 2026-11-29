@@ -23,6 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.List;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanLotStatus;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 
 @RestController
@@ -48,8 +51,12 @@ public class GreenBeanLotController {
     }
 
     @GetMapping
-    public PageResponse<GreenBeanLotResponse> findAll(@Valid PageQuery query) {
-        return greenBeanLotService.findAll(query);
+    public PageResponse<GreenBeanLotResponse> findAll(
+            @Valid PageQuery query,
+            @RequestParam(required = false) GreenBeanGrade grade,
+            @RequestParam(required = false) GreenBeanLotStatus status
+    ) {
+        return greenBeanLotService.findAll(query, grade, status);
     }
 
     @GetMapping("/{id}")
