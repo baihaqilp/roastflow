@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { OWNER, field, daysAgo, expectAccessible, goTo, login, pick, run } from './helpers';
+import { OWNER, daysAgo, expectAccessible, field, goTo, login, pick, run, search } from './helpers';
 
 // The whole business flow through the UI on a fresh database: from a cherry purchase to a roast,
 // then the forward trace and a reconciliation that must find ledger and stock in agreement.
@@ -31,9 +31,9 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
 
   await goTo(page, 'Purchase');
   await page.getByRole('button', { name: 'Purchase baru' }).click();
-  await pick(page, 'Supplier', supplier);
-  await pick(page, 'Farm', farm);
-  await pick(page, 'Varietas', variety);
+  await search(page, 'Supplier', supplier);
+  await search(page, 'Farm', farm);
+  await search(page, 'Varietas', variety);
   await page.getByLabel('Tanggal beli').fill(daysAgo(61));
   await page.getByLabel('Berat total (kg)').fill('30');
   await page.getByLabel('Harga per kg (Rp)').fill('35000');

@@ -39,6 +39,12 @@ export async function pick(page: Page, label: string, option: string | RegExp): 
   await page.getByRole('option', { name: option, exact: typeof option === 'string' }).click();
 }
 
+// Types into a server-searched picker, as a person would, then chooses the match.
+export async function search(page: Page, label: string, text: string): Promise<void> {
+  await page.getByRole('combobox', { name: label, exact: true }).fill(text);
+  await page.getByRole('option', { name: text, exact: true }).click();
+}
+
 // Serious and critical WCAG 2.1 A/AA findings fail the test; the report lists each node so the fix is clear.
 export async function expectAccessible(page: Page, screen: string): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

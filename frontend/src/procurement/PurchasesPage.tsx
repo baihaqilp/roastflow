@@ -12,10 +12,11 @@ import type {
   PurchaseCommodity,
 } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
+import { RemoteSelect } from '../components/RemoteSelect';
 import { WeightInput } from '../components/WeightInput';
 import { today } from '../dates';
 import { METHOD_LABELS } from '../processing/labels';
-import { procurementKeys, useFarms, usePurchases, useSuppliers, useVarieties } from './queries';
+import { procurementKeys, usePurchases } from './queries';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState, QueryError, EmptyState } from '../components/States';
 
@@ -87,10 +88,6 @@ export function PurchasesPage() {
 }
 
 function CreatePurchaseForm({ onDone }: { onDone: () => void }) {
-  // Selects list the first 100 of each; enough for one business, searchable within that page.
-  const suppliers = useSuppliers(0, 100);
-  const farms = useFarms(0, 100);
-  const varieties = useVarieties(0, 100);
   const [form, setForm] = useState<Partial<CreatePurchaseRequest>>({ purchaseDate: today(), commodity: 'CHERRY' });
   const create = useApiMutation((request: CreatePurchaseRequest) => api<Purchase>('POST', '/api/v1/purchases', request), {
     invalidate: [procurementKeys.purchases],
@@ -103,8 +100,6 @@ function CreatePurchaseForm({ onDone }: { onDone: () => void }) {
     create.mutate(form as CreatePurchaseRequest);
   }
 
-  const options = (items?: { id?: string; name?: string }[]) => (items ?? []).map((i) => ({ value: i.id ?? '', label: i.name ?? '' }));
-
   return (
     <form onSubmit={handleSubmit}>
       <Stack>
@@ -114,9 +109,9 @@ function CreatePurchaseForm({ onDone }: { onDone: () => void }) {
           value={form.commodity ?? 'CHERRY'}
           onChange={(value) => setForm({ ...form, commodity: value as PurchaseCommodity })}
         />
-        <Select label="Supplier" data={options(suppliers.data?.content)} value={form.supplierId ?? null} onChange={(v) => setForm({ ...form, supplierId: v ?? undefined })} searchable required />
-        <Select label="Farm" data={options(farms.data?.content)} value={form.farmId ?? null} onChange={(v) => setForm({ ...form, farmId: v ?? undefined })} searchable required />
-        <Select label="Varietas" data={options(varieties.data?.content)} value={form.varietyId ?? null} onChange={(v) => setForm({ ...form, varietyId: v ?? undefined })} searchable required />
+        <RemoteSelect label="Supplier" path="/api/v1/suppliers" queryKey={procurementKeys.suppliers} value={form.supplierId} onChange={(id) => setForm({ ...form, supplierId: id })} required />
+        <RemoteSelect label="Farm" path="/api/v1/farms" queryKey={procurementKeys.farms} value={form.farmId} onChange={(id) => setForm({ ...form, farmId: id })} required />
+        <RemoteSelect label="Varietas" path="/api/v1/coffee-varieties" queryKey={procurementKeys.varieties} value={form.varietyId} onChange={(id) => setForm({ ...form, varietyId: id })} required />
         <TextInput type="date" label="Tanggal beli" max={today()} value={form.purchaseDate ?? ''} onChange={(e) => setForm({ ...form, purchaseDate: e.currentTarget.value })} required />
         <WeightInput label="Berat total (kg)" min={0.001} onChange={(kg) => setForm({ ...form, totalWeightKg: kg })} required />
         <NumberInput
