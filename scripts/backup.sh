@@ -14,7 +14,8 @@ mkdir -p "$BACKUP_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 TARGET="$BACKUP_DIR/$DATABASE-$STAMP.dump"
 
-# Write to a temp name first so a failed or interrupted dump never looks like a valid backup.
+# Write to a temp name first so a failed or interrupted dump never looks like a valid backup; never leave it behind.
+trap 'rm -f -- "$TARGET.partial"' EXIT
 pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE" --file="$TARGET.partial"
 mv "$TARGET.partial" "$TARGET"
 (cd "$BACKUP_DIR" && sha256sum "$(basename "$TARGET")" > "$(basename "$TARGET").sha256")

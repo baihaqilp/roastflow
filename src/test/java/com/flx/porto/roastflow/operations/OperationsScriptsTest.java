@@ -229,6 +229,19 @@ class OperationsScriptsTest {
         assertThat(Files.readString(alerts)).startsWith("Nightly backup failed");
     }
 
+    @Test
+    void shouldLeaveNoHalfWrittenDumpWhenTheDatabaseIsUnreachable() throws Exception {
+        env.put("PGHOST", "127.0.0.1");
+        env.put("PGPORT", "1");
+
+        Result result = run("scripts/backup.sh");
+
+        assertThat(result.exit()).isNotZero();
+        try (var left = Files.list(backups)) {
+            assertThat(left).as("files left in the backup folder").isEmpty();
+        }
+    }
+
     private Path backup(String name, String content) throws Exception {
         Path dump = Files.writeString(backups.resolve(name), content);
         String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(dump)));
