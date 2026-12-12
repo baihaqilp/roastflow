@@ -125,7 +125,14 @@ docker compose logs -f app  # tunggu "Started RoastFlowApplication"
    docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
    ```
    Android: Pengaturan → Keamanan → Enkripsi & kredensial → Instal sertifikat → CA. iPhone: kirim file, instal profil, lalu aktifkan di Pengaturan → Umum → Info → Pengaturan Kepercayaan Sertifikat.
-3. Buka port `HTTPS_PORT` di firewall PC hanya untuk jaringan lokal.
+3. Buka port `HTTPS_PORT` di firewall PC hanya untuk jaringan lokal. Dengan firewalld (Wi-Fi di zona `public`):
+   ```bash
+   sudo firewall-cmd --zone=public --permanent \
+     --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" port port="8443" protocol="tcp" accept'
+   sudo firewall-cmd --reload
+   ```
+   Gejala bila lupa: dari PC aplikasi terbuka, dari HP "site can't be reached".
+4. Pasang di layar utama HP (PWA: `frontend/public/manifest.json`, tanpa mode offline agar stok tidak pernah tampil basi). Pasang sertifikat root dulu (langkah 2); tanpa itu Chrome hanya membuat pintasan yang membuka tab browser. Android/Chrome: menu ⋮ → **Instal aplikasi** (atau Tambahkan ke layar utama). iPhone/Safari: tombol Bagikan → **Tambah ke Layar Utama**.
 
 ### Di server/cloud dengan domain
 
