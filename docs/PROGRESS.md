@@ -3,7 +3,7 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-12-12 (HPP & laba selesai)
+**Terakhir diperbarui:** 2026-12-13 (reject dijual lewat Kasir)
 
 ## Posisi sekarang
 
@@ -86,6 +86,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Tahap 2: pengemasan roasted lot → pcs produk (V21), ledger `OUT_PACKAGING` + `IN PACKAGED_COFFEE`, susut kemasan dilaporkan, layar Pengemasan (Owner + operator roasting). Mutation check 2 → test gagal (tanpa lock 3/3). `./mvnw clean verify` 495/495
 - [x] Tahap 3: penjualan langsung + nota + batal Owner (V22), FIFO kemasan, concurrency stok terakhir; layar Kasir, Nota (cetak/bagikan), Penjualan + ringkasan harian Owner. Mutation check 4 + 1 frontend → test gagal. `./mvnw clean verify` 512/512
 - [x] Tahap 4: pesanan online/WA (Dipesan → Dibayar → Selesai), tanpa migration; layar Pesanan, mode Pesanan WA di Kasir, aksi bayar/selesai di Nota. Mutation check 2 → test gagal. `./mvnw clean verify` 521/521. **POS versi pertama selesai.**
+- [x] Reject (DEFECT) dijual murah lewat Kasir dengan harga curah sendiri dan nota "Green bean reject …"; modal tetap 0 (rencana disetujui di plan mode 2026-12-13), tanpa migration. Mutation check 3 + 1 frontend → test gagal. `./mvnw clean verify` 546/546
 
 ### HPP & laba (ADR-033, rencana disetujui 2026-12-12)
 - [x] Tahap 1: V23, biaya per processing/roasting batch, biaya kemasan per pcs, `CostCalculator`, laba per nota (Owner), bagian Biaya di halaman batch. Mutation check 3 → test gagal. `./mvnw clean verify` 535/535
@@ -169,7 +170,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-12 setelah HPP tahap 2 → **542/542 lulus** (JDK 21); frontend 73/73 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,0% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-13 setelah reject dijual lewat Kasir → **546/546 lulus** (JDK 21); frontend 75/75 (Vitest); E2E 2/2 (Playwright, dua kali berturut-turut). Coverage JaCoCo: baris 96,1%, branch 88,5% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -183,6 +184,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-12-13 — Reject (DEFECT) dijual lewat Kasir (ADR-031, ADR-033; keputusan pemilik: DEFECT hasil sortir, lewat Kasir + nota, modal tetap 0; rencana disetujui di plan mode). Tanpa migration/dependency/perubahan peran. **Perubahan aturan:** harga curah dan penjualan menerima lot DEFECT (UNSORTED tetap 422). **API (aditif):** `grade` di `SellableLot` dari `GET /sales/sellable`. Pesan 422 berubah dari "Only GOOD green bean lots can be sold" menjadi "Only sorted green bean lots can be sold; lot X is UNSORTED". Dua test lama yang mengunci "DEFECT ditolak" diganti dengan perilaku baru, tidak dihapus tanpa pengganti. **Temuan E2E:** notifikasi Mantine berhenti menghitung mundur saat pointer test berada di atasnya, dan menutupi tombol Menu, sehingga test macet sampai timeout. Memindahkan notifikasi ke bawah hanya memindahkan masalah ke tombol Batalkan, jadi posisi aplikasi dikembalikan; `goTo` di helper E2E kini menggeser pointer dan menunggu notifikasi hilang (jari di HP tidak pernah "hover"). Hasil: `./mvnw clean verify` 546/546, coverage baris 96,1% / branch 88,5%, frontend 75/75, E2E 2/2 dua kali berturut-turut, 0 `localhost:5432`. Belum di-deploy: stack produksi dimatikan pemilik.
 - 2026-12-12 — HPP tahap 2 (ADR-033), tanpa migration/dependency/perubahan peran. **API baru (OWNER, lewat aturan catch-all):** `GET /costing/products?from=&to=` (rentang terbalik atau > 366 hari → 422), `GET /costing/purchases`, `GET /costing/purchases/{id}` (404 bila tidak ada). **Aturan baru:** satu baris nota yang stoknya dari beberapa purchase dibagi menurut pcs/kg dengan sisa pembulatan ke bagian terakhir; test khusus membuktikan pembulatan per bagian akan kehilangan/menambah satu sen. Halaman **Laba** (tab Per produk per bulan, Per purchase → Modal per tahap); rugi ditulis "Rugi", bukan hanya warna. Hasil: `./mvnw clean verify` 542/542, coverage baris 95,8% / branch 88,0%, frontend 73/73, E2E 2/2 (laporan produk dan modal per tahap + axe), 0 `localhost:5432`. Belum di-deploy: stack produksi dimatikan pemilik.
 - 2026-12-12 — HPP tahap 1 (ADR-033, rencana disetujui di plan mode), migration **V23**, modul baru `costing`. **API baru (OWNER):** `/costing/entries`, `/costing/sales/{id}`; `products` mendapat `packagingCostPerPcs` (opsional, aditif). **Contract baca baru:** `findCostInputs` di PurchaseService, CherryLotService, ProcessingBatchService, GreenBeanLotService, RoastingBatchService, PackagingService; `SaleService.findSoldLines`/`findKeptSoldLines`/`findAllKeptSoldLines`. Angka integration test sama dengan hitungan tangan (modal pouch Rp 54.125, laba Rp 61.750, margin 36,32%). Hasil: `./mvnw clean verify` 535/535, coverage baris 95,6% / branch 87,5%, frontend 69/69, E2E 2/2 (biaya roasting → laba di nota), 0 `localhost:5432`. Belum di-deploy: stack produksi sedang dimatikan pemilik.
 - 2026-12-12 — **Stack produksi ditemukan berhenti** sejak ±10 Desember (ketiga container berhenti normal: exit 0/143, bukan crash). Healthcheck melaporkan FAIL dan backup malam gagal tiga kali, tapi peringatan hanya masuk log karena Telegram belum dipasang. **Bug ditemukan:** `backup.sh` meninggalkan `.partial` 0 byte setiap kali gagal; kini dihapus lewat `trap` (pola yang sama dengan `offsite-copy.sh`). Test ditulis dulu dan gagal pada kode lama; backup yang berhasil tetap menghasilkan dump + checksum (dicek ke DB dev, read-only). `OperationsScriptsTest` 12. Stack tidak dinyalakan otomatis — menunggu keputusan pemilik.

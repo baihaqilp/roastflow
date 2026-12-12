@@ -69,12 +69,12 @@ public class BulkPriceServiceImpl implements BulkPriceService {
         return PageResponse.of(bulkPriceRepository.findAll(query.toPageable(LIST_ORDER)), BulkPriceResponse::from);
     }
 
-    // Only stock the cashier may actually hand over gets a price: GOOD green bean (DEFECT goes through disposition) and roasted lots with stock left.
+    // Only stock the cashier may actually hand over gets a price: sorted green bean (GOOD, or DEFECT as reject) and roasted lots with stock left.
     private void ensureSellable(BulkLotType lotType, UUID lotId) {
         if (lotType == BulkLotType.GREEN_BEAN) {
             GreenBeanLotResponse lot = greenBeanLotService.findById(lotId);
-            if (lot.grade() != GreenBeanGrade.GOOD) {
-                throw new BusinessRuleViolationException("Only GOOD green bean lots can be sold; lot " + lot.lotCode() + " is " + lot.grade());
+            if (lot.grade() == GreenBeanGrade.UNSORTED) {
+                throw new BusinessRuleViolationException("Only sorted green bean lots can be sold; lot " + lot.lotCode() + " is UNSORTED");
             }
             if (lot.status() != GreenBeanLotStatus.AVAILABLE) {
                 throw new BusinessRuleViolationException("Green bean lot " + lot.lotCode() + " has no stock left");

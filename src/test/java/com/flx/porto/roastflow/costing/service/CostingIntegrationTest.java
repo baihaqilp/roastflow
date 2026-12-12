@@ -16,6 +16,7 @@ import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
 import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
+import com.flx.porto.roastflow.sales.common.BulkLotType;
 import com.flx.porto.roastflow.sales.common.Grind;
 import com.flx.porto.roastflow.sales.common.PaymentMethod;
 import com.flx.porto.roastflow.sales.common.SaleLineType;
@@ -27,6 +28,7 @@ import com.flx.porto.roastflow.sales.model.dto.CreateSaleRequest;
 import com.flx.porto.roastflow.sales.model.dto.ProductResponse;
 import com.flx.porto.roastflow.sales.model.dto.SaleLineRequest;
 import com.flx.porto.roastflow.sales.model.dto.SaleResponse;
+import com.flx.porto.roastflow.sales.service.BulkPriceService;
 import com.flx.porto.roastflow.sales.service.PackagingService;
 import com.flx.porto.roastflow.sales.service.ProductService;
 import com.flx.porto.roastflow.sales.service.SaleService;
@@ -54,6 +56,7 @@ class CostingIntegrationTest {
     @Autowired private PackagingService packagingService;
     @Autowired private ProductService productService;
     @Autowired private SaleService saleService;
+    @Autowired private BulkPriceService bulkPriceService;
     @Autowired private StockFixtures stock;
     @Autowired private GreenBeanLotService greenBeanLotService;
 
@@ -107,6 +110,26 @@ class CostingIntegrationTest {
         assertThat(costingService.costSale(sale.id()).status()).isEqualTo(SaleStatus.CANCELED);
         assertThat(costingService.productReport(saleDay, saleDay).rows()).noneMatch(row -> row.sourceId().equals(pouch.id()));
         assertThat(costingService.purchaseDetail(purchaseId).purchase().revenue()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void shouldCountRejectSalesAsProfitWithNoCostAndCreditTheirPurchase() {
+
+        GreenBeanSortingResponse sorting = stock.sorted("8.000", "2.000");
+        bulkPriceService.set(BulkLotType.GREEN_BEAN, sorting.defectLotId(), new BigDecimal("30000"));
+        SaleResponse sale = saleService.create(new CreateSaleRequest(StockFixtures.ROASTED.plusDays(3),
+                List.of(new SaleLineRequest(SaleLineType.GREEN_BEAN_BULK, sorting.defectLotId(), new BigDecimal("1.000"))),
+                null, null, PaymentMethod.CASH, new BigDecimal("30000")));
+
+        // GOOD carries the whole sorting cost, so reject money is pure extra profit (ADR-033).
+        SaleCostingResponse costing = costingService.costSale(sale.id());
+        assertThat(costing.cost()).isEqualByComparingTo("0");
+        assertThat(costing.profit()).isEqualByComparingTo("30000");
+        UUID purchaseId = greenBeanLotService.findById(sorting.sourceLotId()).purchaseId();
+        assertThat(costingService.purchaseDetail(purchaseId).purchase()).satisfies(purchase -> {
+            assertThat(purchase.revenue()).isEqualByComparingTo("30000");
+            assertThat(purchase.cost()).isEqualByComparingTo("0");
+        });
     }
 
     @Test

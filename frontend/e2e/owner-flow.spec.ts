@@ -100,11 +100,12 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await page.getByRole('button', { name: 'Bagikan / jual' }).click();
   await pick(page, 'Jenis', 'Dijual');
   await field(page, 'Tanggal').fill(daysAgo(9));
-  await page.getByLabel('Berat (kg)').fill('0.6');
+  // 0.2 kg is kept back and sold as cheap reject at the cashier below.
+  await page.getByLabel('Berat (kg)').fill('0.4');
   await page.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.getByText('Disposisi tersimpan')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Dijual' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '0.6 kg' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '0.4 kg' })).toBeVisible();
   await expectAccessible(page, 'DEFECT lot with disposition history');
 
   await goTo(page, 'Siap roasting');
@@ -140,6 +141,10 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await page.getByLabel(/Harga per kg/).fill('320000');
   await page.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.locator('.mantine-Card-root', { hasText: `Roasted ${roast}` })).toContainText('320.000 per kg');
+  await page.locator('.mantine-Card-root', { hasText: `Green bean reject ${greenLot}-D` }).getByRole('button', { name: 'Atur harga' }).click();
+  await page.getByLabel(/Harga per kg/).fill('30000');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.locator('.mantine-Card-root', { hasText: `Green bean reject ${greenLot}-D` })).toContainText('30.000 per kg');
   await expectAccessible(page, 'bulk prices');
 
   await goTo(page, 'Pengemasan');
@@ -159,14 +164,18 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await page.locator('.mantine-Card-root', { hasText: `Roasted ${roast}` }).getByRole('button', { name: 'Timbang' }).click();
   await page.getByLabel(/Berat \(kg\)/).fill('0.1');
   await page.getByRole('button', { name: 'Tambah ke keranjang' }).click();
-  // 85,000 + 0.1 kg x 320,000
-  await expect(page.getByText(/Total Rp\s?117\.000/)).toBeVisible();
-  await page.getByLabel(/Uang diterima/).fill('120000');
-  await expect(page.getByText(/Kembalian Rp\s?3\.000/)).toBeVisible();
+  await page.locator('.mantine-Card-root', { hasText: `Green bean reject ${greenLot}-D` }).getByRole('button', { name: 'Timbang' }).click();
+  await page.getByLabel(/Berat \(kg\)/).fill('0.1');
+  await page.getByRole('button', { name: 'Tambah ke keranjang' }).click();
+  // 85,000 + 0.1 kg x 320,000 + 0.1 kg reject x 30,000
+  await expect(page.getByText(/Total Rp\s?120\.000/)).toBeVisible();
+  await page.getByLabel(/Uang diterima/).fill('125000');
+  await expect(page.getByText(/Kembalian Rp\s?5\.000/)).toBeVisible();
   await expectAccessible(page, 'cashier');
   await page.getByRole('button', { name: 'Simpan & buat nota' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Nota INV-\d{4}-\d{5}$/ })).toBeVisible();
   await expect(page.getByText('Modal & laba (hanya Pemilik)')).toBeVisible();
+  await expect(page.getByText(`Green bean reject ${greenLot}-D`).first()).toBeVisible();
   await expectAccessible(page, 'receipt');
   await page.getByRole('button', { name: 'Batalkan' }).click();
   await page.getByLabel('Alasan').fill('Uji pembatalan');

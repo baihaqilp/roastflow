@@ -99,8 +99,10 @@ export function GreenBeanLotDetailPage() {
 
       {data.grade === 'DEFECT' && (
         <Card withBorder>
-          <Text fw={600} mb="xs">
-            Riwayat disposisi
+          <Text fw={600}>Riwayat disposisi</Text>
+          <Text size="sm" c="dimmed" mb="xs">
+            Untuk menjual reject dengan nota, atur harga curahnya di Produk & harga lalu jual di Kasir. Disposisi di sini untuk reject yang
+            dibagikan atau dijual tanpa nota.
           </Text>
           {dispositions.isPending && <LoadingState label="Memuat riwayat disposisi…" />}
           {dispositions.error && <QueryError error={dispositions.error} onRetry={() => void dispositions.refetch()} />}

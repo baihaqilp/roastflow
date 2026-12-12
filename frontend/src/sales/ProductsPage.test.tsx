@@ -15,7 +15,9 @@ function stubServer(extra?: (method: string, path: string, body: unknown) => Res
     const handled = extra?.(method, path, body);
     if (handled) return handled;
     if (path.startsWith('/api/v1/products')) return jsonResponse(200, page([{ id: 'p1', name: 'Natural 250 g', netWeightG: 250, grind: 'BEAN', price: 85000, active: true }]));
-    if (path.startsWith('/api/v1/green-bean-lots')) return jsonResponse(200, page([{ id: 'g1', lotCode: 'GB-2026-0001-G1', remainingWeightKg: 4.2 }]));
+    if (path.startsWith('/api/v1/green-bean-lots?grade=DEFECT'))
+      return jsonResponse(200, page([{ id: 'd1', lotCode: 'GB-2026-0001-D1', grade: 'DEFECT', remainingWeightKg: 1.3 }]));
+    if (path.startsWith('/api/v1/green-bean-lots')) return jsonResponse(200, page([{ id: 'g1', lotCode: 'GB-2026-0001-G1', grade: 'GOOD', remainingWeightKg: 4.2 }]));
     if (path.startsWith('/api/v1/roasting-batches'))
       return jsonResponse(200, page([
         { id: 'b1', batchCode: 'RB-2026-0001', roastedCoffeeLotId: 'r1', roastedRemainingWeightKg: 1.01 },
@@ -71,4 +73,16 @@ it('shows which sellable lots have a price and hides roasted lots that are empty
   expect(screen.getByText(/Sisa 1.01 kg · Rp\s?320\.000 per kg/)).toBeInTheDocument();
   expect(screen.getByText(/Sisa 4.2 kg · belum ada harga/)).toBeInTheDocument();
   expect(screen.queryByText('Roasted RB-2026-0002')).not.toBeInTheDocument();
+});
+
+it('offers reject (DEFECT) lots for a price of their own, marked in words', async () => {
+  stubServer();
+  render();
+
+  await userEvent.click(await screen.findByRole('tab', { name: 'Harga curah per kg' }));
+
+  const reject = (await screen.findByText('Green bean reject GB-2026-0001-D1')).closest('.mantine-Card-root') as HTMLElement;
+  expect(reject).toHaveTextContent('Reject');
+  expect(reject).toHaveTextContent(/Sisa 1.3 kg · belum ada harga/);
+  expect(screen.getByText('Green bean GB-2026-0001-G1').closest('.mantine-Card-root')).not.toHaveTextContent('Reject');
 });

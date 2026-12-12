@@ -3,6 +3,8 @@ package com.flx.porto.roastflow.sales.service;
 import com.flx.porto.roastflow.TestcontainersConfiguration;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.InvalidStateTransitionException;
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
 import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
 import com.flx.porto.roastflow.inventory.common.InventoryLotType;
@@ -111,6 +113,30 @@ class SaleIntegrationTest {
     }
 
     @Test
+    void shouldSellDefectAsRejectAtItsOwnPriceAndPutItBackOnCancel() {
+
+        GreenBeanSortingResponse sorting = stock.sorted("6.000", "2.000");
+        GreenBeanLotResponse defect = greenBeanLotService.findById(sorting.defectLotId());
+        bulkPriceService.set(BulkLotType.GREEN_BEAN, defect.id(), new BigDecimal("30000"));
+
+        assertThat(saleService.findSellable().lots()).filteredOn(lot -> lot.lotId().equals(defect.id())).singleElement()
+                .satisfies(lot -> assertThat(lot.grade()).isEqualTo(GreenBeanGrade.DEFECT));
+        SaleResponse sale = sell(SaleLineType.GREEN_BEAN_BULK, defect.id(), "1.500");
+
+        assertThat(sale.lines().getFirst().description()).isEqualTo("Green bean reject " + defect.lotCode());
+        assertThat(sale.total()).isEqualByComparingTo("45000.00");
+        assertThat(greenBeanLotService.findById(defect.id()).remainingWeightKg()).isEqualByComparingTo("0.500");
+        assertThat(inventoryTransactionRepository.findByReferenceId(sale.id()))
+                .extracting(InventoryTransaction::getLotType, InventoryTransaction::getTransactionType)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(InventoryLotType.GREEN_BEAN, InventoryTransactionType.OUT_SALE));
+        assertBalanced(defect.id());
+
+        saleService.cancel(sale.id(), new CancelSaleRequest(SOLD, "Salah timbang"));
+        assertThat(greenBeanLotService.findById(defect.id()).remainingWeightKg()).isEqualByComparingTo("2.000");
+        assertBalanced(defect.id());
+    }
+
+    @Test
     void shouldReturnEveryPieceAndKiloOnCancelAndRefuseASecondCancel() {
 
         RoastingBatchResponse roast = stock.roasted("3.000", "2.400");
@@ -162,14 +188,14 @@ class SaleIntegrationTest {
         RoastingBatchResponse roast = stock.roasted("3.000", "2.400");
         ProductResponse pouch = product(250, "85000");
         pack(pouch, roast, FIRST_PACK, 2);
-        GreenBeanSortingResponse sorting = stock.sorted("3.000", "1.000");
-        // Written past the service, which would refuse a price on DEFECT; the sale must still refuse to sell it.
-        jdbcTemplate.update("INSERT INTO bulk_prices (green_bean_lot_id, price_per_kg) VALUES (?, 1000)", sorting.defectLotId());
+        UUID unsorted = stock.unsortedLot("3.000").id();
+        // Written past the service, which would refuse a price on an unsorted lot; the sale must still refuse to sell it.
+        jdbcTemplate.update("INSERT INTO bulk_prices (green_bean_lot_id, price_per_kg) VALUES (?, 1000)", unsorted);
 
         assertThatThrownBy(() -> sell(SaleLineType.ROASTED_BULK, roast.roastedCoffeeLotId(), "0.100"))
                 .hasMessageContaining("no sale price");
-        assertThatThrownBy(() -> sell(SaleLineType.GREEN_BEAN_BULK, sorting.defectLotId(), "0.100"))
-                .hasMessageContaining("Only GOOD");
+        assertThatThrownBy(() -> sell(SaleLineType.GREEN_BEAN_BULK, unsorted, "0.100"))
+                .hasMessageContaining("is UNSORTED");
         assertThatThrownBy(() -> sell(SaleLineType.PACKAGED, pouch.id(), "1.5"))
                 .hasMessageContaining("whole pieces");
         assertThatThrownBy(() -> saleService.create(new CreateSaleRequest(FIRST_PACK.minusDays(1),

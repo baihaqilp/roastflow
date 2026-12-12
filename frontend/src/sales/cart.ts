@@ -1,7 +1,13 @@
-import type { PaymentMethod, SaleLineType, SaleStatus } from '../api/types';
+import type { BulkLotType, GreenBeanGrade, PaymentMethod, SaleLineType, SaleStatus } from '../api/types';
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = { CASH: 'Tunai', QRIS: 'QRIS', TRANSFER: 'Transfer' };
 export const SALE_STATUS_LABELS: Record<SaleStatus, string> = { RESERVED: 'Dipesan', PAID: 'Dibayar', COMPLETED: 'Selesai', CANCELED: 'Batal' };
+
+// Same wording as the receipt line the server writes, so the cashier sees "reject" before it is printed.
+export function bulkLotLabel(lotType: BulkLotType | undefined, code: string | undefined, grade?: GreenBeanGrade): string {
+  if (lotType === 'ROASTED_COFFEE') return `Roasted ${code}`;
+  return grade === 'DEFECT' ? `Green bean reject ${code}` : `Green bean ${code}`;
+}
 
 export interface CartLine {
   key: string;

@@ -77,7 +77,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-542 backend tests, 73 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
+546 backend tests, 75 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.

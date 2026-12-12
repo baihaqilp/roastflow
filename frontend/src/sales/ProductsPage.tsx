@@ -6,6 +6,7 @@ import { api, errorMessage } from '../api/client';
 import type { BulkLotType, BulkPrice, CreateProductRequest, GreenBeanLot, Grind, Page, Product, RoastingBatch } from '../api/types';
 import { useApiMutation } from '../api/useApiMutation';
 import { PageTitle } from '../components/PageTitle';
+import { bulkLotLabel } from './cart';
 import { EmptyState, LoadingState, QueryError } from '../components/States';
 
 export const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 });
@@ -187,6 +188,7 @@ interface SellableLot {
   lotId: string;
   label: string;
   remainingKg: number;
+  reject: boolean;
 }
 
 function BulkPricesPanel() {
@@ -196,6 +198,10 @@ function BulkPricesPanel() {
     queryKey: ['green-bean-lots', 'GOOD', 'AVAILABLE'],
     queryFn: () => api<Page<GreenBeanLot>>('GET', '/api/v1/green-bean-lots?grade=GOOD&status=AVAILABLE&page=0&size=100'),
   });
+  const rejectLots = useQuery({
+    queryKey: ['green-bean-lots', 'DEFECT', 'AVAILABLE'],
+    queryFn: () => api<Page<GreenBeanLot>>('GET', '/api/v1/green-bean-lots?grade=DEFECT&status=AVAILABLE&page=0&size=100'),
+  });
   const roasts = useQuery({ queryKey: ['roasting-batches'], queryFn: () => api<Page<RoastingBatch>>('GET', '/api/v1/roasting-batches?page=0&size=100') });
   const prices = useQuery({ queryKey: bulkPricesKey, queryFn: () => api<Page<BulkPrice>>('GET', '/api/v1/bulk-prices?page=0&size=100') });
 
@@ -203,35 +209,53 @@ function BulkPricesPanel() {
   const lots: SellableLot[] = [
     ...(roasts.data?.content ?? [])
       .filter((roast) => (roast.roastedRemainingWeightKg ?? 0) > 0)
-      .map((roast) => ({ lotType: 'ROASTED_COFFEE' as const, lotId: roast.roastedCoffeeLotId ?? '', label: `Roasted ${roast.batchCode}`, remainingKg: roast.roastedRemainingWeightKg ?? 0 })),
-    ...(greenLots.data?.content ?? []).map((lot) => ({ lotType: 'GREEN_BEAN' as const, lotId: lot.id ?? '', label: `Green bean ${lot.lotCode}`, remainingKg: lot.remainingWeightKg ?? 0 })),
+      .map((roast) => ({
+        lotType: 'ROASTED_COFFEE' as const,
+        lotId: roast.roastedCoffeeLotId ?? '',
+        label: bulkLotLabel('ROASTED_COFFEE', roast.batchCode),
+        remainingKg: roast.roastedRemainingWeightKg ?? 0,
+        reject: false,
+      })),
+    ...[...(greenLots.data?.content ?? []), ...(rejectLots.data?.content ?? [])].map((lot) => ({
+      lotType: 'GREEN_BEAN' as const,
+      lotId: lot.id ?? '',
+      label: bulkLotLabel('GREEN_BEAN', lot.lotCode, lot.grade),
+      remainingKg: lot.remainingWeightKg ?? 0,
+      reject: lot.grade === 'DEFECT',
+    })),
   ];
-  const failed = greenLots.error ?? roasts.error ?? prices.error;
+  const failed = greenLots.error ?? rejectLots.error ?? roasts.error ?? prices.error;
 
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        Untuk dijual per berat. Hanya lot roasted dan green bean GOOD yang masih punya stok; lot tanpa harga belum bisa dijual.
+        Untuk dijual per berat: lot roasted, green bean GOOD, dan reject (DEFECT) yang masih punya stok. Lot tanpa harga belum bisa dijual.
       </Text>
-      {(greenLots.isPending || roasts.isPending || prices.isPending) && <LoadingState label="Memuat lot…" />}
+      {(greenLots.isPending || rejectLots.isPending || roasts.isPending || prices.isPending) && <LoadingState label="Memuat lot…" />}
       {failed && (
         <QueryError
           error={failed}
           onRetry={() => {
             void greenLots.refetch();
+            void rejectLots.refetch();
             void roasts.refetch();
             void prices.refetch();
           }}
         />
       )}
-      {!failed && greenLots.data && roasts.data && lots.length === 0 && <EmptyState>Belum ada lot roasted atau green bean GOOD yang masih punya stok.</EmptyState>}
+      {!failed && greenLots.data && rejectLots.data && roasts.data && lots.length === 0 && (
+        <EmptyState>Belum ada lot roasted, green bean GOOD, atau reject yang masih punya stok.</EmptyState>
+      )}
       {lots.map((lot) => {
         const price = priceOf.get(`${lot.lotType}:${lot.lotId}`);
         return (
           <Card key={`${lot.lotType}:${lot.lotId}`} withBorder>
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={2}>
-                <Text fw={600}>{lot.label}</Text>
+                <Group gap="xs">
+                  <Text fw={600}>{lot.label}</Text>
+                  {lot.reject && <Badge color="orange">Reject</Badge>}
+                </Group>
                 <Text size="sm" c="dimmed">
                   Sisa {lot.remainingKg} kg · {price === undefined ? 'belum ada harga' : `${rupiah.format(price)} per kg`}
                 </Text>

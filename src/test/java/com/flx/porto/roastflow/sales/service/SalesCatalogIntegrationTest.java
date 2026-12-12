@@ -76,13 +76,12 @@ class SalesCatalogIntegrationTest {
     }
 
     @Test
-    void shouldRefuseToPriceDefectOrUnsortedGreenBean() {
+    void shouldPriceDefectAsRejectButRefuseUnsortedGreenBean() {
 
         GreenBeanSortingResponse sorting = stock.sorted("8.000", "2.000");
 
-        assertThatThrownBy(() -> bulkPriceService.set(BulkLotType.GREEN_BEAN, sorting.defectLotId(), BigDecimal.TEN))
-                .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessageContaining("Only GOOD");
+        assertThat(bulkPriceService.set(BulkLotType.GREEN_BEAN, sorting.defectLotId(), new BigDecimal("30000")).lotId())
+                .isEqualTo(sorting.defectLotId());
         assertThatThrownBy(() -> bulkPriceService.set(BulkLotType.GREEN_BEAN, stock.unsortedLot("5.000").id(), BigDecimal.TEN))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessageContaining("UNSORTED");

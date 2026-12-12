@@ -10,7 +10,7 @@ import { PageTitle } from '../components/PageTitle';
 import { EmptyState, LoadingState, QueryError } from '../components/States';
 import { WeightInput } from '../components/WeightInput';
 import { today } from '../dates';
-import { addPiece, lineAmountCents, rupiahFromCents, setPieces, subtotalCents, type CartLine } from './cart';
+import { addPiece, bulkLotLabel, lineAmountCents, rupiahFromCents, setPieces, subtotalCents, type CartLine } from './cart';
 import { changeCentsOf, PaymentFields } from './PaymentFields';
 import { rupiah } from './ProductsPage';
 
@@ -144,7 +144,7 @@ export function PosPage() {
                 <Group justify="space-between" wrap="nowrap">
                   <Stack gap={0}>
                     <Text fw={600}>
-                      {lot.lotType === 'ROASTED_COFFEE' ? 'Roasted' : 'Green bean'} {lot.lotCode}
+                      {bulkLotLabel(lot.lotType, lot.lotCode, lot.grade)}
                     </Text>
                     <Text size="sm" c="dimmed">
                       {rupiah.format(lot.pricePerKg ?? 0)}/kg · sisa {lot.remainingKg} kg
@@ -234,7 +234,7 @@ export function PosPage() {
                   key,
                   lineType: weighing.lotType === 'ROASTED_COFFEE' ? 'ROASTED_BULK' : 'GREEN_BEAN_BULK',
                   sourceId: weighing.lotId ?? '',
-                  label: `${weighing.lotType === 'ROASTED_COFFEE' ? 'Roasted' : 'Green bean'} ${weighing.lotCode}`,
+                  label: bulkLotLabel(weighing.lotType, weighing.lotCode, weighing.grade),
                   unitPrice: weighing.pricePerKg ?? 0,
                   quantity: kg,
                   max: weighing.remainingKg ?? 0,

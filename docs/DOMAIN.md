@@ -13,7 +13,7 @@ Variety ──┘                (rimbang, depulp, fermentasi, jemur, hulling)  
 
 Penjualan (ADR-031): Roasted Coffee → Pengemasan (pcs) → Penjualan; roasted curah dan green bean GOOD juga dijual per kg langsung dari lot. Harga ditetapkan Owner: per pcs untuk produk kemasan, per kg per lot untuk curah. Pengemasan mencatat berat aktual yang diambil dari roasted lot; selisih dengan pcs × berat bersih adalah susut kemasan (tidak boleh negatif). Saat dijual, kemasan diambil dari pengemasan paling awal (FIFO); total, diskon (wajib alasan), dan kembalian dihitung server; transaksi tidak pernah dihapus, hanya dibatalkan Owner dengan alasan, dan stok kembali ke asalnya. Pesanan WA (nama + HP wajib, ongkir opsional) menyisihkan stok saat dicatat: Dipesan → Dibayar → Selesai.
 
-HPP (ADR-033): modal per kg = modal masuk ÷ berat aktual keluar di setiap tahap (cherry → green bean → GOOD → roasted → per pcs + kemasan); biaya tambahan per processing/roasting batch; DEFECT bermodal 0; diskon dibagi ke baris, ongkir bukan pendapatan; dihitung dari data terbaru dan hanya terlihat oleh Owner. Laba per purchase = penjualan yang stoknya berasal dari purchase itu (satu baris nota bisa dibagi ke beberapa purchase menurut pcs/kg); stok yang belum terjual tidak dihitung.
+HPP (ADR-033): modal per kg = modal masuk ÷ berat aktual keluar di setiap tahap (cherry → green bean → GOOD → roasted → per pcs + kemasan); biaya tambahan per processing/roasting batch; DEFECT bermodal 0 (reject yang dijual di Kasir menjadi tambahan laba); diskon dibagi ke baris, ongkir bukan pendapatan; dihitung dari data terbaru dan hanya terlihat oleh Owner. Laba per purchase = penjualan yang stoknya berasal dari purchase itu (satu baris nota bisa dibagi ke beberapa purchase menurut pcs/kg); stok yang belum terjual tidak dihitung.
 
 Kadang bisnis **membeli green bean langsung** (tanpa cherry): Purchase dengan `commodity = GREEN_BEAN` → GreenBeanLot (`POST /api/v1/green-bean-lots`). Dicatat: supplier, farm, varietas, metode proses, tanggal beli, harga/kg, berat, kode lot, dan tanggal hulling penjual bila diketahui. Purchase cherry hanya bisa menjadi CherryLot; purchase green bean hanya bisa menjadi GreenBeanLot.
 
@@ -68,7 +68,7 @@ Aturan:
   Contoh kode lot: `GB-2026-0001`.
 - **Resting minimal 14 hari** sebelum boleh di-roast, dihitung dari tanggal hulling; untuk green bean beli tanpa tanggal hulling penjual, dari tanggal beli. Ini **validasi domain** (di entity/service), bukan sekadar validasi controller.
   - Contoh: hulling 1 Sep, hari ini 10 Sep → umur 9 hari → ❌ tidak boleh roast.
-- **Sorting** dilakukan setelah resting 14 hari, boleh sebagian lot, dan wajib sebelum roasting (roasting hanya dari lot GOOD). Hasilnya lot anak GOOD/DEFECT (ADR-016). DEFECT yang dibagikan atau dijual dicatat (`dispositions`).
+- **Sorting** dilakukan setelah resting 14 hari, boleh sebagian lot, dan wajib sebelum roasting (roasting hanya dari lot GOOD). Hasilnya lot anak GOOD/DEFECT (ADR-016). DEFECT yang dibagikan atau dijual tanpa nota dicatat (`dispositions`); reject yang dijual murah dengan nota lewat Kasir memakai harga curah per lot DEFECT (ADR-031).
 - **Sorting V1** hanya 2 kategori:
   - `GOOD` — warna bagus, tidak hitam, tidak terlalu putih, tidak pecah.
   - `DEFECT` (low grade) — sisanya.

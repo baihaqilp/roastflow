@@ -1771,6 +1771,8 @@ export interface components {
             /** Format: uuid */
             lotId?: string;
             lotCode?: string;
+            /** @enum {string} */
+            grade?: "UNSORTED" | "GOOD" | "DEFECT";
             pricePerKg?: number;
             remainingKg?: number;
         };

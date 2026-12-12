@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.sales.model.dto;
 
+import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.sales.common.BulkLotType;
 import com.flx.porto.roastflow.sales.common.Grind;
 
@@ -13,6 +14,8 @@ public record SellableResponse(List<SellableProduct> products, List<SellableLot>
     public record SellableProduct(UUID productId, String name, int netWeightG, Grind grind, BigDecimal price, long availablePcs) {
     }
 
-    public record SellableLot(BulkLotType lotType, UUID lotId, String lotCode, BigDecimal pricePerKg, BigDecimal remainingKg) {
+    // grade is set for green bean only, so the cashier can tell reject (DEFECT) from GOOD.
+    public record SellableLot(BulkLotType lotType, UUID lotId, String lotCode, GreenBeanGrade grade, BigDecimal pricePerKg,
+                               BigDecimal remainingKg) {
     }
 }

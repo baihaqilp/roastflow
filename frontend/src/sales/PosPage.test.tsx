@@ -6,7 +6,10 @@ import { PosPage } from './PosPage';
 
 const sellable = {
   products: [{ productId: 'p1', name: 'Natural 250 g', netWeightG: 250, grind: 'BEAN', price: 85000, availablePcs: 2 }],
-  lots: [{ lotType: 'ROASTED_COFFEE', lotId: 'r1', lotCode: 'RB-2026-0001', pricePerKg: 320000, remainingKg: 1.5 }],
+  lots: [
+    { lotType: 'ROASTED_COFFEE', lotId: 'r1', lotCode: 'RB-2026-0001', pricePerKg: 320000, remainingKg: 1.5 },
+    { lotType: 'GREEN_BEAN', lotId: 'd1', lotCode: 'GB-2026-0001-D1', grade: 'DEFECT', pricePerKg: 30000, remainingKg: 2 },
+  ],
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -29,7 +32,7 @@ it('builds a cart from pieces and a weighed lot and shows the change', async () 
 
   await userEvent.click(await screen.findByRole('button', { name: 'Tambah 1 Natural 250 g' }));
   await userEvent.click(screen.getByRole('button', { name: 'Tambah 1 Natural 250 g' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Timbang' }));
+  await userEvent.click(screen.getAllByRole('button', { name: 'Timbang' })[0]!);
   await userEvent.type(screen.getByLabelText(/Berat \(kg\)/), '0.5');
   await userEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
 
@@ -95,4 +98,22 @@ it('takes a WhatsApp order with the customer and shipping and no payment', async
   const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
   expect(sent).toMatchObject({ customerName: 'Bu Rina', customerPhone: '0812-3456', shippingFee: 15000 });
   expect(sent.paymentMethod).toBeUndefined();
+});
+
+it('sells reject green bean at its own price and calls it reject in the cart', async () => {
+  const fetchMock = stubServer();
+  render();
+
+  expect(await screen.findByText('Green bean reject GB-2026-0001-D1')).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole('button', { name: 'Timbang' })[1]!);
+  await userEvent.type(screen.getByLabelText(/Berat \(kg\)/), '1.5');
+  await userEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+
+  expect(screen.getAllByText(/Green bean reject GB-2026-0001-D1/)).toHaveLength(2);
+  expect(screen.getByText(/Total Rp\s?45\.000/)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/Uang diterima/), '45000');
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan & buat nota' }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
+  const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
+  expect(sent.lines).toEqual([{ lineType: 'GREEN_BEAN_BULK', sourceId: 'd1', quantity: 1.5 }]);
 });

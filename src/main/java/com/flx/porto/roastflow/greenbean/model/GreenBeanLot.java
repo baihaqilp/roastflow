@@ -333,10 +333,10 @@ public class GreenBeanLot {
         return processingBatch != null ? hullingDate : purchase.getPurchaseDate();
     }
 
-    // Sold loose at the POS; only GOOD stock leaves this way, DEFECT goes through disposition (ADR-031).
+    // Sold loose at the POS: GOOD, or DEFECT as cheap reject; an unsorted lot has not been graded yet (ADR-031).
     public void consumeForSale(BigDecimal quantityKg, LocalDate saleDate) {
-        if (grade != GreenBeanGrade.GOOD) {
-            throw new BusinessRuleViolationException("Only GOOD green bean lots can be sold; lot " + lotCode + " is " + grade);
+        if (grade == GreenBeanGrade.UNSORTED) {
+            throw new BusinessRuleViolationException("Only sorted green bean lots can be sold; lot " + lotCode + " is UNSORTED");
         }
         if (saleDate.isBefore(inStockSince())) {
             throw new BusinessRuleViolationException("Sale date cannot be before " + inStockSince());

@@ -176,6 +176,33 @@ class GreenBeanSortingTest {
     }
 
     @Test
+    void shouldSellDefectAsRejectAndAlsoDisposeOfTheRestOfTheSameLot() {
+
+        GreenBeanSorting sorting = unsortedLot().sort(RESTED, new BigDecimal("10.000"), new BigDecimal("7.000"), new BigDecimal("3.000"), null);
+        GreenBeanLot defect = new GreenBeanLot(sorting, "GB-DEF", new BigDecimal("3.000"), GreenBeanGrade.DEFECT);
+
+        defect.consumeForSale(new BigDecimal("2.000"), RESTED);
+        defect.dispose(DispositionType.GIVEN_AWAY, RESTED, new BigDecimal("1.000"), null);
+
+        assertThat(defect.getRemainingWeightKg()).isEqualByComparingTo("0");
+        assertThat(defect.getStatus()).isEqualTo(GreenBeanLotStatus.DEPLETED);
+    }
+
+    @Test
+    void shouldRefuseToSellAnUnsortedLotOrBeforeTheSortingDate() {
+
+        GreenBeanSorting sorting = unsortedLot().sort(RESTED, new BigDecimal("10.000"), new BigDecimal("7.000"), new BigDecimal("3.000"), null);
+        GreenBeanLot defect = new GreenBeanLot(sorting, "GB-DEF", new BigDecimal("3.000"), GreenBeanGrade.DEFECT);
+
+        assertThatThrownBy(() -> unsortedLot().consumeForSale(new BigDecimal("1.000"), RESTED))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Only sorted green bean lots can be sold; lot GB-SRC is UNSORTED");
+        assertThatThrownBy(() -> defect.consumeForSale(new BigDecimal("1.000"), RESTED.minusDays(1)))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Sale date cannot be before 2026-10-15");
+    }
+
+    @Test
     void shouldRefuseRoastDateBeforeSorting() {
 
         GreenBeanSorting sorting = unsortedLot().sort(RESTED.plusDays(5), new BigDecimal("10.000"), new BigDecimal("9.000"), BigDecimal.ZERO, null);

@@ -29,6 +29,9 @@ export async function login(page: Page, username: string, password: string): Pro
 
 // On a phone the navigation sits behind the menu button.
 export async function goTo(page: Page, label: string): Promise<void> {
+  // Mantine pauses toast auto-close while the pointer hovers one, and a toast covers the menu button; a finger never hovers.
+  await page.mouse.move(0, (page.viewportSize()?.height ?? 1) - 1);
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, { timeout: 10_000 });
   const menu = page.getByRole('button', { name: 'Menu' });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: label, exact: true }).click();

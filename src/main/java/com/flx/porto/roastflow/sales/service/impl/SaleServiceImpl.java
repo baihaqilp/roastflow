@@ -196,7 +196,7 @@ public class SaleServiceImpl implements SaleService {
             BigDecimal price = bulkPrice(BulkLotType.GREEN_BEAN, lotId);
             for (int i : indexes) {
                 GreenBeanLotResponse lot = greenBeanLotService.consumeForSale(lotId, lines.get(i).quantity(), saleDate);
-                priced.put(i, new PricedLine("Green bean " + lot.lotCode(), price,
+                priced.put(i, new PricedLine((lot.grade() == GreenBeanGrade.DEFECT ? "Green bean reject " : "Green bean ") + lot.lotCode(), price,
                         List.of(new Allocation(InventoryLotType.GREEN_BEAN, lotId, lot.lotCode(), null, lines.get(i).quantity()))));
             }
         });
@@ -331,11 +331,11 @@ public class SaleServiceImpl implements SaleService {
         roastedCoffeeLotService.findSummaries(roastedPrices.keySet()).stream()
                 .filter(lot -> lot.status() == RoastedCoffeeLotStatus.AVAILABLE)
                 .forEach(lot -> lots.add(new SellableResponse.SellableLot(BulkLotType.ROASTED_COFFEE, lot.id(), lot.batchCode(),
-                        roastedPrices.get(lot.id()), lot.remainingWeightKg())));
+                        null, roastedPrices.get(lot.id()), lot.remainingWeightKg())));
         greenBeanLotService.findByIds(greenPrices.keySet()).stream()
-                .filter(lot -> lot.grade() == GreenBeanGrade.GOOD && lot.status() == GreenBeanLotStatus.AVAILABLE)
+                .filter(lot -> lot.grade() != GreenBeanGrade.UNSORTED && lot.status() == GreenBeanLotStatus.AVAILABLE)
                 .forEach(lot -> lots.add(new SellableResponse.SellableLot(BulkLotType.GREEN_BEAN, lot.id(), lot.lotCode(),
-                        greenPrices.get(lot.id()), lot.remainingWeightKg())));
+                        lot.grade(), greenPrices.get(lot.id()), lot.remainingWeightKg())));
         lots.sort(Comparator.comparing(SellableResponse.SellableLot::lotType).thenComparing(SellableResponse.SellableLot::lotCode));
         return new SellableResponse(products, lots);
     }
