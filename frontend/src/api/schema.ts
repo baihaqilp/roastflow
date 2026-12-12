@@ -884,6 +884,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/costing/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["purchaseReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/costing/purchases/{purchaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["purchaseDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/costing/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coffee-varieties/{id}": {
         parameters: {
             query?: never;
@@ -1940,6 +1988,61 @@ export interface components {
             /** @enum {string} */
             status?: "RESERVED" | "PAID" | "COMPLETED" | "CANCELED";
             lines?: components["schemas"]["LineCosting"][];
+            revenue?: number;
+            cost?: number;
+            profit?: number;
+            marginPercent?: number;
+        };
+        PurchaseProfit: {
+            /** Format: uuid */
+            purchaseId?: string;
+            /** Format: date */
+            purchaseDate?: string;
+            supplierName?: string;
+            /** @enum {string} */
+            commodity?: "CHERRY" | "GREEN_BEAN";
+            totalWeightKg?: number;
+            purchaseAmount?: number;
+            revenue?: number;
+            cost?: number;
+            profit?: number;
+            marginPercent?: number;
+        };
+        PurchaseCostingResponse: {
+            purchase?: components["schemas"]["PurchaseProfit"];
+            stages?: components["schemas"]["StageCost"][];
+        };
+        StageCost: {
+            /** @enum {string} */
+            stage?: "CHERRY_LOT" | "PROCESSING_BATCH" | "GREEN_BEAN_LOT" | "ROASTED_LOT" | "PACKAGING_RUN";
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            detail?: string;
+            /** Format: int32 */
+            depth?: number;
+            quantity?: number;
+            addedCost?: number;
+            costPerUnit?: number;
+        };
+        ProductProfit: {
+            /** @enum {string} */
+            lineType?: "PACKAGED" | "ROASTED_BULK" | "GREEN_BEAN_BULK";
+            /** Format: uuid */
+            sourceId?: string;
+            description?: string;
+            quantity?: number;
+            revenue?: number;
+            cost?: number;
+            profit?: number;
+            marginPercent?: number;
+        };
+        ProductProfitReport: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            rows?: components["schemas"]["ProductProfit"][];
             revenue?: number;
             cost?: number;
             profit?: number;
@@ -3732,6 +3835,71 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaleCostingResponse"];
+                };
+            };
+        };
+    };
+    purchaseReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseProfit"][];
+                };
+            };
+        };
+    };
+    purchaseDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseCostingResponse"];
+                };
+            };
+        };
+    };
+    productReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductProfitReport"];
                 };
             };
         };

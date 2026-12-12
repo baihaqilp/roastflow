@@ -4,8 +4,12 @@ import com.flx.porto.roastflow.common.exception.GlobalExceptionHandler;
 import com.flx.porto.roastflow.costing.common.CostCategory;
 import com.flx.porto.roastflow.costing.common.CostTargetType;
 import com.flx.porto.roastflow.costing.model.dto.CostEntryResponse;
+import com.flx.porto.roastflow.costing.model.dto.ProductProfitReport;
+import com.flx.porto.roastflow.costing.model.dto.PurchaseCostingResponse;
+import com.flx.porto.roastflow.costing.model.dto.PurchaseProfit;
 import com.flx.porto.roastflow.costing.model.dto.SaleCostingResponse;
 import com.flx.porto.roastflow.costing.service.CostingService;
+import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.sales.common.SaleStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -91,5 +96,29 @@ class CostingControllerTest {
                 .andExpect(jsonPath("$.marginPercent").value(36.32));
 
         verify(costingService).deleteEntry(entry);
+    }
+
+    @Test
+    void shouldServeTheReportsAndRejectAMissingOrMalformedDate() throws Exception {
+
+        UUID purchase = UUID.randomUUID();
+        LocalDate day = LocalDate.of(2026, 11, 1);
+        when(costingService.productReport(day, day.plusDays(29))).thenReturn(new ProductProfitReport(day, day.plusDays(29), List.of(),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null));
+        when(costingService.purchaseReport()).thenReturn(List.of());
+        when(costingService.purchaseDetail(purchase)).thenReturn(new PurchaseCostingResponse(new PurchaseProfit(purchase, day, "Pak Budi",
+                PurchaseCommodity.CHERRY, new BigDecimal("100"), new BigDecimal("700000"), BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, null), List.of()));
+
+        mockMvc.perform(get("/api/v1/costing/products").param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.to").value("2026-11-30"));
+        mockMvc.perform(get("/api/v1/costing/purchases")).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+        mockMvc.perform(get("/api/v1/costing/purchases/{id}", purchase))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.purchase.purchaseAmount").value(700000));
+        mockMvc.perform(get("/api/v1/costing/products").param("from", "2026-11-01")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/costing/products").param("from", "2026-11-01").param("to", "30-11-2026"))
+                .andExpect(status().isBadRequest());
     }
 }

@@ -1,13 +1,17 @@
 package com.flx.porto.roastflow.costing.service;
 
 import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
 import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
 import com.flx.porto.roastflow.costing.common.CostCategory;
+import com.flx.porto.roastflow.costing.common.CostStage;
 import com.flx.porto.roastflow.costing.common.CostTargetType;
 import com.flx.porto.roastflow.costing.model.dto.CostEntryResponse;
 import com.flx.porto.roastflow.costing.model.dto.CreateCostEntryRequest;
+import com.flx.porto.roastflow.costing.model.dto.PurchaseCostingResponse;
 import com.flx.porto.roastflow.costing.model.dto.SaleCostingResponse;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.greenbean.service.GreenBeanLotService;
 import com.flx.porto.roastflow.roasting.common.RoastLevel;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
 import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
@@ -33,6 +37,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,6 +55,7 @@ class CostingIntegrationTest {
     @Autowired private ProductService productService;
     @Autowired private SaleService saleService;
     @Autowired private StockFixtures stock;
+    @Autowired private GreenBeanLotService greenBeanLotService;
 
     @Test
     void shouldCostAReceiptFromPurchaseToPouchAndFollowCostsEnteredLater() {
@@ -79,8 +85,39 @@ class CostingIntegrationTest {
                 new BigDecimal("5000"), null));
         assertThat(costingService.costSale(sale.id()).cost()).isEqualByComparingTo("110750");
 
+        LocalDate saleDay = StockFixtures.ROASTED.plusDays(2);
+        assertThat(costingService.productReport(saleDay, saleDay).rows())
+                .filteredOn(row -> row.sourceId().equals(pouch.id())).singleElement().satisfies(row -> {
+                    assertThat(row.quantity()).isEqualByComparingTo("2");
+                    assertThat(row.revenue()).isEqualByComparingTo("170000");
+                    assertThat(row.cost()).isEqualByComparingTo("110750");
+                });
+        UUID purchaseId = greenBeanLotService.findById(sorting.sourceLotId()).purchaseId();
+        PurchaseCostingResponse detail = costingService.purchaseDetail(purchaseId);
+        assertThat(detail.purchase().purchaseAmount()).isEqualByComparingTo("1200000");
+        assertThat(detail.purchase().revenue()).isEqualByComparingTo("170000");
+        assertThat(detail.purchase().profit()).isEqualByComparingTo("59250");
+        assertThat(detail.stages()).filteredOn(stage -> stage.stage() == CostStage.PACKAGING_RUN).singleElement()
+                .satisfies(stage -> assertThat(stage.costPerUnit()).isEqualByComparingTo("55375"));
+        assertThat(detail.stages()).filteredOn(stage -> "DEFECT".equals(stage.detail())).singleElement()
+                .satisfies(stage -> assertThat(stage.costPerUnit()).isEqualByComparingTo("0"));
+        assertThat(costingService.purchaseReport()).filteredOn(row -> row.purchaseId().equals(purchaseId)).containsExactly(detail.purchase());
+
         saleService.cancel(sale.id(), new CancelSaleRequest(StockFixtures.ROASTED.plusDays(2), "Uji"));
         assertThat(costingService.costSale(sale.id()).status()).isEqualTo(SaleStatus.CANCELED);
+        assertThat(costingService.productReport(saleDay, saleDay).rows()).noneMatch(row -> row.sourceId().equals(pouch.id()));
+        assertThat(costingService.purchaseDetail(purchaseId).purchase().revenue()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void shouldRefuseAReversedOrOverlongReportPeriodAndAnUnknownPurchase() {
+
+        LocalDate day = StockFixtures.ROASTED;
+
+        assertThatThrownBy(() -> costingService.productReport(day, day.minusDays(1))).isInstanceOf(BusinessRuleViolationException.class);
+        assertThatThrownBy(() -> costingService.productReport(day, day.plusDays(366))).isInstanceOf(BusinessRuleViolationException.class);
+        assertThat(costingService.productReport(day, day.plusDays(365)).from()).isEqualTo(day);
+        assertThatThrownBy(() -> costingService.purchaseDetail(UUID.randomUUID())).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

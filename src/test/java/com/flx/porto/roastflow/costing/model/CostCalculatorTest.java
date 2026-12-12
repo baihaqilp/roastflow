@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.costing.model;
 
+import com.flx.porto.roastflow.costing.common.CostStage;
+import com.flx.porto.roastflow.costing.model.dto.PurchaseCostingResponse;
 import com.flx.porto.roastflow.greenbean.common.GreenBeanGrade;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanCostInputs;
 import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotCostInput;
@@ -24,6 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 // One flow whose numbers can be checked by hand: cherry -> batch -> sorting -> roast -> packaging -> receipt.
 class CostCalculatorTest {
@@ -44,6 +47,10 @@ class CostCalculatorTest {
     private final UUID roastingBatch = UUID.randomUUID();
     private final UUID roastedLot = UUID.randomUUID();
     private final UUID run = UUID.randomUUID();
+    private final UUID dryingBatch = UUID.randomUUID();
+    private final UUID purchasedRoastingBatch = UUID.randomUUID();
+    private final UUID purchasedRoastedLot = UUID.randomUUID();
+    private final UUID purchasedRun = UUID.randomUUID();
 
     private CostCalculator calculator() {
         return new CostCalculator(new CostCalculator.Inputs(
@@ -51,7 +58,8 @@ class CostCalculatorTest {
                         new PurchaseCostInput(greenPurchase, DAY, "Importir", PurchaseCommodity.GREEN_BEAN, kg("120000"), kg("30"))),
                 List.of(new CherryLotCostInput(cherryLot, "CH-1", cherryPurchase)),
                 List.of(new ProcessingBatchCostInput(batch, "PB-1", cherryLot, kg("80"), kg("16"), ProcessingStatus.COMPLETED),
-                        new ProcessingBatchCostInput(plainBatch, "PB-2", cherryLot, kg("20"), kg("5"), ProcessingStatus.COMPLETED)),
+                        new ProcessingBatchCostInput(plainBatch, "PB-2", cherryLot, kg("20"), kg("5"), ProcessingStatus.COMPLETED),
+                        new ProcessingBatchCostInput(dryingBatch, "PB-3", cherryLot, kg("10"), null, ProcessingStatus.DRYING)),
                 new GreenBeanCostInputs(
                         List.of(new GreenBeanLotCostInput(batchLot, "GB-1", GreenBeanGrade.UNSORTED, batch, null, null, kg("16")),
                                 new GreenBeanLotCostInput(plainBatchLot, "GB-2", GreenBeanGrade.UNSORTED, plainBatch, null, null, kg("5")),
@@ -59,8 +67,11 @@ class CostCalculatorTest {
                                 new GreenBeanLotCostInput(goodLot, "GB-1-G1", GreenBeanGrade.GOOD, null, null, sorting, kg("14")),
                                 new GreenBeanLotCostInput(defectLot, "GB-1-D1", GreenBeanGrade.DEFECT, null, null, sorting, kg("2"))),
                         List.of(new SortingCostInput(sorting, batchLot, kg("16"), kg("14")))),
-                List.of(new RoastedLotCostInput(roastedLot, roastingBatch, "RB-1", goodLot, kg("1.25"), kg("1.000"))),
-                List.of(new PackagingCostInput(run, "PK-1", UUID.randomUUID(), "Natural 250 g", roastedLot, kg("1.040"), 4, kg("3500"))),
+                List.of(new RoastedLotCostInput(roastedLot, roastingBatch, "RB-1", goodLot, kg("1.25"), kg("1.000")),
+                        new RoastedLotCostInput(purchasedRoastedLot, purchasedRoastingBatch, "RB-2", purchasedLot, kg("1.2"), kg("1.000"))),
+                List.of(new PackagingCostInput(run, "PK-1", UUID.randomUUID(), "Natural 250 g", roastedLot, kg("1.040"), 4, kg("3500")),
+                        new PackagingCostInput(purchasedRun, "PK-2", UUID.randomUUID(), "Natural 250 g", purchasedRoastedLot,
+                                kg("0.500"), 2, kg("3500"))),
                 Map.of(batch, kg("100000")),
                 Map.of(roastingBatch, kg("15000"))));
     }
@@ -126,6 +137,97 @@ class CostCalculatorTest {
         assertThat(costs).extracting(cost -> lines.getFirst().lineAmount().subtract(cost.revenue()))
                 .usingElementComparator(BigDecimal::compareTo)
                 .containsExactly(kg("33.33"), kg("33.33"), kg("33.34"));
+    }
+
+    @Test
+    void shouldSplitALineOverThePurchasesItsPiecesCameFromWithoutLosingACent() {
+
+        // 2 pcs from the cherry purchase (22,721.428572 each) and 1 pc from the green bean purchase:
+        // 0.5 kg x 144,000 / 2 + 3,500 = 39,500.
+        SoldLineCostInput line = new SoldLineCostInput(UUID.randomUUID(), "INV-3", DAY, SaleStatus.COMPLETED, 1, SaleLineType.PACKAGED,
+                UUID.randomUUID(), "Natural 250 g", kg("3"), kg("100000"), kg("100000"), kg("0"),
+                List.of(new SoldLineCostInput.SoldAllocationCostInput(InventoryLotType.PACKAGED_COFFEE, run, 2, kg("0.500")),
+                        new SoldLineCostInput.SoldAllocationCostInput(InventoryLotType.PACKAGED_COFFEE, purchasedRun, 1, kg("0.250"))));
+        CostCalculator calculator = calculator();
+        CostCalculator.LineCost cost = calculator.costLines(List.of(line)).getFirst();
+
+        List<CostCalculator.PurchaseShare> shares = calculator.shareByPurchase(cost);
+
+        assertThat(cost.cost()).isEqualByComparingTo("84942.86");
+        assertThat(shares).extracting(CostCalculator.PurchaseShare::purchaseId).containsExactly(cherryPurchase, greenPurchase);
+        // Revenue by pieces, 2/3 and the remainder: 66,666.67 + 33,333.33 = 100,000.
+        assertThat(shares).extracting(CostCalculator.PurchaseShare::revenue).usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(kg("66666.67"), kg("33333.33"));
+        assertThat(shares).extracting(CostCalculator.PurchaseShare::cost).usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(kg("45442.86"), kg("39500.00"));
+    }
+
+    @Test
+    void shouldMakePurchaseSharesAddUpToTheLineWhereRoundingEachShareWouldNot() {
+
+        // Three equal parts of 100,000 round to 99,999.99, and 2 x 45,442.86 + 79,000 overshoots the line cost 169,885.71.
+        SoldLineCostInput line = new SoldLineCostInput(UUID.randomUUID(), "INV-4", DAY, SaleStatus.COMPLETED, 1, SaleLineType.PACKAGED,
+                UUID.randomUUID(), "Natural 250 g", kg("6"), kg("100000"), kg("100000"), kg("0"),
+                List.of(new SoldLineCostInput.SoldAllocationCostInput(InventoryLotType.PACKAGED_COFFEE, run, 2, kg("0.500")),
+                        new SoldLineCostInput.SoldAllocationCostInput(InventoryLotType.PACKAGED_COFFEE, run, 2, kg("0.500")),
+                        new SoldLineCostInput.SoldAllocationCostInput(InventoryLotType.PACKAGED_COFFEE, purchasedRun, 2, kg("0.500"))));
+        CostCalculator calculator = calculator();
+        CostCalculator.LineCost cost = calculator.costLines(List.of(line)).getFirst();
+
+        List<CostCalculator.PurchaseShare> shares = calculator.shareByPurchase(cost);
+
+        assertThat(cost.cost()).isEqualByComparingTo("169885.71");
+        assertThat(shares).extracting(CostCalculator.PurchaseShare::revenue).usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(kg("33333.33"), kg("33333.33"), kg("33333.34"));
+        assertThat(shares).extracting(CostCalculator.PurchaseShare::cost).usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(kg("45442.86"), kg("45442.86"), kg("78999.99"));
+    }
+
+    @Test
+    void shouldTraceAGoodLotSoldInBulkBackToTheCherryPurchase() {
+
+        CostCalculator calculator = calculator();
+        CostCalculator.LineCost cost = calculator.costLines(List.of(line(UUID.randomUUID(), 1, SaleLineType.GREEN_BEAN_BULK, "1",
+                "150000", new SoldLineCostInput.SoldAllocationCostInput(InventoryLotType.GREEN_BEAN, goodLot, null, kg("1.000")))))
+                .getFirst();
+
+        assertThat(calculator.shareByPurchase(cost)).singleElement()
+                .satisfies(share -> assertThat(share.purchaseId()).isEqualTo(cherryPurchase));
+    }
+
+    @Test
+    void shouldListEveryLotOfAPurchaseParentsFirstWithItsCostPerUnit() {
+
+        List<PurchaseCostingResponse.StageCost> stages = calculator().trace(cherryPurchase);
+
+        assertThat(stages).extracting(PurchaseCostingResponse.StageCost::stage, PurchaseCostingResponse.StageCost::code,
+                PurchaseCostingResponse.StageCost::depth).containsExactly(
+                tuple(CostStage.CHERRY_LOT, "CH-1", 0),
+                tuple(CostStage.PROCESSING_BATCH, "PB-1", 1),
+                tuple(CostStage.GREEN_BEAN_LOT, "GB-1", 2),
+                tuple(CostStage.GREEN_BEAN_LOT, "GB-1-D1", 3),
+                tuple(CostStage.GREEN_BEAN_LOT, "GB-1-G1", 3),
+                tuple(CostStage.ROASTED_LOT, "RB-1", 4),
+                tuple(CostStage.PACKAGING_RUN, "PK-1", 5),
+                tuple(CostStage.PROCESSING_BATCH, "PB-2", 1),
+                tuple(CostStage.GREEN_BEAN_LOT, "GB-2", 2),
+                tuple(CostStage.PROCESSING_BATCH, "PB-3", 1));
+        assertThat(stages).extracting(PurchaseCostingResponse.StageCost::costPerUnit).containsExactly(
+                kg("7000.00"), kg("41250.00"), kg("41250.00"), kg("0.00"), kg("47142.86"), kg("73928.57"), kg("22721.43"),
+                kg("28000.00"), kg("28000.00"), null);
+        assertThat(stages.get(1).addedCost()).isEqualByComparingTo("100000");
+        assertThat(stages.get(5).addedCost()).isEqualByComparingTo("15000");
+        assertThat(stages.get(6).addedCost()).isEqualByComparingTo("3500");
+    }
+
+    @Test
+    void shouldTraceADirectGreenBeanPurchaseFromTheLotDown() {
+
+        assertThat(calculator().trace(greenPurchase)).extracting(PurchaseCostingResponse.StageCost::stage,
+                PurchaseCostingResponse.StageCost::depth, PurchaseCostingResponse.StageCost::costPerUnit).containsExactly(
+                tuple(CostStage.GREEN_BEAN_LOT, 0, kg("120000.00")),
+                tuple(CostStage.ROASTED_LOT, 1, kg("144000.00")),
+                tuple(CostStage.PACKAGING_RUN, 2, kg("39500.00")));
     }
 
     private SoldLineCostInput discounted(UUID sale, int lineNo, String pcs) {

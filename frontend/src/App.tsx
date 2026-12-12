@@ -5,6 +5,8 @@ import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-rou
 import { refreshSession } from './api/client';
 import { hasAnyRole, useSession } from './auth/useSession';
 import { CodeFormatsPage } from './codeformat/CodeFormatsPage';
+import { ProfitPage } from './costing/ProfitPage';
+import { PurchaseProfitPage } from './costing/PurchaseProfitPage';
 import { GreenBeanLotDetailPage } from './greenbean/GreenBeanLotDetailPage';
 import { ReconciliationPage } from './inventory/ReconciliationPage';
 import { GreenBeanLotsPage } from './greenbean/GreenBeanLotsPage';
@@ -61,6 +63,8 @@ const router = createBrowserRouter([
           { path: 'users', element: <UsersPage /> },
           { path: 'code-formats', element: <CodeFormatsPage /> },
           { path: 'products', element: <ProductsPage /> },
+          { path: 'profit', element: <ProfitPage /> },
+          { path: 'profit/purchases/:id', element: <PurchaseProfitPage /> },
           { path: 'packaging-runs', element: <PackagingPage /> },
           { path: 'pos', element: <PosPage /> },
           { path: 'sales', element: <SalesPage /> },

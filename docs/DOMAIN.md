@@ -13,7 +13,7 @@ Variety ──┘                (rimbang, depulp, fermentasi, jemur, hulling)  
 
 Penjualan (ADR-031): Roasted Coffee → Pengemasan (pcs) → Penjualan; roasted curah dan green bean GOOD juga dijual per kg langsung dari lot. Harga ditetapkan Owner: per pcs untuk produk kemasan, per kg per lot untuk curah. Pengemasan mencatat berat aktual yang diambil dari roasted lot; selisih dengan pcs × berat bersih adalah susut kemasan (tidak boleh negatif). Saat dijual, kemasan diambil dari pengemasan paling awal (FIFO); total, diskon (wajib alasan), dan kembalian dihitung server; transaksi tidak pernah dihapus, hanya dibatalkan Owner dengan alasan, dan stok kembali ke asalnya. Pesanan WA (nama + HP wajib, ongkir opsional) menyisihkan stok saat dicatat: Dipesan → Dibayar → Selesai.
 
-HPP (ADR-033): modal per kg = modal masuk ÷ berat aktual keluar di setiap tahap (cherry → green bean → GOOD → roasted → per pcs + kemasan); biaya tambahan per processing/roasting batch; DEFECT bermodal 0; diskon dibagi ke baris, ongkir bukan pendapatan; dihitung dari data terbaru dan hanya terlihat oleh Owner.
+HPP (ADR-033): modal per kg = modal masuk ÷ berat aktual keluar di setiap tahap (cherry → green bean → GOOD → roasted → per pcs + kemasan); biaya tambahan per processing/roasting batch; DEFECT bermodal 0; diskon dibagi ke baris, ongkir bukan pendapatan; dihitung dari data terbaru dan hanya terlihat oleh Owner. Laba per purchase = penjualan yang stoknya berasal dari purchase itu (satu baris nota bisa dibagi ke beberapa purchase menurut pcs/kg); stok yang belum terjual tidak dihitung.
 
 Kadang bisnis **membeli green bean langsung** (tanpa cherry): Purchase dengan `commodity = GREEN_BEAN` → GreenBeanLot (`POST /api/v1/green-bean-lots`). Dicatat: supplier, farm, varietas, metode proses, tanggal beli, harga/kg, berat, kode lot, dan tanggal hulling penjual bila diketahui. Purchase cherry hanya bisa menjadi CherryLot; purchase green bean hanya bisa menjadi GreenBeanLot.
 
@@ -145,7 +145,7 @@ Akses (ADR-021, deny-by-default):
 ## 10. Kandidat entity
 
 V1 inti: Supplier, Farm, CoffeeVariety, Purchase, CherryLot, ProcessingBatch, GreenBeanLot, GreenBeanSortingResult, RoastingBatch, RoastedCoffeeLot, InventoryTransaction.
-Nanti (bila dibutuhkan): DryingRecord, FermentationRecord, HullingRecord, RestingRecord, RoastProfile, Order, OrderItem, Costing/HPP.
+Nanti (bila dibutuhkan): DryingRecord, FermentationRecord, HullingRecord, RestingRecord, RoastProfile, Order, OrderItem.
 
 ## 11. Di luar scope V1
 

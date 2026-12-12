@@ -195,6 +195,16 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.getByText('Bu Rina')).toBeVisible();
   await expectAccessible(page, 'orders');
 
+  // The canceled receipt is left out; the completed WA order is this month's only sale of the product.
+  await goTo(page, 'Laba');
+  await expect(page.locator('.mantine-Card-root', { hasText: `Natural ${run} 250 g` })).toContainText('Terjual 1 pcs');
+  await expectAccessible(page, 'profit by product');
+  await page.getByRole('tab', { name: 'Per purchase' }).click();
+  await page.getByRole('link', { name: new RegExp(supplier) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Modal per tahap' })).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Roasting ${roast}`))).toBeVisible();
+  await expectAccessible(page, 'profit by purchase');
+
   await goTo(page, 'Purchase');
   await page.locator('.mantine-Card-root', { hasText: supplier }).getByRole('link', { name: 'Lacak' }).click();
   await expect(page.getByRole('link', { name: `Roasting ${roast}` })).toBeVisible();

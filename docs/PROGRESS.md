@@ -3,7 +3,7 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-12-12 (tinjauan keamanan Phase 6 selesai)
+**Terakhir diperbarui:** 2026-12-12 (HPP & laba selesai)
 
 ## Posisi sekarang
 
@@ -89,7 +89,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ### HPP & laba (ADR-033, rencana disetujui 2026-12-12)
 - [x] Tahap 1: V23, biaya per processing/roasting batch, biaya kemasan per pcs, `CostCalculator`, laba per nota (Owner), bagian Biaya di halaman batch. Mutation check 3 → test gagal. `./mvnw clean verify` 535/535
-- [ ] Tahap 2: laporan per produk/bulan dan per purchase + halaman Laba
+- [x] Tahap 2: laporan per produk/bulan dan per purchase (modal per tahap) + halaman Laba, tanpa migration. Total semua purchase = total semua produk sampai sen. Mutation check 4 + 1 frontend → test gagal. `./mvnw clean verify` 542/542. **HPP versi pertama selesai.**
 
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
 - [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
@@ -169,7 +169,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-12 setelah HPP tahap 1 → **535/535 lulus** (JDK 21); frontend 65/65 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,2% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-12 setelah HPP tahap 2 → **542/542 lulus** (JDK 21); frontend 73/73 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,0% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -183,6 +183,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-12-12 — HPP tahap 2 (ADR-033), tanpa migration/dependency/perubahan peran. **API baru (OWNER, lewat aturan catch-all):** `GET /costing/products?from=&to=` (rentang terbalik atau > 366 hari → 422), `GET /costing/purchases`, `GET /costing/purchases/{id}` (404 bila tidak ada). **Aturan baru:** satu baris nota yang stoknya dari beberapa purchase dibagi menurut pcs/kg dengan sisa pembulatan ke bagian terakhir; test khusus membuktikan pembulatan per bagian akan kehilangan/menambah satu sen. Halaman **Laba** (tab Per produk per bulan, Per purchase → Modal per tahap); rugi ditulis "Rugi", bukan hanya warna. Hasil: `./mvnw clean verify` 542/542, coverage baris 95,8% / branch 88,0%, frontend 73/73, E2E 2/2 (laporan produk dan modal per tahap + axe), 0 `localhost:5432`. Belum di-deploy: stack produksi dimatikan pemilik.
 - 2026-12-12 — HPP tahap 1 (ADR-033, rencana disetujui di plan mode), migration **V23**, modul baru `costing`. **API baru (OWNER):** `/costing/entries`, `/costing/sales/{id}`; `products` mendapat `packagingCostPerPcs` (opsional, aditif). **Contract baca baru:** `findCostInputs` di PurchaseService, CherryLotService, ProcessingBatchService, GreenBeanLotService, RoastingBatchService, PackagingService; `SaleService.findSoldLines`/`findKeptSoldLines`/`findAllKeptSoldLines`. Angka integration test sama dengan hitungan tangan (modal pouch Rp 54.125, laba Rp 61.750, margin 36,32%). Hasil: `./mvnw clean verify` 535/535, coverage baris 95,6% / branch 87,5%, frontend 69/69, E2E 2/2 (biaya roasting → laba di nota), 0 `localhost:5432`. Belum di-deploy: stack produksi sedang dimatikan pemilik.
 - 2026-12-12 — **Stack produksi ditemukan berhenti** sejak ±10 Desember (ketiga container berhenti normal: exit 0/143, bukan crash). Healthcheck melaporkan FAIL dan backup malam gagal tiga kali, tapi peringatan hanya masuk log karena Telegram belum dipasang. **Bug ditemukan:** `backup.sh` meninggalkan `.partial` 0 byte setiap kali gagal; kini dihapus lewat `trap` (pola yang sama dengan `offsite-copy.sh`). Test ditulis dulu dan gagal pada kode lama; backup yang berhasil tetap menghasilkan dump + checksum (dicek ke DB dev, read-only). `OperationsScriptsTest` 12. Stack tidak dinyalakan otomatis — menunggu keputusan pemilik.
 - 2026-12-12 — Tinjauan keamanan Phase 6 (ADR-032, rencana disetujui di plan mode), tanpa migration/dependency/perubahan peran. **Perubahan perilaku:** `POST /auth/change-password` bisa menjawab 429 + `Retry-After`, dan kegagalannya ikut menghabiskan jatah login akun itu dari IP yang sama. **Perubahan contract internal:** `UserManagementService.changeOwnPassword(userId, request, clientAddress)`. Catatan: run pertama gagal dengan "Unresolved compilation problems" dari compiler VS Code di `target/` (CLAUDE.md §9), bukan dari kode; lulus setelah `clean`. Hasil: `./mvnw clean verify` 525/525, coverage baris 95,8% / branch 88,2%, 0 `localhost:5432`.

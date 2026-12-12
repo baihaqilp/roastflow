@@ -3,13 +3,18 @@ package com.flx.porto.roastflow.costing.controller;
 import com.flx.porto.roastflow.costing.common.CostTargetType;
 import com.flx.porto.roastflow.costing.model.dto.CostEntryResponse;
 import com.flx.porto.roastflow.costing.model.dto.CreateCostEntryRequest;
+import com.flx.porto.roastflow.costing.model.dto.ProductProfitReport;
+import com.flx.porto.roastflow.costing.model.dto.PurchaseCostingResponse;
+import com.flx.porto.roastflow.costing.model.dto.PurchaseProfit;
 import com.flx.porto.roastflow.costing.model.dto.SaleCostingResponse;
 import com.flx.porto.roastflow.costing.service.CostingService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,5 +49,21 @@ public class CostingController {
     @GetMapping("/sales/{saleId}")
     public SaleCostingResponse costSale(@PathVariable UUID saleId) {
         return costingService.costSale(saleId);
+    }
+
+    @GetMapping("/products")
+    public ProductProfitReport productReport(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return costingService.productReport(from, to);
+    }
+
+    @GetMapping("/purchases")
+    public List<PurchaseProfit> purchaseReport() {
+        return costingService.purchaseReport();
+    }
+
+    @GetMapping("/purchases/{purchaseId}")
+    public PurchaseCostingResponse purchaseDetail(@PathVariable UUID purchaseId) {
+        return costingService.purchaseDetail(purchaseId);
     }
 }

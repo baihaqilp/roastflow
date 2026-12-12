@@ -42,6 +42,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/purchases', label: 'Purchase', roles: ['OWNER'] },
       { to: '/green-bean-lots', label: 'Green bean', roles: ['OWNER'] },
+      { to: '/profit', label: 'Laba', roles: ['OWNER'] },
       { to: '/reconciliation', label: 'Rekonsiliasi', roles: ['OWNER'] },
       { to: '/master-data', label: 'Data master', roles: ['OWNER'] },
       { to: '/products', label: 'Produk & harga', roles: ['OWNER'] },
