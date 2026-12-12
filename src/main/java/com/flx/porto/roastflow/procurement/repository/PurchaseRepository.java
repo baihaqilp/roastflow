@@ -32,4 +32,7 @@ public interface PurchaseRepository extends JpaRepository<Purchase, UUID> {
 
     @EntityGraph(attributePaths = {"supplier", "farm", "variety"})
     List<Purchase> findByFarmIdOrderByPurchaseDateAscCreatedAtAscIdAsc(UUID farmId);
+
+    @Query("select p from Purchase p join fetch p.supplier")
+    List<Purchase> findAllWithSupplier();
 }

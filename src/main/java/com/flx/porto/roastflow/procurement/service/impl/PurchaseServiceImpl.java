@@ -10,6 +10,7 @@ import com.flx.porto.roastflow.procurement.model.Farm;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.Supplier;
 import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
+import com.flx.porto.roastflow.procurement.model.dto.PurchaseCostInput;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 import com.flx.porto.roastflow.procurement.repository.CoffeeVarietyRepository;
 import com.flx.porto.roastflow.procurement.repository.FarmRepository;
@@ -133,5 +134,11 @@ public class PurchaseServiceImpl implements PurchaseService {
         purchase.ensureCommodity(PurchaseCommodity.GREEN_BEAN);
 
         return purchase;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PurchaseCostInput> findCostInputs() {
+        return purchaseRepository.findAllWithSupplier().stream().map(PurchaseCostInput::from).toList();
     }
 }

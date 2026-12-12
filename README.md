@@ -31,6 +31,7 @@ Each arrow that moves weight writes an `IN` or `OUT_*` row to the inventory ledg
 | Domain rules | Rich entities: processing steps per method in a fixed order, resting before sorting, roasting only from sorted GOOD lots, measured weights only (no assumed yields) |
 | Money and weights | `BigDecimal` everywhere; `NUMERIC(15,3)` kg, `HALF_UP` to 2 decimals for amounts, request precision matched to columns ([ADR-013](docs/DECISIONS.md)) |
 | Lot codes | Generated from an owner-editable format (`CH-{YYYY}-{SEQ:4}`) when left empty; the yearly number comes from one atomic upsert inside the creating transaction, so concurrent creates never share a number and a failed create gives it back ([ADR-030](docs/DECISIONS.md)) |
+| Cost of goods | Cost per kg follows the traceability graph and the weight actually left after each loss, from purchase price to pouch, plus per-batch costs; receipts, products and purchases show profit from today's data ([ADR-033](docs/DECISIONS.md)) |
 | Reconciliation | `GET /api/v1/inventory/reconciliation` compares ledger balance with lot stock per lot ([ADR-018](docs/DECISIONS.md)) |
 | Traceability | Backward trace from a roasting batch or green bean lot to its batch, steps, cherry lot and purchase; forward tree from a purchase or farm to every roast and disposition, loaded with a fixed number of queries ([ADR-019](docs/DECISIONS.md), [ADR-028](docs/DECISIONS.md)) |
 | Security | JWT access tokens (15 min) + single-use refresh tokens stored as hashes with replay detection, delivered to browsers only as an HttpOnly SameSite=Strict cookie checked with `Sec-Fetch-Site`; no CORS (frontend and API share one origin); BCrypt, deny-by-default roles, login and password-change throttling sharing one budget per user + address ([ADR-021](docs/DECISIONS.md), [ADR-029](docs/DECISIONS.md), [ADR-032](docs/DECISIONS.md)) |
@@ -54,6 +55,7 @@ flowchart TB
         roasting --> greenbean
         roasting --> inventory
         procurement & processing & greenbean & roasting --> codeformat
+        costing --> procurement & processing & greenbean & roasting & sales
         sales --> greenbean
         sales --> roasting
         traceability --> procurement
@@ -62,7 +64,7 @@ flowchart TB
         traceability --> roasting
         security
     end
-    app --> db[(PostgreSQL 18<br/>Flyway V1–V22)]
+    app --> db[(PostgreSQL 18<br/>Flyway V1–V23)]
 ```
 
 All modules also use `common` (error handling). `traceability` owns no tables: it only reads through the other modules' service contracts. `processing` and `greenbean` reference each other on purpose: completing a batch creates its green bean lot through `GreenBeanLotService`, and the lot keeps a JPA reference back to its batch for traceability; replacing that reference with a plain id is deferred until it is needed (ADR-012).
@@ -75,7 +77,7 @@ Java 21 · Spring Boot 4.1 (Spring Framework 7, Spring Security 7, Hibernate 7) 
 
 ## Testing
 
-525 backend tests, 65 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
+535 backend tests, 69 frontend unit and component tests, and 2 end-to-end browser tests run on every push ([CI](.github/workflows/ci.yml)):
 
 - **Domain** tests on real entities; **service unit** tests with strict Mockito stubs.
 - **Controller** slice tests (`@WebMvcTest`) for mapping and validation.
@@ -141,6 +143,7 @@ Interactive docs (Swagger UI) are generated from the controllers and validation 
 | Inventory | `GET /inventory/reconciliation` |
 | Sales (owner) | `POST/GET /products`, `PUT /products/{id}`, `GET /bulk-prices`, `PUT · DELETE /bulk-prices/{lotType}/{lotId}` |
 | Sales (owner, cashier) | `POST/GET /sales`, `/sales/sellable`, `/sales/{id}`, `POST /sales/orders`, `POST /sales/{id}/pay · complete`; owner only: `/sales/summary`, `POST /sales/{id}/cancel` |
+| Costing (owner) | `POST/GET /costing/entries`, `DELETE /costing/entries/{id}`, `GET /costing/sales/{id}` |
 | Packaging (owner, roasting operator) | `POST/GET /packaging-runs`, `/packaging-runs/products`, `/packaging-runs/{id}` |
 | Code formats (owner) | `GET /code-formats`, `PUT /code-formats/{type}`, `POST /code-formats/{type}/preview` |
 | Traceability (owner) | `GET /traceability/purchases/{id}`, `/traceability/farms/{id}` |

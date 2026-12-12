@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.sales.service.impl;
 
+import com.flx.porto.roastflow.sales.model.dto.PackagingCostInput;
 import com.flx.porto.roastflow.codeformat.common.CodeType;
 import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.common.exception.DuplicateResourceException;
@@ -107,5 +108,11 @@ public class PackagingServiceImpl implements PackagingService {
     @Transactional(readOnly = true)
     public List<PackableProductResponse> findPackableProducts() {
         return productRepository.findByActiveTrueOrderByNameAscIdAsc().stream().map(PackableProductResponse::from).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PackagingCostInput> findCostInputs() {
+        return packagingRunRepository.findAllWithProduct().stream().map(PackagingCostInput::from).toList();
     }
 }

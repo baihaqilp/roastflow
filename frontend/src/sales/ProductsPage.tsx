@@ -60,7 +60,8 @@ function ProductsPanel() {
                 {!product.active && <Badge color="gray">Nonaktif</Badge>}
               </Group>
               <Text size="sm" c="dimmed">
-                {product.netWeightG} g · {product.grind && GRIND_LABELS[product.grind]} · {rupiah.format(product.price ?? 0)}
+                {product.netWeightG} g · {product.grind && GRIND_LABELS[product.grind]} · {rupiah.format(product.price ?? 0)} · kemasan{' '}
+                {rupiah.format(product.packagingCostPerPcs ?? 0)}/pcs
               </Text>
             </Stack>
             <Button size="xs" variant="light" onClick={() => setEditing(product)}>
@@ -108,6 +109,7 @@ function CreateProductForm({ onDone }: { onDone: () => void }) {
           />
         </Stack>
         <PriceInput label="Harga per pcs (Rp)" onChange={(price) => setForm({ ...form, price })} />
+        <PackagingCostInput onChange={(packagingCostPerPcs) => setForm({ ...form, packagingCostPerPcs })} />
         <Button type="submit" loading={create.isPending}>
           Simpan
         </Button>
@@ -119,7 +121,8 @@ function CreateProductForm({ onDone }: { onDone: () => void }) {
 function EditProductForm({ product, onDone }: { product: Product; onDone: () => void }) {
   const [price, setPrice] = useState<number | undefined>(product.price);
   const [active, setActive] = useState(product.active ?? true);
-  const update = useApiMutation((request: { price: number; active: boolean }) => api<Product>('PUT', `/api/v1/products/${product.id}`, request), {
+  const [packagingCost, setPackagingCost] = useState<number | undefined>(product.packagingCostPerPcs);
+  const update = useApiMutation((request: { price: number; active: boolean; packagingCostPerPcs?: number }) => api<Product>('PUT', `/api/v1/products/${product.id}`, request), {
     invalidate: [productsKey],
     success: (saved) => `${saved.name} disimpan`,
     onSuccess: onDone,
@@ -128,7 +131,7 @@ function EditProductForm({ product, onDone }: { product: Product; onDone: () => 
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (price !== undefined) update.mutate({ price, active });
+        if (price !== undefined) update.mutate({ price, active, packagingCostPerPcs: packagingCost ?? 0 });
       }}
     >
       <Stack>
@@ -137,6 +140,7 @@ function EditProductForm({ product, onDone }: { product: Product; onDone: () => 
           {product.netWeightG} g · {product.grind && GRIND_LABELS[product.grind]}. Harga baru hanya berlaku untuk penjualan berikutnya.
         </Text>
         <PriceInput label="Harga per pcs (Rp)" defaultValue={product.price} onChange={setPrice} />
+        <PackagingCostInput defaultValue={product.packagingCostPerPcs} onChange={setPackagingCost} />
         <Switch label="Aktif (tampil di kasir)" checked={active} onChange={(e) => setActive(e.currentTarget.checked)} />
         <Button type="submit" loading={update.isPending}>
           Simpan
@@ -158,6 +162,22 @@ function PriceInput({ label, defaultValue, onChange }: { label: string; defaultV
       defaultValue={defaultValue}
       onChange={(value) => onChange(typeof value === 'number' ? value : undefined)}
       required
+    />
+  );
+}
+
+// Owner-only cost of pouch, label and valve; it is added to the coffee in each piece when costing (ADR-033).
+function PackagingCostInput({ defaultValue, onChange }: { defaultValue?: number; onChange: (cost: number | undefined) => void }) {
+  return (
+    <NumberInput
+      label="Biaya kemasan per pcs (Rp)"
+      description="Pouch, label, valve; untuk menghitung modal. Kosong berarti Rp 0"
+      min={0}
+      decimalScale={2}
+      thousandSeparator="."
+      decimalSeparator=","
+      defaultValue={defaultValue}
+      onChange={(value) => onChange(typeof value === 'number' ? value : undefined)}
     />
   );
 }

@@ -1,5 +1,7 @@
 package com.flx.porto.roastflow.sales.service;
 
+import java.util.List;
+import com.flx.porto.roastflow.sales.model.dto.SoldLineCostInput;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.sales.common.SaleChannel;
@@ -35,4 +37,11 @@ public interface SaleService {
     SellableResponse findSellable();
 
     SaleSummaryResponse summarize(LocalDate from, LocalDate to);
+
+    // Receipt lines for costing (ADR-033): one sale whatever its status, or the kept (not canceled) sales of a period or of all time.
+    List<SoldLineCostInput> findSoldLines(UUID saleId);
+
+    List<SoldLineCostInput> findKeptSoldLines(LocalDate from, LocalDate to);
+
+    List<SoldLineCostInput> findAllKeptSoldLines();
 }

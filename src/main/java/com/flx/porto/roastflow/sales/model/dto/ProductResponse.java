@@ -8,10 +8,14 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record ProductResponse(UUID id, String name, int netWeightG, Grind grind, BigDecimal price, boolean active,
-                              OffsetDateTime updatedAt) {
+                              BigDecimal packagingCostPerPcs, OffsetDateTime updatedAt) {
+
+    public ProductResponse(UUID id, String name, int netWeightG, Grind grind, BigDecimal price, boolean active, OffsetDateTime updatedAt) {
+        this(id, name, netWeightG, grind, price, active, BigDecimal.ZERO, updatedAt);
+    }
 
     public static ProductResponse from(Product product) {
         return new ProductResponse(product.getId(), product.getName(), product.getNetWeightG(), product.getGrind(),
-                product.getPrice(), product.isActive(), product.getUpdatedAt());
+                product.getPrice(), product.isActive(), product.getPackagingCostPerPcs(), product.getUpdatedAt());
     }
 }

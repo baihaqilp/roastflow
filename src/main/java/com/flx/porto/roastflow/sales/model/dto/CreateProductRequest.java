@@ -18,6 +18,14 @@ public record CreateProductRequest(
         @NotNull(message = "Price is required")
         @DecimalMin(value = "0.01", message = "Price must be greater than zero")
         @Digits(integer = 13, fraction = 2, message = "Price must have at most 13 integer digits and 2 decimal places")
-        BigDecimal price
+        BigDecimal price,
+        // Optional; empty means no packaging cost (ADR-033).
+        @DecimalMin(value = "0", message = "Packaging cost cannot be negative")
+        @Digits(integer = 13, fraction = 2, message = "Packaging cost must have at most 13 integer digits and 2 decimal places")
+        BigDecimal packagingCostPerPcs
 ) {
+
+    public CreateProductRequest(String name, Integer netWeightG, Grind grind, BigDecimal price) {
+        this(name, netWeightG, grind, price, null);
+    }
 }

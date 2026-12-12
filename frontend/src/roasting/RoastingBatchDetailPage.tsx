@@ -15,6 +15,7 @@ import { roastingKeys, useRoastedWeighings, useRoastingTrace } from './queries';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState } from '../components/States';
 import { ScrollTable } from '../components/ScrollTable';
+import { CostEntriesCard } from '../costing/CostEntriesCard';
 
 export function RoastingBatchDetailPage() {
   const { id = '' } = useParams();
@@ -86,6 +87,8 @@ export function RoastingBatchDetailPage() {
           </Text>
         )}
       </Card>
+
+      <CostEntriesCard targetType="ROASTING_BATCH" targetId={batch.id ?? ''} />
 
       <Origin trace={trace.data} />
 

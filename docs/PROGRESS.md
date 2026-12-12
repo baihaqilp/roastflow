@@ -87,6 +87,10 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Tahap 3: penjualan langsung + nota + batal Owner (V22), FIFO kemasan, concurrency stok terakhir; layar Kasir, Nota (cetak/bagikan), Penjualan + ringkasan harian Owner. Mutation check 4 + 1 frontend → test gagal. `./mvnw clean verify` 512/512
 - [x] Tahap 4: pesanan online/WA (Dipesan → Dibayar → Selesai), tanpa migration; layar Pesanan, mode Pesanan WA di Kasir, aksi bayar/selesai di Nota. Mutation check 2 → test gagal. `./mvnw clean verify` 521/521. **POS versi pertama selesai.**
 
+### HPP & laba (ADR-033, rencana disetujui 2026-12-12)
+- [x] Tahap 1: V23, biaya per processing/roasting batch, biaya kemasan per pcs, `CostCalculator`, laba per nota (Owner), bagian Biaya di halaman batch. Mutation check 3 → test gagal. `./mvnw clean verify` 535/535
+- [ ] Tahap 2: laporan per produk/bulan dan per purchase + halaman Laba
+
 ### Phase 7 — Quality, Documentation & Portfolio (🔄 aktif)
 - [x] **H4** GitHub Actions CI (`.github/workflows/ci.yml`): `./mvnw verify` di setiap push/PR ke master, Temurin 21 + cache Maven, token read-only, ringkasan jumlah test di halaman run, laporan Surefire diunggah bila gagal. Run pertama hijau (±1 menit, sama dengan lokal)
 - [x] Coverage JaCoCo 0.8.16 (disetujui pemilik): laporan di `verify`, batas minimum 90% baris / 80% branch (aktual 94,0% / 86,3%), ringkasan + laporan HTML di CI. Mutation check: batas 99% → build gagal. Celah terbesar saat itu (controller sorting/disposisi/penimbangan) ditutup 2026-11-29
@@ -165,7 +169,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-12 setelah tinjauan keamanan → **525/525 lulus** (JDK 21); frontend 65/65 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,2% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-12 setelah HPP tahap 1 → **535/535 lulus** (JDK 21); frontend 65/65 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,2% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -179,6 +183,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-12-12 — HPP tahap 1 (ADR-033, rencana disetujui di plan mode), migration **V23**, modul baru `costing`. **API baru (OWNER):** `/costing/entries`, `/costing/sales/{id}`; `products` mendapat `packagingCostPerPcs` (opsional, aditif). **Contract baca baru:** `findCostInputs` di PurchaseService, CherryLotService, ProcessingBatchService, GreenBeanLotService, RoastingBatchService, PackagingService; `SaleService.findSoldLines`/`findKeptSoldLines`/`findAllKeptSoldLines`. Angka integration test sama dengan hitungan tangan (modal pouch Rp 54.125, laba Rp 61.750, margin 36,32%). Hasil: `./mvnw clean verify` 535/535, coverage baris 95,6% / branch 87,5%, frontend 69/69, E2E 2/2 (biaya roasting → laba di nota), 0 `localhost:5432`. Belum di-deploy: stack produksi sedang dimatikan pemilik.
 - 2026-12-12 — **Stack produksi ditemukan berhenti** sejak ±10 Desember (ketiga container berhenti normal: exit 0/143, bukan crash). Healthcheck melaporkan FAIL dan backup malam gagal tiga kali, tapi peringatan hanya masuk log karena Telegram belum dipasang. **Bug ditemukan:** `backup.sh` meninggalkan `.partial` 0 byte setiap kali gagal; kini dihapus lewat `trap` (pola yang sama dengan `offsite-copy.sh`). Test ditulis dulu dan gagal pada kode lama; backup yang berhasil tetap menghasilkan dump + checksum (dicek ke DB dev, read-only). `OperationsScriptsTest` 12. Stack tidak dinyalakan otomatis — menunggu keputusan pemilik.
 - 2026-12-12 — Tinjauan keamanan Phase 6 (ADR-032, rencana disetujui di plan mode), tanpa migration/dependency/perubahan peran. **Perubahan perilaku:** `POST /auth/change-password` bisa menjawab 429 + `Retry-After`, dan kegagalannya ikut menghabiskan jatah login akun itu dari IP yang sama. **Perubahan contract internal:** `UserManagementService.changeOwnPassword(userId, request, clientAddress)`. Catatan: run pertama gagal dengan "Unresolved compilation problems" dari compiler VS Code di `target/` (CLAUDE.md §9), bukan dari kode; lulus setelah `clean`. Hasil: `./mvnw clean verify` 525/525, coverage baris 95,8% / branch 88,2%, 0 `localhost:5432`.
 - 2026-11-30 — POS tahap 4 (ADR-031), tanpa migration. **API baru (OWNER, CASHIER):** `POST /sales/orders`, `/sales/{id}/pay`, `/sales/{id}/complete`; filter `GET /sales?channel=&status=`. **Dua bug ditemukan E2E dan diperbaiki:** (1) zona waktu — container UTC menolak tanggal hari ini antara 00.00–07.00 WIB di semua form; kini `TZ` dari `ROASTFLOW_TIMEZONE` (default `Asia/Jakarta`) dan `Clock.systemDefaultZone()`, dibuktikan E2E gagal → lulus pada 00.03 WIB; (2) menu Owner lebih tinggi dari layar HP dan tidak bisa digulir, tombol Keluar tak terjangkau — kini `ScrollArea`. Hasil: `./mvnw clean verify` 521/521, coverage baris 95,8% / branch 88,2%, frontend 65/65, E2E 2/2 (pesanan dibuat → dibayar QRIS → selesai, axe di Pesanan), 0 `localhost:5432`.

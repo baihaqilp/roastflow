@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.roasting.service;
 
+import com.flx.porto.roastflow.roasting.model.dto.RoastedLotCostInput;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
@@ -21,4 +22,6 @@ public interface RoastingBatchService {
     RoastingTraceabilityResponse trace(UUID id);
 
     List<RoastingBatchResponse> findByGreenBeanLotIds(Collection<UUID> greenBeanLotIds);
+
+    List<RoastedLotCostInput> findCostInputs();
 }

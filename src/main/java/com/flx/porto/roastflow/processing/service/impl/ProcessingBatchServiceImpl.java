@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.processing.service.impl;
 
+import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchCostInput;
 import org.springframework.data.domain.Sort;
 import com.flx.porto.roastflow.codeformat.common.CodeType;
 import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
@@ -279,5 +280,12 @@ public class ProcessingBatchServiceImpl implements ProcessingBatchService {
 
     private UUID currentActor() {
         return auditorAware.getCurrentAuditor().orElse(null);
+    }
+
+    // The cherry lot is read only as an id, which the lazy proxy holds without a query.
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProcessingBatchCostInput> findCostInputs() {
+        return processingBatchRepository.findAll().stream().map(ProcessingBatchCostInput::from).toList();
     }
 }

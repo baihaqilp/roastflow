@@ -122,6 +122,9 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.getByRole('heading', { level: 1, name: roast })).toBeVisible();
   await expect(page.getByText('Asal-usul')).toBeVisible();
   await expect(page.getByText(new RegExp(`Processing ${batch}`))).toBeVisible();
+  await page.getByLabel(/Jumlah \(Rp\)/).fill('15000');
+  await page.getByRole('button', { name: 'Tambah biaya' }).click();
+  await expect(page.getByText(/Total Rp\s?15\.000/)).toBeVisible();
   await expectAccessible(page, 'roasting batch detail');
 
   await goTo(page, 'Produk & harga');
@@ -163,6 +166,7 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expectAccessible(page, 'cashier');
   await page.getByRole('button', { name: 'Simpan & buat nota' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Nota INV-\d{4}-\d{5}$/ })).toBeVisible();
+  await expect(page.getByText('Modal & laba (hanya Pemilik)')).toBeVisible();
   await expectAccessible(page, 'receipt');
   await page.getByRole('button', { name: 'Batalkan' }).click();
   await page.getByLabel('Alasan').fill('Uji pembatalan');

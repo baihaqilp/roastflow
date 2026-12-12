@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.sales.service;
 
+import com.flx.porto.roastflow.sales.model.dto.PackagingCostInput;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.sales.model.dto.CreatePackagingRunRequest;
@@ -18,4 +19,6 @@ public interface PackagingService {
     PackagingRunResponse findById(UUID id);
 
     List<PackableProductResponse> findPackableProducts();
+
+    List<PackagingCostInput> findCostInputs();
 }

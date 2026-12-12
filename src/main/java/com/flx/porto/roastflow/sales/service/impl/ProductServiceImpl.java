@@ -34,7 +34,7 @@ public class ProductServiceImpl implements ProductService {
             throw new DuplicateResourceException("Product already exists: " + request.name().trim());
         }
         return ProductResponse.from(productRepository.save(
-                new Product(request.name(), request.netWeightG(), request.grind(), request.price())));
+                new Product(request.name(), request.netWeightG(), request.grind(), request.price(), request.packagingCostPerPcs())));
     }
 
     @Override
@@ -52,7 +52,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductResponse update(UUID id, UpdateProductRequest request) {
         Product product = product(id);
-        product.update(request.price(), request.active());
+        product.update(request.price(), request.active(),
+                request.packagingCostPerPcs() == null ? product.getPackagingCostPerPcs() : request.packagingCostPerPcs());
         return ProductResponse.from(productRepository.saveAndFlush(product));
     }
 

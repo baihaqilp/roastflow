@@ -14,6 +14,7 @@ import { PAYMENT_LABELS, SALE_STATUS_LABELS } from './cart';
 import { changeCentsOf, PaymentFields } from './PaymentFields';
 import { sellableKey } from './PosPage';
 import { rupiah } from './ProductsPage';
+import { SaleProfitCard } from '../costing/SaleProfitCard';
 
 function quantityText(line: NonNullable<Sale['lines']>[number]): string {
   return line.lineType === 'PACKAGED' ? `${line.quantity} pcs` : `${line.quantity} kg`;
@@ -129,6 +130,7 @@ export function SaleReceiptPage() {
           )}
         </Stack>
       </Card>
+      <SaleProfitCard saleId={id} />
       {complete.error && <Alert color="red">{errorMessage(complete.error)}</Alert>}
       <Group className="no-print">
         {nextOrderAction(data) === 'pay' && <Button onClick={() => setPaying(true)}>Tandai dibayar</Button>}

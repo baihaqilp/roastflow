@@ -4,6 +4,7 @@ import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.Purchase;
 import com.flx.porto.roastflow.procurement.model.dto.CreatePurchaseRequest;
+import com.flx.porto.roastflow.procurement.model.dto.PurchaseCostInput;
 import com.flx.porto.roastflow.procurement.model.dto.PurchaseResponse;
 
 import java.util.List;
@@ -22,4 +23,7 @@ public interface PurchaseService {
 
     // Oldest first, for forward traceability of a farm.
     List<PurchaseResponse> findByFarmId(UUID farmId);
+
+    // Every purchase with its price, read in one query for costing (ADR-033).
+    List<PurchaseCostInput> findCostInputs();
 }

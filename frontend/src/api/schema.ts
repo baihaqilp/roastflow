@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/costing/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findEntries"];
+        put?: never;
+        post: operations["addEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coffee-varieties": {
         parameters: {
             query?: never;
@@ -852,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/costing/sales/{saleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["costSale"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coffee-varieties/{id}": {
         parameters: {
             query?: never;
@@ -916,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/costing/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -923,6 +971,7 @@ export interface components {
         UpdateProductRequest: {
             price: number;
             active: boolean;
+            packagingCostPerPcs?: number;
         };
         ProductResponse: {
             /** Format: uuid */
@@ -934,6 +983,7 @@ export interface components {
             grind?: "BEAN" | "GROUND";
             price?: number;
             active?: boolean;
+            packagingCostPerPcs?: number;
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -1186,6 +1236,7 @@ export interface components {
             /** @enum {string} */
             grind: "BEAN" | "GROUND";
             price: number;
+            packagingCostPerPcs?: number;
         };
         CreateProcessingBatchRequest: {
             /** Format: uuid */
@@ -1406,6 +1457,30 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        CreateCostEntryRequest: {
+            /** @enum {string} */
+            targetType: "PROCESSING_BATCH" | "ROASTING_BATCH";
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            category: "LABOR" | "ENERGY" | "OTHER";
+            amount: number;
+            notes?: string;
+        };
+        CostEntryResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            targetType?: "PROCESSING_BATCH" | "ROASTING_BATCH";
+            /** Format: uuid */
+            targetId?: string;
+            /** @enum {string} */
+            category?: "LABOR" | "ENERGY" | "OTHER";
+            amount?: number;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         CreateCoffeeVarietyRequest: {
             name: string;
@@ -1848,6 +1923,27 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        LineCosting: {
+            /** Format: int32 */
+            lineNo?: number;
+            description?: string;
+            quantity?: number;
+            revenue?: number;
+            cost?: number;
+            profit?: number;
+        };
+        SaleCostingResponse: {
+            /** Format: uuid */
+            saleId?: string;
+            saleCode?: string;
+            /** @enum {string} */
+            status?: "RESERVED" | "PAID" | "COMPLETED" | "CANCELED";
+            lines?: components["schemas"]["LineCosting"][];
+            revenue?: number;
+            cost?: number;
+            profit?: number;
+            marginPercent?: number;
         };
         PageResponseCoffeeVarietyResponse: {
             content?: components["schemas"]["CoffeeVarietyResponse"][];
@@ -2986,6 +3082,53 @@ export interface operations {
             };
         };
     };
+    findEntries: {
+        parameters: {
+            query: {
+                targetType: "PROCESSING_BATCH" | "ROASTING_BATCH";
+                targetId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostEntryResponse"][];
+                };
+            };
+        };
+    };
+    addEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCostEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostEntryResponse"];
+                };
+            };
+        };
+    };
     findAll_10: {
         parameters: {
             query: {
@@ -3571,6 +3714,28 @@ export interface operations {
             };
         };
     };
+    costSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleCostingResponse"];
+                };
+            };
+        };
+    };
     findById_9: {
         parameters: {
             query?: never;
@@ -3654,6 +3819,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResponseBulkPriceResponse"];
                 };
+            };
+        };
+    };
+    deleteEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -129,6 +129,7 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/v1/sales").header("Authorization", "Bearer " + accessToken(createUser(Role.ROASTING_OPERATOR))))
                 .andExpect(status().isForbidden());
         for (String path : new String[]{"/api/v1/products", "/api/v1/bulk-prices", "/api/v1/purchases", "/api/v1/suppliers",
+                "/api/v1/costing/sales/" + UUID.randomUUID(),
                 "/api/v1/green-bean-lots", "/api/v1/roasting-batches", "/api/v1/processing-batches", "/api/v1/cherry-lots",
                 "/api/v1/code-formats", "/api/v1/inventory/reconciliation"}) {
             mockMvc.perform(get(path).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
@@ -145,6 +146,9 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/v1/packaging-runs/products").header("Authorization", "Bearer " + roaster)).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/products").header("Authorization", "Bearer " + roaster)).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/bulk-prices").header("Authorization", "Bearer " + roaster)).andExpect(status().isForbidden());
+        // Roasting operators record the roast but never see what it cost (ADR-033).
+        mockMvc.perform(get("/api/v1/costing/entries?targetType=ROASTING_BATCH&targetId=" + UUID.randomUUID())
+                .header("Authorization", "Bearer " + roaster)).andExpect(status().isForbidden());
         for (Role role : new Role[]{Role.CASHIER, Role.PROCESSING_OPERATOR}) {
             mockMvc.perform(get("/api/v1/packaging-runs").header("Authorization", "Bearer " + accessToken(createUser(role))))
                     .andExpect(status().isForbidden());

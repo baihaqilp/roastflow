@@ -1,5 +1,8 @@
 package com.flx.porto.roastflow.greenbean.service.impl;
 
+import com.flx.porto.roastflow.greenbean.model.dto.SortingCostInput;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanLotCostInput;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanCostInputs;
 import org.springframework.data.domain.Sort;
 import com.flx.porto.roastflow.codeformat.common.CodeType;
 import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
@@ -389,5 +392,13 @@ public class GreenBeanLotServiceImpl implements GreenBeanLotService {
 
     private static UUID outputLotId(List<GreenBeanLot> outputs, GreenBeanGrade grade) {
         return outputs.stream().filter(lot -> lot.getGrade() == grade).map(GreenBeanLot::getId).findFirst().orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GreenBeanCostInputs findCostInputs() {
+        return new GreenBeanCostInputs(
+                greenBeanLotRepository.findAll().stream().map(GreenBeanLotCostInput::from).toList(),
+                greenBeanSortingRepository.findAll().stream().map(SortingCostInput::from).toList());
     }
 }

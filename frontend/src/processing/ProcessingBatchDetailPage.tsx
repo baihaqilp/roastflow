@@ -21,6 +21,7 @@ import { nextActions, type BatchAction } from './nextActions';
 import { processingKeys, useProcessingBatch, useProcessingMethods, useProcessingSteps } from './queries';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState } from '../components/States';
+import { CostEntriesCard } from '../costing/CostEntriesCard';
 
 export function ProcessingBatchDetailPage() {
   const { id = '' } = useParams();
@@ -88,6 +89,8 @@ export function ProcessingBatchDetailPage() {
           ))}
         </Group>
       )}
+
+      <CostEntriesCard targetType="PROCESSING_BATCH" targetId={data.id ?? ''} />
 
       {action && <ActionModal batch={data} action={action} onClose={() => setAction(null)} />}
     </Stack>

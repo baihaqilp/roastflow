@@ -13,6 +13,14 @@ public record UpdateProductRequest(
         @Digits(integer = 13, fraction = 2, message = "Price must have at most 13 integer digits and 2 decimal places")
         BigDecimal price,
         @NotNull(message = "Active is required")
-        Boolean active
+        Boolean active,
+        // Optional; empty keeps the current packaging cost.
+        @DecimalMin(value = "0", message = "Packaging cost cannot be negative")
+        @Digits(integer = 13, fraction = 2, message = "Packaging cost must have at most 13 integer digits and 2 decimal places")
+        BigDecimal packagingCostPerPcs
 ) {
+
+    public UpdateProductRequest(BigDecimal price, Boolean active) {
+        this(price, active, null);
+    }
 }

@@ -14,6 +14,7 @@ import com.flx.porto.roastflow.inventory.service.InventoryService;
 import com.flx.porto.roastflow.procurement.common.PurchaseCommodity;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
 import com.flx.porto.roastflow.procurement.model.Purchase;
+import com.flx.porto.roastflow.procurement.model.dto.CherryLotCostInput;
 import com.flx.porto.roastflow.procurement.model.dto.CherryLotResponse;
 import com.flx.porto.roastflow.procurement.model.dto.CreateCherryLotRequest;
 import com.flx.porto.roastflow.procurement.repository.CherryLotRepository;
@@ -178,5 +179,12 @@ public class CherryLotServiceImpl implements CherryLotService {
         cherryLot.returnUnprocessedWeight(quantityKg);
 
         return cherryLotRepository.save(cherryLot);
+    }
+
+    // The purchase is read only as an id, which the lazy proxy holds without a query.
+    @Override
+    @Transactional(readOnly = true)
+    public List<CherryLotCostInput> findCostInputs() {
+        return cherryLotRepository.findAll().stream().map(CherryLotCostInput::from).toList();
     }
 }

@@ -1,0 +1,101 @@
+package com.flx.porto.roastflow.costing.service;
+
+import com.flx.porto.roastflow.TestcontainersConfiguration;
+import com.flx.porto.roastflow.common.exception.ResourceNotFoundException;
+import com.flx.porto.roastflow.costing.common.CostCategory;
+import com.flx.porto.roastflow.costing.common.CostTargetType;
+import com.flx.porto.roastflow.costing.model.dto.CostEntryResponse;
+import com.flx.porto.roastflow.costing.model.dto.CreateCostEntryRequest;
+import com.flx.porto.roastflow.costing.model.dto.SaleCostingResponse;
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanSortingResponse;
+import com.flx.porto.roastflow.roasting.common.RoastLevel;
+import com.flx.porto.roastflow.roasting.model.dto.CreateRoastingBatchRequest;
+import com.flx.porto.roastflow.roasting.model.dto.RoastingBatchResponse;
+import com.flx.porto.roastflow.roasting.service.RoastingBatchService;
+import com.flx.porto.roastflow.sales.common.Grind;
+import com.flx.porto.roastflow.sales.common.PaymentMethod;
+import com.flx.porto.roastflow.sales.common.SaleLineType;
+import com.flx.porto.roastflow.sales.common.SaleStatus;
+import com.flx.porto.roastflow.sales.model.dto.CancelSaleRequest;
+import com.flx.porto.roastflow.sales.model.dto.CreatePackagingRunRequest;
+import com.flx.porto.roastflow.sales.model.dto.CreateProductRequest;
+import com.flx.porto.roastflow.sales.model.dto.CreateSaleRequest;
+import com.flx.porto.roastflow.sales.model.dto.ProductResponse;
+import com.flx.porto.roastflow.sales.model.dto.SaleLineRequest;
+import com.flx.porto.roastflow.sales.model.dto.SaleResponse;
+import com.flx.porto.roastflow.sales.service.PackagingService;
+import com.flx.porto.roastflow.sales.service.ProductService;
+import com.flx.porto.roastflow.sales.service.SaleService;
+import com.flx.porto.roastflow.sales.service.StockFixtures;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// The same numbers as CostCalculatorTest's hand calculation, but built through the real services and database.
+@SpringBootTest
+@Import({TestcontainersConfiguration.class, StockFixtures.class})
+class CostingIntegrationTest {
+
+    @Autowired private CostingService costingService;
+    @Autowired private RoastingBatchService roastingBatchService;
+    @Autowired private PackagingService packagingService;
+    @Autowired private ProductService productService;
+    @Autowired private SaleService saleService;
+    @Autowired private StockFixtures stock;
+
+    @Test
+    void shouldCostAReceiptFromPurchaseToPouchAndFollowCostsEnteredLater() {
+
+        // 10 kg bought at 120,000/kg, sorted into 8 kg GOOD + 2 kg DEFECT: GOOD costs 1,200,000 / 8 = 150,000/kg.
+        GreenBeanSortingResponse sorting = stock.sorted("8.000", "2.000");
+        RoastingBatchResponse roast = roastingBatchService.create(new CreateRoastingBatchRequest(null, sorting.goodLotId(),
+                StockFixtures.ROASTED, new BigDecimal("1.250"), new BigDecimal("1.000"), RoastLevel.MEDIUM, null));
+        costingService.addEntry(new CreateCostEntryRequest(CostTargetType.ROASTING_BATCH, roast.id(), CostCategory.ENERGY,
+                new BigDecimal("15000"), "Gas"));
+        ProductResponse pouch = productService.create(new CreateProductRequest("Cost " + UUID.randomUUID().toString().substring(0, 8),
+                250, Grind.BEAN, new BigDecimal("85000"), new BigDecimal("3500")));
+        packagingService.create(new CreatePackagingRunRequest(null, pouch.id(), roast.roastedCoffeeLotId(),
+                StockFixtures.ROASTED.plusDays(1), 4, new BigDecimal("1.000")));
+        SaleResponse sale = saleService.create(new CreateSaleRequest(StockFixtures.ROASTED.plusDays(2),
+                List.of(new SaleLineRequest(SaleLineType.PACKAGED, pouch.id(), new BigDecimal("2"))), null, null, PaymentMethod.QRIS, null));
+
+        // Roasted: (1.25 x 150,000 + 15,000) / 1 kg = 202,500/kg; per pouch 1 kg x 202,500 / 4 + 3,500 = 54,125.
+        SaleCostingResponse costing = costingService.costSale(sale.id());
+        assertThat(costing.revenue()).isEqualByComparingTo("170000");
+        assertThat(costing.cost()).isEqualByComparingTo("108250");
+        assertThat(costing.profit()).isEqualByComparingTo("61750");
+        assertThat(costing.marginPercent()).isEqualByComparingTo("36.32");
+
+        // Labour entered after the sale: roasted becomes 207,500/kg, a pouch 55,375, and the receipt's cost follows.
+        costingService.addEntry(new CreateCostEntryRequest(CostTargetType.ROASTING_BATCH, roast.id(), CostCategory.LABOR,
+                new BigDecimal("5000"), null));
+        assertThat(costingService.costSale(sale.id()).cost()).isEqualByComparingTo("110750");
+
+        saleService.cancel(sale.id(), new CancelSaleRequest(StockFixtures.ROASTED.plusDays(2), "Uji"));
+        assertThat(costingService.costSale(sale.id()).status()).isEqualTo(SaleStatus.CANCELED);
+    }
+
+    @Test
+    void shouldListAndRemoveCostEntriesAndRefuseAnUnknownBatch() {
+
+        RoastingBatchResponse roast = stock.roasted("1.250", "1.000");
+        CostEntryResponse gas = costingService.addEntry(new CreateCostEntryRequest(CostTargetType.ROASTING_BATCH, roast.id(),
+                CostCategory.ENERGY, new BigDecimal("15000"), "  "));
+
+        assertThat(costingService.findEntries(CostTargetType.ROASTING_BATCH, roast.id()))
+                .singleElement().satisfies(entry -> assertThat(entry.notes()).isNull());
+        costingService.deleteEntry(gas.id());
+        assertThat(costingService.findEntries(CostTargetType.ROASTING_BATCH, roast.id())).isEmpty();
+        assertThatThrownBy(() -> costingService.deleteEntry(gas.id())).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> costingService.addEntry(new CreateCostEntryRequest(CostTargetType.PROCESSING_BATCH, roast.id(),
+                CostCategory.LABOR, BigDecimal.TEN, null))).isInstanceOf(ResourceNotFoundException.class);
+    }
+}

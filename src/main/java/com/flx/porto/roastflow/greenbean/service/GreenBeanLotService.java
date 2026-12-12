@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.greenbean.service;
 
+import com.flx.porto.roastflow.greenbean.model.dto.GreenBeanCostInputs;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.greenbean.model.GreenBeanLot;
@@ -67,4 +68,7 @@ public interface GreenBeanLotService {
 
     // Lots that entered stock from these batches or direct purchases, plus every sorting, child lot and disposition below them.
     GreenBeanForwardTrace traceForward(Collection<UUID> processingBatchIds, Collection<UUID> purchaseIds);
+
+    // Every lot and sorting with only the ids and weights costing needs (ADR-033).
+    GreenBeanCostInputs findCostInputs();
 }

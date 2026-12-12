@@ -83,6 +83,10 @@ public class SaleLine {
         return id;
     }
 
+    public Sale getSale() {
+        return sale;
+    }
+
     public int getLineNo() {
         return lineNo;
     }

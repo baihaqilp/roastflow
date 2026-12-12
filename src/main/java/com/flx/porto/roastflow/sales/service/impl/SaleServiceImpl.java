@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.sales.service.impl;
 
+import com.flx.porto.roastflow.sales.model.dto.SoldLineCostInput;
 import com.flx.porto.roastflow.codeformat.common.CodeType;
 import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import com.flx.porto.roastflow.common.exception.BusinessRuleViolationException;
@@ -39,6 +40,7 @@ import com.flx.porto.roastflow.sales.model.dto.SellableResponse;
 import com.flx.porto.roastflow.sales.repository.BulkPriceRepository;
 import com.flx.porto.roastflow.sales.repository.PackagingRunRepository;
 import com.flx.porto.roastflow.sales.repository.ProductRepository;
+import com.flx.porto.roastflow.sales.repository.SaleLineRepository;
 import com.flx.porto.roastflow.sales.repository.SaleRepository;
 import com.flx.porto.roastflow.sales.service.SaleService;
 import org.springframework.data.domain.AuditorAware;
@@ -75,6 +77,7 @@ public class SaleServiceImpl implements SaleService {
     private final InventoryService inventoryService;
     private final CodeFormatService codeFormatService;
     private final AuditorAware<UUID> auditorAware;
+    private final SaleLineRepository saleLineRepository;
 
     public SaleServiceImpl(
             SaleRepository saleRepository,
@@ -85,8 +88,10 @@ public class SaleServiceImpl implements SaleService {
             GreenBeanLotService greenBeanLotService,
             InventoryService inventoryService,
             CodeFormatService codeFormatService,
-            AuditorAware<UUID> auditorAware
+            AuditorAware<UUID> auditorAware,
+            SaleLineRepository saleLineRepository
     ) {
+        this.saleLineRepository = saleLineRepository;
         this.saleRepository = saleRepository;
         this.productRepository = productRepository;
         this.packagingRunRepository = packagingRunRepository;
@@ -361,5 +366,34 @@ public class SaleServiceImpl implements SaleService {
         }).toList();
         return new SaleSummaryResponse(from, to, days.stream().mapToLong(SaleSummaryResponse.SaleDay::saleCount).sum(),
                 days.stream().map(SaleSummaryResponse.SaleDay::total).reduce(BigDecimal.ZERO, BigDecimal::add), days);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SoldLineCostInput> findSoldLines(UUID saleId) {
+        if (!saleRepository.existsById(saleId)) {
+            throw new ResourceNotFoundException("Sale not found: " + saleId);
+        }
+        return soldLines(saleLineRepository.findWithAllocationsBySaleId(saleId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SoldLineCostInput> findKeptSoldLines(LocalDate from, LocalDate to) {
+        return soldLines(saleLineRepository.findKeptWithAllocationsBetween(from, to));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SoldLineCostInput> findAllKeptSoldLines() {
+        return soldLines(saleLineRepository.findAllKeptWithAllocations());
+    }
+
+    private static List<SoldLineCostInput> soldLines(List<SaleLine> lines) {
+        return lines.stream()
+                .sorted(Comparator.comparing((SaleLine line) -> line.getSale().getSaleDate())
+                        .thenComparing(line -> line.getSale().getCode()).thenComparing(SaleLine::getLineNo))
+                .map(SoldLineCostInput::from)
+                .toList();
     }
 }

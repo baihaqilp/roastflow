@@ -40,6 +40,10 @@ public class Product {
     @Column(nullable = false)
     private boolean active = true;
 
+    // Pouch, label and valve per piece; added to the coffee in each piece when costing (ADR-033).
+    @Column(name = "packaging_cost_per_pcs", nullable = false, precision = 15, scale = 2)
+    private BigDecimal packagingCostPerPcs = BigDecimal.ZERO;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -50,6 +54,10 @@ public class Product {
     }
 
     public Product(String name, int netWeightG, Grind grind, BigDecimal price) {
+        this(name, netWeightG, grind, price, null);
+    }
+
+    public Product(String name, int netWeightG, Grind grind, BigDecimal price, BigDecimal packagingCostPerPcs) {
         if (netWeightG <= 0) {
             throw new BusinessRuleViolationException("Net weight must be greater than zero");
         }
@@ -57,11 +65,27 @@ public class Product {
         this.netWeightG = netWeightG;
         this.grind = grind;
         this.price = requirePositive(price);
+        this.packagingCostPerPcs = requireNotNegative(packagingCostPerPcs);
     }
 
     public void update(BigDecimal newPrice, boolean newActive) {
+        update(newPrice, newActive, packagingCostPerPcs);
+    }
+
+    public void update(BigDecimal newPrice, boolean newActive, BigDecimal newPackagingCostPerPcs) {
         this.price = requirePositive(newPrice);
         this.active = newActive;
+        this.packagingCostPerPcs = requireNotNegative(newPackagingCostPerPcs);
+    }
+
+    private static BigDecimal requireNotNegative(BigDecimal cost) {
+        if (cost == null) {
+            return BigDecimal.ZERO;
+        }
+        if (cost.signum() < 0) {
+            throw new BusinessRuleViolationException("Packaging cost cannot be negative");
+        }
+        return cost;
     }
 
     private static BigDecimal requirePositive(BigDecimal price) {
@@ -108,6 +132,10 @@ public class Product {
 
     public boolean isActive() {
         return active;
+    }
+
+    public BigDecimal getPackagingCostPerPcs() {
+        return packagingCostPerPcs;
     }
 
     public OffsetDateTime getCreatedAt() {

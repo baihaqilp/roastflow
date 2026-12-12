@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.roasting.service.impl;
 
+import com.flx.porto.roastflow.roasting.model.dto.RoastedLotCostInput;
 import com.flx.porto.roastflow.codeformat.common.CodeType;
 import com.flx.porto.roastflow.codeformat.service.CodeFormatService;
 import java.util.stream.Collectors;
@@ -154,5 +155,11 @@ public class RoastingBatchServiceImpl implements RoastingBatchService {
             throw new IllegalStateException("Roasting batch has no roasted lot: " + batch.getId());
         }
         return roastedLot;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoastedLotCostInput> findCostInputs() {
+        return roastedCoffeeLotRepository.findAllWithBatch().stream().map(RoastedLotCostInput::from).toList();
     }
 }

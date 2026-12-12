@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.procurement.service;
 
+import com.flx.porto.roastflow.procurement.model.dto.CherryLotCostInput;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.procurement.model.CherryLot;
@@ -14,6 +15,8 @@ import com.flx.porto.roastflow.procurement.common.CherryLotStatus;
 import java.util.UUID;
 
 public interface CherryLotService {
+
+    List<CherryLotCostInput> findCostInputs();
 
     CherryLotResponse create(CreateCherryLotRequest request);
 

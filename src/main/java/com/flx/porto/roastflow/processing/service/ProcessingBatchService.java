@@ -1,5 +1,6 @@
 package com.flx.porto.roastflow.processing.service;
 
+import com.flx.porto.roastflow.processing.model.dto.ProcessingBatchCostInput;
 import com.flx.porto.roastflow.common.pagination.PageResponse;
 import com.flx.porto.roastflow.common.pagination.PageQuery;
 import com.flx.porto.roastflow.processing.model.dto.CompleteProcessingBatchRequest;
@@ -38,4 +39,6 @@ public interface ProcessingBatchService {
     ProcessingBatchResponse cancel(UUID id, CancelProcessingBatchRequest request);
 
     List<ProcessingBatchResponse> findByCherryLotIds(Collection<UUID> cherryLotIds);
+
+    List<ProcessingBatchCostInput> findCostInputs();
 }
