@@ -152,6 +152,25 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void shouldKeepActuatorInternalsClosedEvenToTheOwner() throws Exception {
+        String owner = accessToken(createUser(Role.OWNER));
+
+        for (String path : new String[]{"/actuator/env", "/actuator/beans", "/actuator/heapdump", "/actuator/info", "/actuator/loggers"}) {
+            int status = mockMvc.perform(get(path).header("Authorization", "Bearer " + owner)).andReturn().getResponse().getStatus();
+            org.assertj.core.api.Assertions.assertThat(status).as(path).isIn(401, 403, 404);
+        }
+    }
+
+    @Test
+    void shouldSendHardeningHeadersOnApiResponses() throws Exception {
+        mockMvc.perform(get("/api/v1/products").header("Authorization", "Bearer " + accessToken(createUser(Role.OWNER))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+    }
+
+    @Test
     void shouldLimitProcessingOperatorToProcessingAndCherryLots() throws Exception {
         String token = accessToken(createUser(Role.PROCESSING_OPERATOR));
 

@@ -21,5 +21,5 @@ public interface UserManagementService {
 
     void resetOperatorPassword(UUID userId, SetPasswordRequest request);
 
-    void changeOwnPassword(UUID currentUserId, ChangePasswordRequest request);
+    void changeOwnPassword(UUID currentUserId, ChangePasswordRequest request, String clientAddress);
 }

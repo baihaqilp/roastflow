@@ -201,7 +201,7 @@ Aturan:
 | `HttpRequestMethodNotSupportedException` | 405 |
 | `DuplicateResourceException`, `InvalidStateTransitionException`, `DataIntegrityViolationException`, `PessimisticLockingFailureException` (lock timeout 3 s / deadlock) | 409 |
 | `HttpMediaTypeNotSupportedException` | 415 |
-| `TooManyLoginAttemptsException` (+ header `Retry-After`) | 429 |
+| `TooManyLoginAttemptsException` (login dan ganti password, jatah bersama; + header `Retry-After`, ADR-032) | 429 |
 | `BusinessRuleViolationException` | 422 |
 | Lainnya (termasuk `IllegalArgumentException`/`IllegalStateException` polos) | 500 + `log.error` |
 

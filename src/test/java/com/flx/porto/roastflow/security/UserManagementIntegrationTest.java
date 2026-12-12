@@ -22,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -155,6 +156,42 @@ class UserManagementIntegrationTest {
     }
 
     @Test
+    void shouldStopGuessingTheCurrentPasswordAndShareTheLimitWithLogin() throws Exception {
+        String username = createUser(Role.OWNER);
+        String token = login(username, PASSWORD).get("accessToken").asString();
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            changePasswordFrom(token, "wrong-password-" + attempt, "new-owner-password-1", addressOf(username))
+                    .andExpect(status().isUnprocessableContent());
+        }
+
+        changePasswordFrom(token, PASSWORD, "new-owner-password-1", addressOf(username))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+        mockMvc.perform(loginRequest(username, PASSWORD)).andExpect(status().isTooManyRequests());
+        // Another address is not locked out, so a guess storm cannot lock the owner out of every device.
+        changePasswordFrom(token, PASSWORD, "new-owner-password-1", "10.250.0.9").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shouldResetTheCountAfterASuccessfulPasswordChange() throws Exception {
+        String username = createUser(Role.OWNER);
+        String token = login(username, PASSWORD).get("accessToken").asString();
+        String address = addressOf(username);
+
+        for (int attempt = 0; attempt < 4; attempt++) {
+            changePasswordFrom(token, "wrong-password-" + attempt, "new-owner-password-1", address);
+        }
+        changePasswordFrom(token, PASSWORD, "new-owner-password-1", address).andExpect(status().isNoContent());
+
+        String fresh = login(username, "new-owner-password-1").get("accessToken").asString();
+        for (int attempt = 0; attempt < 4; attempt++) {
+            changePasswordFrom(fresh, "wrong-password-" + attempt, "new-owner-password-2", address)
+                    .andExpect(status().isUnprocessableContent());
+        }
+    }
+
+    @Test
     void shouldRequireLoginToChangePassword() throws Exception {
         mockMvc.perform(post("/api/v1/auth/change-password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"a\",\"newPassword\":\"b\"}"))
@@ -171,6 +208,16 @@ class UserManagementIntegrationTest {
         return mockMvc.perform(post("/api/v1/auth/change-password").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(java.util.Map.of("currentPassword", current, "newPassword", next))));
+    }
+
+    private ResultActions changePasswordFrom(String token, String current, String next, String address) throws Exception {
+        return mockMvc.perform(post("/api/v1/auth/change-password").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(java.util.Map.of("currentPassword", current, "newPassword", next)))
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                }));
     }
 
     private ResultActions refresh(String refreshToken) throws Exception {
@@ -200,8 +247,13 @@ class UserManagementIntegrationTest {
     }
 
     // Each test logs in from its own address so login throttling in the shared context never interferes.
+    // One address per username, so throttling in one test never spills into another through the shared limiter.
+    private static String addressOf(String username) {
+        return "10.9." + (Math.abs(username.hashCode()) % 250) + ".1";
+    }
+
     private MockHttpServletRequestBuilder loginRequest(String username, String password) throws Exception {
-        String address = "10.9." + (Math.abs(username.hashCode()) % 250) + ".1";
+        String address = addressOf(username);
         // These tests exercise the body transport; the cookie transport is covered by RefreshTokenCookieIntegrationTest.
         return post("/api/v1/auth/login").header("X-Refresh-Token-Transport", "body").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(java.util.Map.of("username", username, "password", password)))

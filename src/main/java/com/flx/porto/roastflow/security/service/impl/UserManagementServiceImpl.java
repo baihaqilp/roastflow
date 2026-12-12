@@ -14,6 +14,7 @@ import com.flx.porto.roastflow.security.model.dto.SetPasswordRequest;
 import com.flx.porto.roastflow.security.model.dto.UserResponse;
 import com.flx.porto.roastflow.security.repository.RefreshTokenRepository;
 import com.flx.porto.roastflow.security.repository.UserAccountRepository;
+import com.flx.porto.roastflow.security.service.LoginAttemptLimiter;
 import com.flx.porto.roastflow.security.service.PasswordPolicy;
 import com.flx.porto.roastflow.security.service.UserManagementService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,13 +35,16 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
     public UserManagementServiceImpl(
             UserAccountRepository userAccountRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
-            Clock clock
+            Clock clock,
+            LoginAttemptLimiter loginAttemptLimiter
     ) {
+        this.loginAttemptLimiter = loginAttemptLimiter;
         this.userAccountRepository = userAccountRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -95,13 +99,17 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     // Other devices are logged out so a stolen session does not survive the password change.
     @Override
-    public void changeOwnPassword(UUID currentUserId, ChangePasswordRequest request) {
+    public void changeOwnPassword(UUID currentUserId, ChangePasswordRequest request, String clientAddress) {
         UserAccount user = userAccountRepository.findById(currentUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + currentUserId));
 
+        // A stolen access token must not become unlimited guesses at the current password; the budget is shared with login (ADR-032).
+        loginAttemptLimiter.checkAllowed(user.getUsername(), clientAddress);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            loginAttemptLimiter.recordFailure(user.getUsername(), clientAddress);
             throw new BusinessRuleViolationException("Current password is incorrect");
         }
+        loginAttemptLimiter.recordSuccess(user.getUsername(), clientAddress);
         PasswordPolicy.validate(request.newPassword());
 
         user.changePasswordHash(passwordEncoder.encode(request.newPassword()));

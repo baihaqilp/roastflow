@@ -69,9 +69,10 @@ public class AuthController {
     @PostMapping("/change-password")
     public ResponseEntity<Void> changePassword(
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody ChangePasswordRequest request
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest
     ) {
-        userManagementService.changeOwnPassword(UUID.fromString(jwt.getSubject()), request);
+        userManagementService.changeOwnPassword(UUID.fromString(jwt.getSubject()), request, httpRequest.getRemoteAddr());
         return ResponseEntity.noContent().build();
     }
 

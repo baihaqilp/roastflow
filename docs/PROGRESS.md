@@ -3,13 +3,13 @@
 > Update file ini setiap kali satu task selesai. Kode tetap sumber kebenaran; jika isi file ini berbeda dengan kode, percayai kode lalu perbaiki file ini.
 > Urutan resmi phase: `AGENTS.md` §11 (penomoran Phase 0–7 di `CLAUDE.md` §11).
 
-**Terakhir diperbarui:** 2026-11-30 (POS tahap 1–4 selesai)
+**Terakhir diperbarui:** 2026-12-12 (tinjauan keamanan Phase 6 selesai)
 
 ## Posisi sekarang
 
 **Phase 6 — Security & Production Readiness.** Phase 0–5 selesai 2026-11-28 (traceability maju ditunda).
 
-**Task berikutnya:** tidak ada batas versi pertama yang tersisa dari sisi kode. Pemilik: coba di HP, aktifkan backup otomatis + Telegram, cek job CI `e2e` di GitHub.
+**Task berikutnya:** Phase 6 selesai dari sisi kode (ADR-032). Tidak ada batas versi pertama yang tersisa dari sisi kode. Pemilik: coba di HP, aktifkan backup otomatis + Telegram, cek job CI `e2e` di GitHub.
 
 ## Roadmap per phase
 
@@ -67,7 +67,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 - [x] Batas percobaan login (ADR-021): 5 gagal per username+IP, 20 per IP, jendela 15 menit → 429 + `Retry-After`; tidak bisa dipakai mengunci Owner dari mesin lain. Mutation check: kunci tanpa IP dan tanpa pengecekan → test gagal. `./mvnw clean verify` 358/358
 - [x] Manajemen user (ADR-021): `POST/GET /users`, `/users/{id}/disable|enable|reset-password` (Owner, hanya operator), `POST /auth/change-password` (semua user); sesi dicabut saat nonaktif/reset/ganti; `PasswordPolicy` 12 karakter–72 byte. Mutation check: 3 aturan, satu awalnya lolos lalu test diperkuat. `./mvnw clean verify` 365/365
 - [x] Jejak "siapa" (V18, ADR-022): `created_by` otomatis via JPA Auditing di 15 tabel termasuk ledger, + aktor per transisi batch. Mutation check: tanpa `@EnableJpaAuditing` dan tanpa aktor transisi → test gagal. `./mvnw clean verify` 367/367
-- [ ] Tinjau actuator, CORS, CSRF, rate limiting, resource ownership (IDOR)
+- [x] Tinjauan actuator, CORS, CSRF, rate limiting, IDOR (ADR-032, 2026-12-12): satu celah ditutup — ganti password kini dibatasi bersama login (5 gagal per username+IP → 429); actuator internal dan header pengaman dikunci test; risiko access token ≤ 15 menit setelah user dinonaktifkan diterima. Mutation check 1 → gagal. `./mvnw clean verify` 525/525. **Phase 6 selesai dari sisi kode.**
 - [x] Secrets & konfigurasi per environment; **L5** `compose.yaml` (ADR-024): Caddy HTTPS → app (Dockerfile, non-root) → PostgreSQL 18; `.env` gitignored, `.env.example`; forward headers. Diuji nyata dalam project terpisah lalu dihapus
 - [x] Backup & restore teruji (ADR-023, `docs/OPERATIONS.md`): `scripts/backup.sh`, `verify-backup.sh` (restore di container sementara), `restore.sh` (hanya ke DB baru). Diuji pada DB dev nyata; `BackupRestoreIntegrationTest` 2. Mutation check: "Restore OK" tanpa restore → gagal. `./mvnw clean verify` 369/369
 - [x] HTTPS lewat Caddy (`tls internal` untuk LAN, Let's Encrypt untuk domain) — runbook `docs/OPERATIONS.md` §5
@@ -165,7 +165,7 @@ Item dengan kode (H1, M4, ...) merujuk ke temuan audit 2026-11-26. K1–K6 meruj
 
 ## Status test
 
-Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-11-30 setelah POS tahap 4 → **521/521 lulus** (JDK 21); frontend 65/65 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,2% (laporan: `target/site/jacoco/index.html`).
+Hasil terakhir yang benar-benar dijalankan: `./mvnw clean verify` 2026-12-12 setelah tinjauan keamanan → **525/525 lulus** (JDK 21); frontend 65/65 (Vitest); E2E 2/2 (Playwright). Coverage JaCoCo: baris 95,8%, branch 88,2% (laporan: `target/site/jacoco/index.html`).
 
 | Area | Test |
 | --- | --- |
@@ -179,6 +179,7 @@ Semua integration test terverifikasi memakai DB container (`localhost:327xx/test
 
 ## Log sesi
 
+- 2026-12-12 — Tinjauan keamanan Phase 6 (ADR-032, rencana disetujui di plan mode), tanpa migration/dependency/perubahan peran. **Perubahan perilaku:** `POST /auth/change-password` bisa menjawab 429 + `Retry-After`, dan kegagalannya ikut menghabiskan jatah login akun itu dari IP yang sama. **Perubahan contract internal:** `UserManagementService.changeOwnPassword(userId, request, clientAddress)`. Catatan: run pertama gagal dengan "Unresolved compilation problems" dari compiler VS Code di `target/` (CLAUDE.md §9), bukan dari kode; lulus setelah `clean`. Hasil: `./mvnw clean verify` 525/525, coverage baris 95,8% / branch 88,2%, 0 `localhost:5432`.
 - 2026-11-30 — POS tahap 4 (ADR-031), tanpa migration. **API baru (OWNER, CASHIER):** `POST /sales/orders`, `/sales/{id}/pay`, `/sales/{id}/complete`; filter `GET /sales?channel=&status=`. **Dua bug ditemukan E2E dan diperbaiki:** (1) zona waktu — container UTC menolak tanggal hari ini antara 00.00–07.00 WIB di semua form; kini `TZ` dari `ROASTFLOW_TIMEZONE` (default `Asia/Jakarta`) dan `Clock.systemDefaultZone()`, dibuktikan E2E gagal → lulus pada 00.03 WIB; (2) menu Owner lebih tinggi dari layar HP dan tidak bisa digulir, tombol Keluar tak terjangkau — kini `ScrollArea`. Hasil: `./mvnw clean verify` 521/521, coverage baris 95,8% / branch 88,2%, frontend 65/65, E2E 2/2 (pesanan dibuat → dibayar QRIS → selesai, axe di Pesanan), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 3 (ADR-031), migration **V22** (kolom pesanan sudah disiapkan untuk tahap 4). **API baru:** `/sales` (OWNER, CASHIER), `/sales/summary` + `/sales/{id}/cancel` (OWNER). **Contract baru (`MANDATORY`, lock):** `RoastedCoffeeLotService.consumeForSale/returnFromSale`, `GreenBeanLotService.consumeForSale/returnFromSale` (GOOD saja), `findByIds`. **Ledger:** `OUT_SALE`; pembatalan `IN` reference `SALE_CANCELLATION`. **Perbaikan umum:** parameter wajib yang hilang kini 400, bukan 500. Kasir langsung diarahkan ke layar Kasir setelah login. Hasil: `./mvnw clean verify` 512/512, coverage baris 95,7% / branch 87,9%, frontend 62/62, E2E 2/2 (jual kemasan + curah, nota, batal, rekonsiliasi cocok, axe di 3 layar baru), 0 `localhost:5432`.
 - 2026-11-29 — POS tahap 2 (ADR-031), migration **V21**. **API baru (OWNER, ROASTING_OPERATOR):** `/packaging-runs`, `/packaging-runs/products` (tanpa harga). **Aturan peran:** `/packaging-runs/**` ditambahkan ke aturan roasting. **Contract baru:** `RoastedCoffeeLotService.consumeForPackaging` (`MANDATORY`, lock), `findSummaries` (satu query dengan batch); `RoastedCoffeeLotSummary` kini memuat tanggal roasting. **Ledger:** jenis lot `PACKAGED_COFFEE`, tipe `OUT_PACKAGING` (nama dikunci `InventoryEnumPersistenceTest`). Hasil: `./mvnw clean verify` 495/495, coverage baris 95,8% / branch 89,1%, frontend 53/53, E2E 2/2 (pengemasan + axe, rekonsiliasi tetap "Semua cocok"), 0 `localhost:5432`.
