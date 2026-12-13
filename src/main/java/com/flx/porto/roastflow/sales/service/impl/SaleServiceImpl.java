@@ -124,6 +124,7 @@ public class SaleServiceImpl implements SaleService {
     public SaleResponse createOrder(CreateOrderRequest request) {
         Sale sale = Sale.order(saleCode(request.saleDate()), request.saleDate(), request.customerName(), request.customerPhone(),
                 request.customerAddress());
+        sale.invoiceTerms(request.dueDate(), request.purchaseOrderRef());
         addLines(sale, request.lines());
         sale.price(request.discount(), request.discountReason(), request.shippingFee());
         return record(sale);

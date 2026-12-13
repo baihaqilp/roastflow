@@ -46,6 +46,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/reconciliation', label: 'Rekonsiliasi', roles: ['OWNER'] },
       { to: '/master-data', label: 'Data master', roles: ['OWNER'] },
       { to: '/products', label: 'Produk & harga', roles: ['OWNER'] },
+      { to: '/business-profile', label: 'Data usaha', roles: ['OWNER'] },
       { to: '/code-formats', label: 'Format kode', roles: ['OWNER'] },
       { to: '/users', label: 'Pengguna', roles: ['OWNER'] },
     ],

@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bulk-prices/{lotType}/{lotId}": {
         parameters: {
             query?: never;
@@ -1046,6 +1062,29 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        UpdateBusinessProfileRequest: {
+            businessName: string;
+            address?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            bankName?: string;
+            bankAccountNumber?: string;
+            bankAccountHolder?: string;
+            invoiceNotes?: string;
+        };
+        BusinessProfileResponse: {
+            businessName?: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            bankName?: string;
+            bankAccountNumber?: string;
+            bankAccountHolder?: string;
+            invoiceNotes?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         SetBulkPriceRequest: {
             pricePerKg: number;
         };
@@ -1146,6 +1185,9 @@ export interface components {
             customerName?: string;
             customerPhone?: string;
             customerAddress?: string;
+            /** Format: date */
+            dueDate?: string;
+            purchaseOrderRef?: string;
             lines?: components["schemas"]["SaleLineResponse"][];
             subtotal?: number;
             discount?: number;
@@ -1182,6 +1224,9 @@ export interface components {
             customerName: string;
             customerPhone: string;
             customerAddress?: string;
+            /** Format: date */
+            dueDate?: string;
+            purchaseOrderRef?: string;
         };
         CreateRoastingBatchRequest: {
             batchCode?: string;
@@ -2162,6 +2207,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CodeFormatResponse"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BusinessProfileResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BusinessProfileResponse"];
                 };
             };
         };

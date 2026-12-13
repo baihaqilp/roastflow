@@ -79,6 +79,12 @@ public class Sale {
     @Column(name = "change_due", precision = 15, scale = 2)
     private BigDecimal changeDue;
 
+    @Column(name = "due_date")
+    private LocalDate dueDate;
+
+    @Column(name = "purchase_order_ref", length = 100)
+    private String purchaseOrderRef;
+
     @Column(name = "canceled_date")
     private LocalDate canceledDate;
 
@@ -119,6 +125,18 @@ public class Sale {
         sale.customerPhone = required(customerPhone, "Customer phone");
         sale.customerAddress = customerAddress == null || customerAddress.isBlank() ? null : customerAddress.trim();
         return sale;
+    }
+
+    // Printed on the invoice a buyer asks for before paying; both are optional.
+    public void invoiceTerms(LocalDate newDueDate, String newPurchaseOrderRef) {
+        if (channel != SaleChannel.ORDER) {
+            throw new BusinessRuleViolationException("Only an order has invoice terms; a walk-in sale is paid on the spot");
+        }
+        if (newDueDate != null && newDueDate.isBefore(saleDate)) {
+            throw new BusinessRuleViolationException("Due date cannot be before the order date " + saleDate);
+        }
+        dueDate = newDueDate;
+        purchaseOrderRef = newPurchaseOrderRef == null || newPurchaseOrderRef.isBlank() ? null : newPurchaseOrderRef.trim();
     }
 
     private static String required(String value, String label) {
@@ -279,6 +297,14 @@ public class Sale {
 
     public BigDecimal getChangeDue() {
         return changeDue;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public String getPurchaseOrderRef() {
+        return purchaseOrderRef;
     }
 
     public LocalDate getCanceledDate() {

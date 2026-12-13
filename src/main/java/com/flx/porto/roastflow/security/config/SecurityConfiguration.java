@@ -66,6 +66,8 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.GET, "/api/v1/sales/summary").hasRole(OWNER)
                                 .requestMatchers(HttpMethod.POST, "/api/v1/sales/*/cancel").hasRole(OWNER)
                                 .requestMatchers("/api/v1/sales", "/api/v1/sales/**").hasAnyRole(OWNER, CASHIER)
+                                // Cashiers print invoices with the letterhead; only the owner edits it.
+                                .requestMatchers(HttpMethod.GET, "/api/v1/business-profile").hasAnyRole(OWNER, CASHIER)
                                 // Prices, supplier contacts, sorting, weighing and reconciliation stay with the owner.
                                 .requestMatchers("/api/v1/**").hasRole(OWNER)
                                 .anyRequest().denyAll();

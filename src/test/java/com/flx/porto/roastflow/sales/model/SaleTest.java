@@ -134,6 +134,28 @@ class SaleTest {
     }
 
     @Test
+    void shouldKeepInvoiceTermsOnAnOrderWithADueDateNotBeforeTheOrderDate() {
+
+        Sale order = orderOf("1", "85000");
+        order.invoiceTerms(DAY.plusDays(7), "  PO-77 ");
+
+        assertThat(order.getDueDate()).isEqualTo(DAY.plusDays(7));
+        assertThat(order.getPurchaseOrderRef()).isEqualTo("PO-77");
+
+        order.invoiceTerms(DAY, " ");
+        assertThat(order.getDueDate()).isEqualTo(DAY);
+        assertThat(order.getPurchaseOrderRef()).isNull();
+
+        order.invoiceTerms(null, null);
+        assertThat(order.getDueDate()).isNull();
+
+        assertThatThrownBy(() -> order.invoiceTerms(DAY.minusDays(1), null))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("Due date cannot be before the order date " + DAY);
+        assertThatThrownBy(() -> Sale.walkIn("INV-5", DAY).invoiceTerms(DAY, null)).isInstanceOf(BusinessRuleViolationException.class);
+    }
+
+    @Test
     void shouldRequireAnOrderCustomerAndNeverCompleteAWalkIn() {
 
         assertThatThrownBy(() -> Sale.order("INV-4", DAY, " ", "0812", null)).hasMessage("Customer name is required for an order");

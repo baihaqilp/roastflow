@@ -46,7 +46,7 @@ class SaleControllerTest {
     private SaleService saleService;
 
     private static SaleResponse sale(UUID id, SaleStatus status) {
-        return new SaleResponse(id, "INV-2026-00001", SaleChannel.WALK_IN, status, LocalDate.of(2026, 11, 1), null, null, null, List.of(),
+        return new SaleResponse(id, "INV-2026-00001", SaleChannel.WALK_IN, status, LocalDate.of(2026, 11, 1), null, null, null, null, null, List.of(),
                 new BigDecimal("85000"), BigDecimal.ZERO, null, BigDecimal.ZERO, new BigDecimal("85000"), PaymentMethod.CASH,
                 new BigDecimal("100000"), new BigDecimal("15000"), null, null, OffsetDateTime.now());
     }

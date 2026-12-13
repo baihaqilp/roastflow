@@ -9,7 +9,7 @@ import { useApiMutation } from '../api/useApiMutation';
 import { hasAnyRole, useSession } from '../auth/useSession';
 import { PageTitle } from '../components/PageTitle';
 import { LoadingState, QueryError } from '../components/States';
-import { today } from '../dates';
+import { dayMonthYear, today } from '../dates';
 import { PAYMENT_LABELS, SALE_STATUS_LABELS } from './cart';
 import { changeCentsOf, PaymentFields } from './PaymentFields';
 import { sellableKey } from './PosPage';
@@ -86,6 +86,8 @@ export function SaleReceiptPage() {
                 {data.customerName} · {data.customerPhone}
               </Text>
               {data.customerAddress && <Text size="sm">{data.customerAddress}</Text>}
+              {data.dueDate && <Text size="sm">Jatuh tempo {dayMonthYear(data.dueDate)}</Text>}
+              {data.purchaseOrderRef && <Text size="sm">No. PO {data.purchaseOrderRef}</Text>}
             </Stack>
           )}
           {data.lines?.map((line) => (
@@ -142,6 +144,11 @@ export function SaleReceiptPage() {
         <Button variant={nextOrderAction(data) ? 'light' : 'filled'} onClick={() => window.print()}>
           Cetak
         </Button>
+        {data.channel === 'ORDER' && data.status !== 'CANCELED' && (
+          <Button component={Link} to={`/sales/${id}/invoice`} variant="light">
+            Invoice
+          </Button>
+        )}
         <Button variant="light" onClick={() => void share()}>
           Bagikan
         </Button>

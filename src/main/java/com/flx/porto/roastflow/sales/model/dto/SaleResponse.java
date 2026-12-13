@@ -24,6 +24,8 @@ public record SaleResponse(
         String customerName,
         String customerPhone,
         String customerAddress,
+        LocalDate dueDate,
+        String purchaseOrderRef,
         List<SaleLineResponse> lines,
         BigDecimal subtotal,
         BigDecimal discount,
@@ -48,7 +50,7 @@ public record SaleResponse(
 
     public static SaleResponse from(Sale sale) {
         return new SaleResponse(sale.getId(), sale.getCode(), sale.getChannel(), sale.getStatus(), sale.getSaleDate(),
-                sale.getCustomerName(), sale.getCustomerPhone(), sale.getCustomerAddress(),
+                sale.getCustomerName(), sale.getCustomerPhone(), sale.getCustomerAddress(), sale.getDueDate(), sale.getPurchaseOrderRef(),
                 sale.getLines().stream().map(SaleResponse::line).toList(),
                 sale.getSubtotal(), sale.getDiscount(), sale.getDiscountReason(), sale.getShippingFee(), sale.getTotal(),
                 sale.getPaymentMethod(), sale.getCashReceived(), sale.getChangeDue(), sale.getCanceledDate(),

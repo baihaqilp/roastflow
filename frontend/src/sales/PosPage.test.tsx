@@ -22,6 +22,11 @@ function stubServer() {
   return fetchMock;
 }
 
+async function paste(input: HTMLElement, text: string) {
+  await userEvent.click(input);
+  await userEvent.paste(text);
+}
+
 function render() {
   renderRoute([{ path: '/pos', element: <PosPage /> }, { path: '/sales/:id', element: <p>nota</p> }], '/pos');
 }
@@ -98,6 +103,27 @@ it('takes a WhatsApp order with the customer and shipping and no payment', async
   const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
   expect(sent).toMatchObject({ customerName: 'Bu Rina', customerPhone: '0812-3456', shippingFee: 15000 });
   expect(sent.paymentMethod).toBeUndefined();
+});
+
+it('puts a due date a week after the order and the buyer PO on the order for the invoice', async () => {
+  const fetchMock = stubServer();
+  render();
+
+  await userEvent.click(await screen.findByText('Pesanan WA'));
+  await userEvent.click(screen.getByRole('button', { name: 'Tambah 1 Natural 250 g' }));
+  // Pasted rather than typed key by key: this test fills five fields and must stay fast on a busy CI runner.
+  await paste(screen.getByLabelText(/Nama pemesan/), 'Kopi Sabin');
+  await paste(screen.getByLabelText(/Nomor HP/), '0812-3456');
+  const orderDate = screen.getByLabelText(/Tanggal pesan/);
+  await userEvent.clear(orderDate);
+  await paste(orderDate, '2026-11-20');
+  expect(screen.getByLabelText(/Jatuh tempo/)).toHaveValue('2026-11-27');
+  await paste(screen.getByLabelText(/No. PO/), 'WA/2026/11/20/01');
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan pesanan' }));
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/sales/orders', expect.objectContaining({ method: 'POST' })));
+  const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
+  expect(sent).toMatchObject({ saleDate: '2026-11-20', dueDate: '2026-11-27', purchaseOrderRef: 'WA/2026/11/20/01' });
 });
 
 it('sells reject green bean at its own price and calls it reject in the cart', async () => {

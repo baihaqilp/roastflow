@@ -9,7 +9,7 @@ import { useApiMutation } from '../api/useApiMutation';
 import { PageTitle } from '../components/PageTitle';
 import { EmptyState, LoadingState, QueryError } from '../components/States';
 import { WeightInput } from '../components/WeightInput';
-import { today } from '../dates';
+import { addDays, today } from '../dates';
 import { addPiece, bulkLotLabel, lineAmountCents, rupiahFromCents, setPieces, subtotalCents, type CartLine } from './cart';
 import { changeCentsOf, PaymentFields } from './PaymentFields';
 import { rupiah } from './ProductsPage';
@@ -31,6 +31,10 @@ export function PosPage() {
   const [mode, setMode] = useState<'WALK_IN' | 'ORDER'>('WALK_IN');
   const [customer, setCustomer] = useState({ name: '', phone: '', address: '' });
   const [shipping, setShipping] = useState<number | undefined>();
+  // Blank means no due date; otherwise a week after the order, like the invoices the owner already sends.
+  const [dueDate, setDueDate] = useState<string | null>(null);
+  const [purchaseOrderRef, setPurchaseOrderRef] = useState('');
+  const effectiveDueDate = dueDate ?? addDays(saleDate, 7);
   const order = mode === 'ORDER';
 
   const subtotal = subtotalCents(lines);
@@ -78,6 +82,8 @@ export function PosPage() {
         customerPhone: customer.phone.trim(),
         customerAddress: customer.address.trim() || undefined,
         shippingFee: shippingCents > 0 ? shippingCents / 100 : undefined,
+        dueDate: effectiveDueDate || undefined,
+        purchaseOrderRef: purchaseOrderRef.trim() || undefined,
       });
     } else {
       create.mutate({ ...common, paymentMethod: payment, cashReceived: payment === 'CASH' ? cashReceived : undefined });
@@ -197,6 +203,15 @@ export function PosPage() {
               <TextInput label="Nama pemesan" maxLength={100} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.currentTarget.value })} required />
               <TextInput label="Nomor HP" type="tel" maxLength={30} value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.currentTarget.value })} required />
               <Textarea label="Alamat kirim (opsional)" maxLength={500} value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.currentTarget.value })} />
+              <TextInput
+                type="date"
+                label="Jatuh tempo (opsional)"
+                description="Dicetak di invoice; kosongkan bila bayar saat barang diterima"
+                value={effectiveDueDate}
+                min={saleDate}
+                onChange={(e) => setDueDate(e.currentTarget.value)}
+              />
+              <TextInput label="No. PO / Kontrak (opsional)" maxLength={100} value={purchaseOrderRef} onChange={(e) => setPurchaseOrderRef(e.currentTarget.value)} />
             </>
           )}
           <Text fw={700} size="lg">

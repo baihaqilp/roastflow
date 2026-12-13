@@ -25,6 +25,8 @@ import { PackagingPage } from './sales/PackagingPage';
 import { OrdersPage } from './sales/OrdersPage';
 import { PosPage } from './sales/PosPage';
 import { SaleReceiptPage } from './sales/SaleReceiptPage';
+import { InvoicePage } from './sales/InvoicePage';
+import { BusinessProfilePage } from './settings/BusinessProfilePage';
 import { SalesPage } from './sales/SalesPage';
 import { ProductsPage } from './sales/ProductsPage';
 import { UsersPage } from './users/UsersPage';
@@ -70,6 +72,8 @@ const router = createBrowserRouter([
           { path: 'sales', element: <SalesPage /> },
           { path: 'orders', element: <OrdersPage /> },
           { path: 'sales/:id', element: <SaleReceiptPage /> },
+          { path: 'sales/:id/invoice', element: <InvoicePage /> },
+          { path: 'business-profile', element: <BusinessProfilePage /> },
           { path: 'roastable-lots', element: <RoastableLotsPage /> },
           { path: 'roasting-batches', element: <RoastingBatchesPage /> },
           { path: 'roasting-batches/:id', element: <RoastingBatchDetailPage /> },

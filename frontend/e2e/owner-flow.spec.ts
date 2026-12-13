@@ -185,15 +185,35 @@ test('owner takes a cherry purchase all the way to a roast and the books still b
   await expect(page.getByText('Batal', { exact: true })).toBeVisible();
   await expectAccessible(page, 'sales list');
 
+  await goTo(page, 'Data usaha');
+  await field(page, 'Nama usaha').fill(`Kopi ${run}`);
+  await field(page, 'Nomor rekening').fill('0013 1646 0622');
+  await field(page, 'Atas nama').fill('Pemilik');
+  await field(page, 'Catatan transaksi').fill('Klaim timbangan maksimal 3 hari');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText('Data usaha disimpan')).toBeVisible();
+  await expectAccessible(page, 'business profile');
+
   await goTo(page, 'Kasir');
   await page.getByText('Pesanan WA').click();
   await page.getByRole('button', { name: `Tambah 1 Natural ${run} 250 g` }).click();
   await page.getByLabel(/Ongkir/).fill('10000');
   await field(page, 'Nama pemesan').fill('Bu Rina');
   await field(page, 'Nomor HP').fill('0812-3456-789');
+  await page.getByLabel(/No. PO/).fill(`PO-${run}`);
   await expect(page.getByText(/Total Rp\s?95\.000/)).toBeVisible();
   await page.getByRole('button', { name: 'Simpan pesanan' }).click();
   await expect(page.getByText('Bu Rina · 0812-3456-789')).toBeVisible();
+  // Some buyers want the invoice before they transfer; the due date defaults to a week after the order.
+  await page.getByRole('link', { name: 'Invoice' }).click();
+  await expect(page.getByRole('heading', { name: 'INVOICE', exact: true })).toBeVisible();
+  await expect(page.getByText(`Kopi ${run}`)).toBeVisible();
+  await expect(page.getByText(`PO-${run}`)).toBeVisible();
+  await expect(page.getByText(daysAgo(-7).split('-').reverse().join('/'))).toBeVisible();
+  await expect(page.getByText('No. rekening: 0013 1646 0622')).toBeVisible();
+  await expect(page.getByText('Total tagihan')).toBeVisible();
+  await expectAccessible(page, 'invoice');
+  await page.getByRole('link', { name: 'Kembali ke nota' }).click();
   await page.getByRole('button', { name: 'Tandai dibayar' }).click();
   await page.getByText('QRIS', { exact: true }).click();
   await page.getByRole('button', { name: 'Simpan pembayaran' }).click();

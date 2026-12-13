@@ -27,6 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -58,6 +60,7 @@ class OrderIntegrationTest {
     @Autowired private InventoryTransactionRepository inventoryTransactionRepository;
     @Autowired private InventoryReconciliationService reconciliationService;
     @Autowired private StockFixtures stock;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     @Test
     void shouldHoldStockFromTheMomentAnOrderIsTakenThroughPaymentAndCompletion() {
@@ -133,6 +136,28 @@ class OrderIntegrationTest {
         assertThat(failures).singleElement().isInstanceOf(InvalidStateTransitionException.class);
     }
 
+    @Test
+    void shouldKeepTheDueDateAndPurchaseOrderForTheInvoiceAndGuardThemInTheDatabase() {
+
+        Packed packed = packed(2);
+        CreateOrderRequest base = order(packed, 1, null, ORDERED);
+        SaleResponse order = saleService.createOrder(new CreateOrderRequest(base.saleDate(), base.lines(), null, null, null,
+                base.customerName(), base.customerPhone(), base.customerAddress(), ORDERED.plusDays(7), " WA/2026/11/25/01 "));
+
+        SaleResponse reread = saleService.findById(order.id());
+        assertThat(reread.dueDate()).isEqualTo(ORDERED.plusDays(7));
+        assertThat(reread.purchaseOrderRef()).isEqualTo("WA/2026/11/25/01");
+
+        assertThatThrownBy(() -> jdbcTemplate.update("UPDATE sales SET due_date = sale_date - 1 WHERE id = ?", order.id()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("chk_sales_due_date");
+        // A walk-in sale is paid on the spot and never carries invoice terms.
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE sales SET channel = 'WALK_IN', status = 'COMPLETED', payment_method = 'TRANSFER' WHERE id = ?", order.id()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("chk_sales_invoice_fields_order_only");
+    }
+
     private record Packed(ProductResponse product, PackagingRunResponse run) {
     }
 
@@ -147,6 +172,6 @@ class OrderIntegrationTest {
 
     private static CreateOrderRequest order(Packed packed, int pcs, String shipping, LocalDate date) {
         return new CreateOrderRequest(date, List.of(new SaleLineRequest(SaleLineType.PACKAGED, packed.product().id(), BigDecimal.valueOf(pcs))),
-                null, null, shipping == null ? null : new BigDecimal(shipping), "Bu Rina", "0812-3456-789", "Jl. Melati 3, Banjarnegara");
+                null, null, shipping == null ? null : new BigDecimal(shipping), "Bu Rina", "0812-3456-789", "Jl. Melati 3, Banjarnegara", null, null);
     }
 }

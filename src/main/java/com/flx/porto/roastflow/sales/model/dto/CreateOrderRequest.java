@@ -31,6 +31,9 @@ public record CreateOrderRequest(
         @Pattern(regexp = "[0-9+()\\- ]+", message = "Customer phone may only contain digits, spaces, +, - and brackets")
         String customerPhone,
         @Size(max = 500, message = "Customer address must not exceed 500 characters")
-        String customerAddress
+        String customerAddress,
+        LocalDate dueDate,
+        @Size(max = 100, message = "Purchase order reference must not exceed 100 characters")
+        String purchaseOrderRef
 ) {
 }
